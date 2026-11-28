@@ -4356,3 +4356,35 @@ Next design consequence (not executed): minimizing userspace must be delivered
 by an artifact that is not embedded in the 32 MiB BOOT image — e.g. a pruned
 HFSX root image built in CI and tested only after explicit USERDATA-write
 authorization plus a verified backup. No such device action is authorized.
+
+### Pruned HFSX root image — final CI result (2026-11-28, run 46154340258 GREEN)
+
+All work in GitHub Actions; no local rootfs operations, no device operations.
+
+Source: verified release `44905109656`, image SHA `5f2e2aa6…` (all 4 parts + full
+image SHA verified in CI). Output: 20 GiB HFSX (case-sensitive), SHA-256
+`96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c`,
+size 21,474,836,480 bytes; published as 12 gzip parts (~6.15 GB total) in
+artifact `minimal-lockscreen-root-image`, plus `minimal-lockscreen-root-reports`.
+
+Verified: verdict PASS, dependency closure PASS, all 12 stage-A jobs retained,
+launchd found at `sbin/launchd`, dyld cache present, iOS 16.7.16 / 20H392,
+fsck.hfsplus clean after unmount+repair. Pruning removed 68 optional launchd
+plists and 4 exclusive daemons (IOMFB_FDR_Loader, bluetoothd, mDNSResponder,
+mediaserverd). 80 optional/excluded jobs total. Frameworks, dyld cache and all
+Apple binaries preserved byte-for-byte.
+
+History of the intermediate failure: run 46152392853 was GREEN but its report
+verdict was a false FAIL because launchd was searched only in usr/{bin,sbin,
+libexec} and CoreServices; launchd actually lives at `sbin/launchd`. Widening
+the search fixed that. Run 46153680388 then failed at `fsck.hfsplus -n` with
+stale free-block count after files were deleted while the HFSX volume was still
+mounted; fixed by unmount -> `fsck -y` -> `fsck -n`. Final run green.
+
+Required physical change (NOT performed, requires separate authorization):
+write this image to `/dev/block/by-name/USERDATA` (57,038,340,096 bytes) after
+a verified read-only backup. It replaces the existing USERDATA volume; BOOT,
+SYSTEM and RECOVERY unchanged. Accepted baseline and all backups untouched.
+
+Reports downloaded to `/tmp/opencode/root-reports-final/`; commits on arena
+branch: `17845624`, plus launchd-search and fsck-ordering fixes.
