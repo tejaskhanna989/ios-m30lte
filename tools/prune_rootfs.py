@@ -153,13 +153,9 @@ def main():
         for p in pls:
             exe = plist_exe(p) or exe
         if exe is None:
-            for d in ("usr/bin", "usr/sbin", "usr/libexec",
-                      "System/Library/CoreServices"):
-                for p in sorted((root / d).rglob("*")) if (root / d).is_dir() else []:
-                    if p.is_file() and p.name.lower() == job.lower():
-                        exe = str(p.relative_to(root))
-                        break
-                if exe:
+            for p in root.rglob("*"):
+                if p.is_file() and p.name.lower() == job.lower():
+                    exe = str(p.relative_to(root))
                     break
         if exe:
             retained_exes.append(exe)
@@ -247,8 +243,8 @@ def main():
         "unresolved_after_dyld_cache": unresolved_after_cache,
         "system_version": version,
         "dyld_cache_present": cache.is_dir(),
-        "launchd_present": any((root / e).is_file() for e in retained_exes
-                               if e.endswith("launchd")),
+        "launchd_present": (job_map.get("launchd", {}).get("executable") is not None
+                            and (root / job_map["launchd"]["executable"]).is_file()),
     }
     a.report.parent.mkdir(parents=True, exist_ok=True)
     a.report.write_text(json.dumps(report, indent=2, sort_keys=True))
