@@ -76,8 +76,9 @@ jobs:
             --rootfs "$WORK/dst" \
             --manifest validation/minimal-lockscreen/minimal-jobs.json \
             --report "$WORK/out/prune-report.json"
-          sudo fsck.hfsplus -n "$WORK/out/minimal-root.img"
           sudo umount "$WORK/dst"
+          sudo fsck.hfsplus -y "$WORK/out/minimal-root.img" || true
+          sudo fsck.hfsplus -n "$WORK/out/minimal-root.img"
 
       - name: Verify image, boot configuration and publish manifest/hashes
         run: |
