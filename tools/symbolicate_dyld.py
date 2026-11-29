@@ -229,7 +229,7 @@ def main():
                 ],
                 "raw": f["raw"],
             })
-        result["processes"][proc] = {"thread": tid, "samples": resolved}
+        result["processes"][f"{proc}_t{tid}"] = {"thread": tid, "samples": resolved}
     a.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(f"UUID match={result['provenance']['uuid_match']} "
           f"symbols={comp['symbol_count']} images={mainc['image_count']}")
