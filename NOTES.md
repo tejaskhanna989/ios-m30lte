@@ -4515,3 +4515,31 @@ Most likely: bootloader stayed in Download/Emergency state and selected
 RECOVERY, not a proven XNU failure. Next action (NOT performed): authorized
 single `adb reboot` + screen observation + immediate read-only pstore pull;
 if redirect persists, use TWRP dd for USERDATA with backup and explicit auth.
+
+## 2026-11-29 — v87 comprehensive boot-readiness audit (read-only)
+
+Deliverable: `validation/input-analysis/v87-boot-readiness-audit.md`. Four
+parallel read-only audits (kernel/platform, rootfs/security, launchd graph,
+display/input/lockscreen) over source, CI artifacts, launchd logs and pstore.
+No device access, no flash/reboot/write.
+
+Confirmed blockers: (1) current physical USERDATA is the pruned image; the
+byte-exact complete original rebuild (5f2e2aa6..., CI 46239350030) has never
+booted — the 20 GiB Heimdall transfer failed at 0%; (2) proximate content
+starvation: 3-6 presents then `dirty=0`, no SpringBoard-authored layer;
+(3) exact-v68 build not reproducible under strict provenance (0453-0457 not
+allow-listed for ui_exact) — CI-only risk, not current runtime fault.
+
+Likely: SpringBoard FrontBoard service publication / scene creation never
+observed; pruned-volume setup/activation state unverified. No single removed
+daemon is confirmed causal: IOMFB_FDR_Loader exits in the good boot,
+CommCenter/assertiond/frontboardd/mediaserverd/locationd are non-gating,
+containermanagerd and MobileGestaltHelper ran in the pruned boot.
+
+Non-blocking: framebuffer, touch, AMFI/CS/IRT fail-closed paths, sampler/FBT
+logging, sel10, duplicate-class warnings, driverkitd SIGKILL, ADT/CPU match and
+documentation drift. Earliest unobserved transition = Stage 4/5 FrontBoard.
+
+Fastest safe next experiment (NOT performed): authorized complete-USERDATA
+write via proven TWRP dd path with backup, one boot, immediate pstore pull;
+hold accepted v68 BOOT constant. Do not use Smart Switch.
