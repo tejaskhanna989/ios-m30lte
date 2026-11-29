@@ -207,7 +207,7 @@ def main():
             "Nearest-lower matches are explicitly marked uncertain; only exact nlist values are treated as confirmed.",
         ],
     }
-    for proc, tid in (("SpringBoard", 0), ("backboardd", 0)):
+    for proc, tid in (("SpringBoard", 0), ("SpringBoard", 1), ("SpringBoard", 2), ("SpringBoard", 4), ("backboardd", 0)):
         frames = extract_frames(text, proc, tid)
         resolved = []
         for sample_i, f in enumerate(frames):
