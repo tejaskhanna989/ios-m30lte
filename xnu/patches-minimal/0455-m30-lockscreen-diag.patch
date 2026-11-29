@@ -27,7 +27,7 @@ index 904c0bf..e74acf5 100644
 +{
 +	static int chan;
 +	char names[64];
-+	(void)strlcpy(names, "SpringBoard,lsd", sizeof(names));
++	(void)strlcpy(names, "SpringBoard,lsd,mobileactivationd", sizeof(names));
 +	(void)tsleep(&chan, PZERO, "m30lsdiag", 45 * hz);
 +	for (int i = 0; i < 6; i++) {
 +		char line[96];
