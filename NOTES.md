@@ -4575,3 +4575,19 @@ itself restore SpringBoard-driven composition in this boot; result matches
 earlier v68 BOOT + pruned USERDATA (6 presents/60.65 MB) and remains 2
 presents short of accepted v68 (8/70.76 MB). No success claimed.
 Evidence: validation/physical-boot-test/20261129-post-restore-pstore/.
+
+## 2026-11-29 — v88 focused divergence: accepted v68 vs complete-v68 boot
+
+Report: `validation/input-analysis/v88-complete-v68-divergence.md`. Read-only;
+no device access or changes. Both boots used byte-identical BOOT (629843b5...)
+and byte-identical USERDATA (5f2e2aa6...). Earliest demonstrable divergence is
+between pr=6 and pr=8: accepted v68 shows 3 `SBERR objc[27]` SpringBoard
+framework-load warnings at v=24000, then done #7/#8 and pr=8/70,761,600;
+2026-11-29 boot shows done #5/#6, pr=6/60,652,800 out to v=36600, with no
+SBERR/SpringBoard/FrontBoard/NSException/M30 UI in a window that covers the
+same vsync range. Missing two presents are consequential/correlated symptoms
+of upstream content starvation, not causal. Ring wrapping prevents conclusions
+about earlier service startup but not about this boundary. Next (NOT performed):
+CI BOOT with existing bounded 0455+0456 diagnostic and `m30sblockdiag=1`,
+BOOT-only flash authorization, one boot, pstore pull after 3-6 min. No
+speculative patches.
