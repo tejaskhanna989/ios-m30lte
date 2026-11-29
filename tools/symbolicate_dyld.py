@@ -72,7 +72,7 @@ def parse_companion(path):
         "path": str(path), "sha256": __import__("hashlib").sha256(b).hexdigest(),
         "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub, "cputype_offset": cputype_off,
         "magic": b[0:16].decode("ascii", "replace"),
-        "symbol_uuid": uuid(b, 400) if len(b) >= 416 else None,
+        "symbol_uuid": uuid(b, 88) if len(b) >= 104 else None,
         "header_tail": b[384:432].hex(),
         "localSymbolsOffset": ls_off,
         "nlist_count": n_cnt, "symbol_count": len(syms),
