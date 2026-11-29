@@ -4602,3 +4602,13 @@ was NOT built. Patches are read-only, bounded and default-off, but 0455
 violate "only these two patches"; STOP condition met. No CI run, no candidate
 BOOT/hash, no flash handoff, no device action. Report:
 validation/input-analysis/v89-diag-candidate-stop.md.
+
+## 2026-11-29 — v68 diagnostic BOOT candidate built (0455/0456, m30sblockdiag=1)
+
+CI kernel run 46272961978 GREEN (commit ace0dcbb), kernel
+655d15cec3aeb419afed81392bbb055378852a318bb51fd32850a7201f41e7b0; both
+re-authored patches applied. Packaging run 46274562582 GREEN; BOOT image
+2f3d3eba73042a1a63fa4a44032e9a8048537ec815d6471577d2a807850b3b91;
+release diag-v68-lssdiag-46274562582. Report:
+validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/BUILD-AUDIT.md.
+USERDATA unchanged. Physical flash/reboot authorized and next.
