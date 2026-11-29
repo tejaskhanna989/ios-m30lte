@@ -83,7 +83,7 @@ jobs:
           assert r['provenance']['uuid_match'], 'UUID mismatch'
           for p in r['processes'].values():
               for s in p['samples'][:1]:
-                  assert s['pc_symbol']['match']=='exact' or s['pc_symbol'].get('uncertain')
+                  assert s['pc_symbol']['match']=='exact' or s['pc_symbol'].get('bounded')
           print('symbolication verdict PASS')
           PY
 
