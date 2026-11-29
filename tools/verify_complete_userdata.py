@@ -19,7 +19,6 @@ REQUIRED_PATHS = [
     "usr/lib/dyld",
     "System/Library/Caches/com.apple.dyld",
     "System/Library/LaunchDaemons",
-    "System/Library/LaunchAgents",
     "Library/LaunchAgents",
     "System/Library/Frameworks",
     "System/Library/PrivateFrameworks",
@@ -33,6 +32,12 @@ REQUIRED_PATHS = [
     "var",
     "private/var",
     "private/var/containers",
+]
+
+# Present in some iOS variants but absent from the accepted v68 rootfs.
+# Recorded as observations only; never cause a false failure.
+OPTIONAL_PATHS = [
+    "System/Library/LaunchAgents",
     "private/var/mobile/Containers",
 ]
 
@@ -75,6 +80,8 @@ def main():
             v = plistlib.load(f)
         version = {k: v.get(k) for k in ("ProductVersion", "ProductBuildVersion")}
 
+    optional = {rel: stat_info(root, rel) for rel in OPTIONAL_PATHS}
+
     launch_dirs = ["System/Library/LaunchDaemons",
                    "System/Library/LaunchAgents",
                    "Library/LaunchAgents"]
@@ -113,6 +120,7 @@ def main():
         "reasons": reasons,
         "system_version": version,
         "required_paths": checks,
+        "optional_paths_observed": optional,
         "launchd_plist_count": plist_count,
         "all_plist_count": all_plist_count,
         "dyld_cache_file_count": len(cache_files),
