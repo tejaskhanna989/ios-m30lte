@@ -34,3 +34,30 @@ Rebuild the BOOT payload with `m30samplebudget=8` (boot-arg only, same kernel
 and patches), flash BOOT p12, boot once, pull pstore after ~6 min. This should
 capture all 6 bounded samples and show whether the same PCs persist or the
 process advances. No speculative SpringBoard/UIKit patch is involved.
+
+## Second iteration — m30samplebudget=8 (BOOT SHA a4025545…e892)
+
+pstore SHA `d584a9bd89e271a7b743835e26dfcf5d47841526014af02cbf4f991a3d3458fa`,
+147 records, `clean=False`. `M30 LS DIAG sample 1` and `sample 2` survived
+(sample 0 rotated out by the ring); budget marker at record 141. Both
+SpringBoard[26] and backboardd[57] were sampled with slide `0x1c38000`.
+
+- SpringBoard t0 is **byte-identical across sample 1 and sample 2**: pc
+  `0x1c4249ad0`, lr `0x1d3739d08`, sp `0x16fbaa990`, and the same full
+  backtrace. With the preserved partial symbol map this unslids to
+  `_mach_msg_destroy_port+0x764` (large offset; symbolication incomplete), lr
+  near a VUIPlaybackManager block symbol. A thread unchanged over 45 s is a
+  stall, not a normal transient sample.
+- backboardd t0 is unchanged too: pc `0x1c4249030` →
+  `___commpage_gettimeofday_internal+0x350`, lr `_do_compat+0x18c`.
+- Framebuffer still stops at `v=12600 sw=5 pr=3 copied=30326400`, all
+  `dirty=0`; no SBERR/NSException/CRASH/FrontBoard record.
+
+Conclusion: SpringBoard is alive but its main thread is stalled in a Mach/IPC
+path; no scene content is produced. The exact function remains UNVERIFIED
+because the available symbol map has large gaps. The 2-presents gap is
+consequential, not causal.
+
+Next smallest step: produce accurate symbolication from the pinned iOS 16.7.16
+dyld `.symbols` in CI and map these unslid PCs (0x1c2611ad0, 0x1c2611030,
+0x1d1b01d08, 0x1c2622b18) before any further functional patch.

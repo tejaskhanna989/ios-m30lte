@@ -4622,3 +4622,13 @@ both sampled alive; PCs cluster in `___commpage_gettimeofday_internal+0x350`,
 Only 3 presents / 30,326,400 B; no SBERR/NSException/CRASH. SpringBoard is
 not absent; exact blocking call unverified. Next: rebuild with
 m30samplebudget=8 to capture all 6 samples (boot arg only).
+
+## 2026-11-29 — diagnostic iteration 2 (budget 8): SpringBoard t0 stalled
+
+BOOT a4025545...e892 with m30samplebudget=8; pstore SHA d584a9bd...3458fa.
+SpringBoard[26] and backboardd[57] sampled with slide 0x1c38000. SpringBoard
+t0 pc 0x1c4249ad0/lr 0x1d3739d08/sp 0x16fbaa990 and full backtrace identical
+across sample 1 and 2 (45 s apart) — a stalled thread, not transient. backboardd
+t0 unchanged at commpage_gettimeofday+0x350. FB still 3 presents/30,326,400 B;
+no SBERR/CRASH/FrontBoard. Exact symbol unresolved; next = CI symbolication
+from pinned dyld .symbols before any functional patch.
