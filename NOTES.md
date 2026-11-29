@@ -4494,3 +4494,24 @@ build report and validation report.
 NO device action: no flash, no reboot, no USERDATA/SYSTEM/RECOVERY/BOOT write.
 Physical USERDATA replacement needs separate explicit authorization.
 Reports preserved in `validation/complete-userdata-rebuild-20261129/`.
+
+## 2026-11-29 — Read-only recovery assessment after failed Heimdall USERDATA transfer
+
+One consolidated read-only session on the M30 in TWRP/OrangeFox. No writes,
+no reboot, no flash, no Fastboot, no Smart Switch. Full report:
+`validation/physical-boot-test/20261129-readonly-recovery-assessment/report.md`.
+
+Verified: identity m30lte / bootloader M305FDDU8CVK1 (U8); recovery mode;
+PARTITIONS BOOT p12 33,554,432, RECOVERY p13 39,845,888, SYSTEM p20
+3,992,977,408, USERDATA p28 57,038,340,096; BOOT first 16,314,368 bytes hash
+629843b5... = accepted v68 BOOT still installed; USERDATA HFSX signature
+"HX" intact; no HFS support in recovery kernel; pstore 3,000 B / 36 records,
+TWRP adbd only, 0 XNU; last_kmsg is current recovery Linux kernel, no XNU
+evidence; MISC BCB zero (no recovery command). Heimdall 20 GiB transfer
+failed at 0%; no confirmed write, no format/erase. Partial write cannot be
+excluded without reading USERDATA (forbidden), but no evidence of it exists.
+
+Most likely: bootloader stayed in Download/Emergency state and selected
+RECOVERY, not a proven XNU failure. Next action (NOT performed): authorized
+single `adb reboot` + screen observation + immediate read-only pstore pull;
+if redirect persists, use TWRP dd for USERDATA with backup and explicit auth.
