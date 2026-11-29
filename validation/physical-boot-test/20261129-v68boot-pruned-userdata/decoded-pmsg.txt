@@ -1,0 +1,167 @@
+# M30LTE pstore pmsg decode
+# input_sha256=8302e5e3803450f1ee41789e80078519c0a766c50b08880fcc87ed12c0de4154
+# input_bytes=16372 records=161 consumed=16372 clean=False
+[000] @0x00001f len= 32 out 0/4096 ->: 
+[001] @0x000044 len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[002] @0x00009f len= 87 XNU: SWEET AKS: identityservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[003] @0x0000f6 len=100 XNU: M30 FB: v=3600 sw=0 pr=0 copied=0 skip=0 last=0 dirty=0 power=0 cl=1 ticks=2
+[004] @0x00015a len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[005] @0x0001b3 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[006] @0x00020c len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=23056 vh=3944 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=3575 csfail=7 csvok=34956
+[007] @0x000309 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[008] @0x000362 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[009] @0x0003bb len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[010] @0x000414 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[011] @0x00046d len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[012] @0x0004c6 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[013] @0x00051f len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[014] @0x000578 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[015] @0x0005d1 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[016] @0x00062a len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[017] @0x000683 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[018] @0x0006dc len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[019] @0x000735 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[020] @0x00078e len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[021] @0x0007e7 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[022] @0x000840 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[023] @0x000899 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[024] @0x0008f2 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[025] @0x00094b len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[026] @0x0009a4 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[027] @0x0009fd len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[028] @0x000a56 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[029] @0x000aaf len= 68 XNU: M30 FB: power req=0 off=0 sw=0 pr=0 copied=0
+[030] @0x000af3 len= 44 XNU: SWEET FB: display on
+[031] @0x000b1f len= 73 XNU: SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+[032] @0x000b68 len=103 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x40 s1=0x0 s2=0x0 s3=0x0 out=0/40
+[033] @0x000bcf len= 74 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+[034] @0x000c19 len= 63 XNU: M30 FB: wait #1 token=0 before=0 done=0
+[035] @0x000c58 len= 72 XNU: SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+[036] @0x000ca0 len= 76 XNU: SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+[037] @0x000cec len= 76 XNU: SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+[038] @0x000d38 len=101 XNU: M30 FB: ABI sel=84 name=backboardd in=0/4 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[039] @0x000d9d len= 73 XNU: SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+[040] @0x000de6 len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[041] @0x000e4f len= 73 XNU: SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+[042] @0x000e98 len= 53 XNU: SWEET SURF: backboardd sel 13
+[043] @0x000ecd len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x7 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[044] @0x000f32 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[045] @0x000f7b len=136 XNU: SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+[046] @0x001003 len= 52 XNU: SWEET SURF: backboardd sel 9
+[047] @0x001037 len= 53 XNU: SWEET SURF: backboardd sel 27
+[048] @0x00106c len= 52 XNU: SWEET SURF: backboardd sel 5
+[049] @0x0010a0 len= 53 XNU: SWEET SURF: backboardd trap 2
+[050] @0x0010d5 len= 53 XNU: SWEET SURF: backboardd trap 3
+[051] @0x00110a len= 72 XNU: SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+[052] @0x001152 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x6 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[053] @0x0011b7 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[054] @0x001200 len= 85 XNU: M30 FB: staged #1 id=1 mask=0x80000007 layers=2/0/0/0 dirty=1
+[055] @0x001255 len= 75 XNU: SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+[056] @0x0012a0 len= 72 XNU: SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+[057] @0x0012e8 len= 53 XNU: SWEET SURF: backboardd sel 34
+[058] @0x00131d len= 63 XNU: M30 FB: wait #2 token=1 before=0 done=0
+[059] @0x00135c len=102 XNU: M30 FB: ABI sel=55 name=backboardd in=1/72 s0=0x9 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[060] @0x0013c2 len= 74 XNU: SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+[061] @0x00140c len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[062] @0x001475 len= 63 XNU: M30 FB: wait #3 token=1 before=0 done=0
+[063] @0x0014b4 len= 78 XNU: M30 FB: staged #2 id=2 mask=0x1 layers=2/0/0/0 dirty=1
+[064] @0x001502 len= 81 XNU: M30 FB: present #1 copied=10108800 skip=3 last=1 mask=0x1
+[065] @0x001553 len= 55 XNU: M30 FB: done #1 copied=10108800
+[066] @0x00158a len= 54 XNU: M30 FB: notify mask=0x0 done=1
+[067] @0x0015c0 len= 63 XNU: M30 FB: wait #4 token=1 before=1 done=1
+[068] @0x0015ff len= 63 XNU: M30 FB: wait #5 token=2 before=1 done=1
+[069] @0x00163e len= 78 XNU: M30 FB: staged #3 id=3 mask=0x1 layers=3/0/0/0 dirty=1
+[070] @0x00168c len= 81 XNU: M30 FB: present #2 copied=10108800 skip=6 last=1 mask=0x1
+[071] @0x0016dd len= 55 XNU: M30 FB: done #2 copied=10108800
+[072] @0x001714 len= 54 XNU: M30 FB: notify mask=0x0 done=2
+[073] @0x00174a len=214 XNU: BBERR objc[125]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e20) and /System/Li
+[074] @0x001820 len=214 XNU: BBERR objc[125]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e70) and /System/Lib
+[075] @0x0018f6 len=214 XNU: BBERR objc[125]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156ec0) and
+[076] @0x0019cc len=214 XNU: BBERR objc[125]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156ec0) and
+[077] @0x001aa2 len=214 XNU: BBERR objc[125]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e70) and /System/Lib
+[078] @0x001b78 len=214 XNU: BBERR objc[125]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e20) and /System/Li
+[079] @0x001c4e len=214 XNU: BBERR objc[125]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156ec0) and
+[080] @0x001d24 len=214 XNU: BBERR objc[125]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e70) and /System/Lib
+[081] @0x001dfa len=214 XNU: BBERR objc[125]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e20) and /System/Li
+[082] @0x001ed0 len=214 XNU: BBERR objc[125]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e20) and /System/Li
+[083] @0x001fa6 len=214 XNU: BBERR objc[125]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e70) and /System/Lib
+[084] @0x00207c len=214 XNU: BBERR objc[125]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156ec0) and
+[085] @0x002152 len=214 XNU: BBERR objc[125]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e20) and /System/Li
+[086] @0x002228 len=214 XNU: BBERR objc[125]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156e70) and /System/Lib
+[087] @0x0022fe len=214 XNU: BBERR objc[125]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x101156ec0) and
+[088] @0x0023d4 len=105 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x4d s1=0x0 s2=0x0 s3=0x0 out=0/1580
+[089] @0x00243d len=102 XNU: M30 FB: ABI sel=74 name=backboardd in=1/0 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=1/64
+[090] @0x0024a3 len=107 XNU: M30 FB: v=4200 sw=3 pr=2 copied=20217600 skip=6 last=1 dirty=0 power=0 cl=1 ticks=2
+[091] @0x00250e len=107 XNU: M30 FB: v=4800 sw=3 pr=2 copied=20217600 skip=6 last=1 dirty=0 power=0 cl=1 ticks=2
+[092] @0x002579 len=107 XNU: M30 FB: v=5400 sw=3 pr=2 copied=20217600 skip=6 last=1 dirty=0 power=0 cl=1 ticks=2
+[093] @0x0025e4 len=107 XNU: M30 FB: v=6000 sw=3 pr=2 copied=20217600 skip=6 last=1 dirty=0 power=0 cl=1 ticks=2
+[094] @0x00264f len= 75 XNU: M30 FB: power req=3 off=0 sw=3 pr=2 copied=20217600
+[095] @0x00269a len=103 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x40 s1=0x0 s2=0x0 s3=0x0 out=0/40
+[096] @0x002701 len= 63 XNU: M30 FB: wait #6 token=0 before=2 done=2
+[097] @0x002740 len=101 XNU: M30 FB: ABI sel=84 name=backboardd in=0/4 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[098] @0x0027a5 len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[099] @0x00280e len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x7 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[100] @0x002873 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x6 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[101] @0x0028d8 len= 85 XNU: M30 FB: staged #4 id=4 mask=0x80000007 layers=4/0/0/0 dirty=1
+[102] @0x00292d len= 63 XNU: M30 FB: wait #7 token=4 before=2 done=2
+[103] @0x00296c len=102 XNU: M30 FB: ABI sel=55 name=backboardd in=1/72 s0=0x9 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[104] @0x0029d2 len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[105] @0x002a3b len= 63 XNU: M30 FB: wait #8 token=4 before=2 done=2
+[106] @0x002a7a len= 81 XNU: M30 FB: present #3 copied=10108800 skip=9 last=1 mask=0x1
+[107] @0x002acb len= 55 XNU: M30 FB: done #3 copied=10108800
+[108] @0x002b02 len= 54 XNU: M30 FB: notify mask=0x0 done=3
+[109] @0x002b38 len= 82 XNU: M30 FB: present #4 copied=10108800 skip=12 last=1 mask=0x1
+[110] @0x002b8a len= 55 XNU: M30 FB: done #4 copied=10108800
+[111] @0x002bc1 len= 54 XNU: M30 FB: notify mask=0x0 done=4
+[112] @0x002bf7 len=108 XNU: M30 FB: v=6600 sw=6 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[113] @0x002c63 len=108 XNU: M30 FB: v=7200 sw=6 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[114] @0x002ccf len=108 XNU: M30 FB: v=7800 sw=6 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[115] @0x002d3b len= 55 XNU: M30 FB: done #5 copied=10108800
+[116] @0x002d72 len= 54 XNU: M30 FB: notify mask=0x0 done=5
+[117] @0x002da8 len= 55 XNU: M30 FB: done #6 copied=10108800
+[118] @0x002ddf len= 54 XNU: M30 FB: notify mask=0x0 done=6
+[119] @0x002e15 len=108 XNU: M30 FB: v=8400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[120] @0x002e81 len=108 XNU: M30 FB: v=9000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[121] @0x002eed len=108 XNU: M30 FB: v=9600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[122] @0x002f59 len=109 XNU: M30 FB: v=10200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[123] @0x002fc6 len=109 XNU: M30 FB: v=10800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[124] @0x003033 len=109 XNU: M30 FB: v=11400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[125] @0x0030a0 len=109 XNU: M30 FB: v=12000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[126] @0x00310d len=109 XNU: M30 FB: v=12600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[127] @0x00317a len=109 XNU: M30 FB: v=13200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[128] @0x0031e7 len=109 XNU: M30 FB: v=13800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[129] @0x003254 len=109 XNU: M30 FB: v=14400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[130] @0x0032c1 len=109 XNU: M30 FB: v=15000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[131] @0x00332e len=109 XNU: M30 FB: v=15600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[132] @0x00339b len=109 XNU: M30 FB: v=16200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[133] @0x003408 len=109 XNU: M30 FB: v=16800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[134] @0x003475 len=109 XNU: M30 FB: v=17400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[135] @0x0034e2 len=109 XNU: M30 FB: v=18000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[136] @0x00354f len=109 XNU: M30 FB: v=18600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[137] @0x0035bc len=109 XNU: M30 FB: v=19200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[138] @0x003629 len=109 XNU: M30 FB: v=19800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[139] @0x003696 len=109 XNU: M30 FB: v=20400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[140] @0x003703 len=109 XNU: M30 FB: v=21000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[141] @0x003770 len=109 XNU: M30 FB: v=21600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[142] @0x0037dd len=109 XNU: M30 FB: v=22200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[143] @0x00384a len=109 XNU: M30 FB: v=22800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[144] @0x0038b7 len=109 XNU: M30 FB: v=23400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[145] @0x003924 len=109 XNU: M30 FB: v=24000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[146] @0x003991 len=109 XNU: M30 FB: v=24600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[147] @0x0039fe len=109 XNU: M30 FB: v=25200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[148] @0x003a6b len=109 XNU: M30 FB: v=25800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[149] @0x003ad8 len=109 XNU: M30 FB: v=26400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[150] @0x003b45 len=109 XNU: M30 FB: v=27000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[151] @0x003bb2 len=109 XNU: M30 FB: v=27600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[152] @0x003c1f len=109 XNU: M30 FB: v=28200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[153] @0x003c8c len=109 XNU: M30 FB: v=28800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[154] @0x003cf9 len=109 XNU: M30 FB: v=29400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[155] @0x003d66 len=109 XNU: M30 FB: v=30000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[156] @0x003dd3 len=109 XNU: M30 FB: v=30600 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[157] @0x003e40 len=109 XNU: M30 FB: v=31200 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[158] @0x003ead len=109 XNU: M30 FB: v=31800 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[159] @0x003f1a len=109 XNU: M30 FB: v=32400 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+[160] @0x003f87 len=109 XNU: M30 FB: v=33000 sw=8 pr=6 copied=60652800 skip=18 last=1 dirty=0 power=0 cl=1 ticks=2
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x53
+# ISSUE @0x00003f bad_magic: expected 0x6c, got 0x20
+# WARNING: framing was not fully valid; output may be incomplete

@@ -1,0 +1,19 @@
+Pstore after complete original v68 USERDATA restoration (2026-11-29)
+
+Raw 16,372 B, SHA-256 76d32863ec7f324cafb2380af555ef600e444d3842ea3589a89c346b833592f6.
+169 records / 168 XNU, clean=False (wrapped at head). No M30 FBT records
+(v68 kernel has no 0457 logger).
+
+Key markers: 0 SpringBoard / SBERR / FrontBoard / NSException / M30 UI / BBERR;
+0 securityd sel 10; 5 lsd; 0 containermanagerd; 28 backboardd; 4 surviving
+`M30 FB: present` records; final heartbeat `v=36600 sw=7 pr=6
+copied=60652800 skip=18 dirty=0`; 4 CRASH records for syncdefaultsd[120]
+sig 5 (non-causal/auxiliary).
+
+Interpretation: this boot used the complete original USERDATA and still stopped
+at 6 presents / 60,652,800 bytes with no SpringBoard-driven content recorded.
+It matches the earlier v68 BOOT + pruned USERDATA composition (6 presents /
+60,652,800) and remains 2 presents short of the accepted v68 lockscreen boot
+(8 presents / 70,761,600). Therefore the complete original USERDATA alone did
+not restore the lockscreen in this boot; no success claimed. No device writes
+by the harness; pstore pulled read-only after the operator returned to TWRP.

@@ -4268,3 +4268,391 @@ UNRESOLVED.**
   auditable — every patch in the tree must appear as applied or be explicitly
   allow-listed, hashes pinned alongside the kernel hash.
 - Tests: 25 total, PASS. No device access, no flash, no functional patch.
+
+## ACTIVE HANDOFF — 2026-11-28 — NEW STRATEGY: minimal native lockscreen
+
+User directed: STOP version-comparison / framebuffer-counter / diagnostic-patch
+investigation. Goal is smallest viable native iOS startup configuration that
+shows a real lockscreen on the physical M30, then add dependencies back
+incrementally. No flash/reboot without explicit authorization. USERDATA,
+SYSTEM, RECOVERY, the accepted baseline and the original BOOT backup are
+untouched.
+
+### v87 physical outcome (recorded before pivot)
+- v87 BOOT `75b4318e…` flashed with authorization; Apple logo at 17:03 and
+  17:14 IST, NO lockscreen. First pstore pull (2134 B) held only TWRP adbd
+  records; second pull (`4a30b527…`, 16372 B, 171 XNU records) showed 0457
+  `M30 FBT` ran (sw=0→4, pr=0→3, done=3, 30,326,400 B) with healthy backboardd
+  presentation, but 0 SpringBoard/FrontBoard/scene records, `CRASH driverkitd
+  sig 9`, 32× securityd `0xe00002c7`. v68 accepted boot composed 8 frames to
+  70,761,600 B with SpringBoard alive. No success claim. Evidence commits
+  `3dbe77e8`, `3054ae68`.
+
+### Stage 0 COMPLETE (offline, no device access)
+- New isolated workspace: `validation/minimal-lockscreen/`.
+  - `README.md` — plan, safety boundary, milestone, stage table.
+  - `minimal-jobs.json` — 12 stage-A jobs, 9 stage-B add-back jobs, 75 excluded,
+    pinned verified rootfs and `rd=md0` cmdline.
+  - `check_manifest.py` — PASS (12/9/75, rootfs pinned, USERDATA-free cmdline).
+  - `build_minimal_ramdisk.sh --check` — PASS; notes missing `mkfs.hfsplus` /
+    `fsck.hfsplus` (needed only for a real build).
+- Key enabler: verified rootfs release `ios-root-20H392-44905109656` (image SHA
+  `5f2e2aa6…`, 20 GiB HFSX) is available from GitHub releases, and
+  `tools/mkpayload.py --ramdisk` already supports `rd=md0`. Therefore userspace
+  can be minimized OFFLINE and tested with BOOT-only flashes, without ever
+  writing USERDATA. Reversal = restore original BOOT backup `469c12d2…`.
+- Inventory source: `v73-userdata-evidence/0004e79f_launchd.log` (212 spawn
+  events / 146 unique jobs).
+
+### Next work (in order; no physical action until authorized)
+1. Install HFS tooling on host only if needed; fetch and verify the 4 compressed
+   rootfs parts (6.2 GB) and decompress to 20 GiB image in
+   `/home/tejas/opencode-work/minimal-lockscreen-build/` (outside git).
+2. Implement `tools/make_ramdisk.py`: mount HFSX read-only, copy only
+   Stage-A paths from `minimal-jobs.json`, bake activation/setup prefs, produce
+   deterministic HFSX ramdisk, record SHA-256.
+3. Package BOOT: proven shim + current kernel + ramdisk via `mkpayload.py
+   --ramdisk`, cmdline `rd=md0`; verify offline.
+4. Ask user for explicit authorization for a BOOT-only flash + one boot.
+5. Observe for native lockscreen (primary milestone). Record timestamp.
+6. On success freeze candidate; on failure add exactly one Stage-B dependency.
+
+No device operation performed in this handoff.
+
+### Stage 1 CI result — 2026-11-28 (first concrete build, run 46149055860)
+
+All rootfs work ran in GitHub Actions; ZERO local rootfs operations and ZERO
+device operations. Workflow `.github/workflows/minimal-lockscreen-stage1.yml`
+(also on main for workflow_dispatch; it checks out the arena branch for tools).
+
+PASSED in CI:
+- Downloaded 4 release parts directly from `ios-root-20H392-44905109656`,
+  verified `parts-sha256.txt` and then the full image SHA `5f2e2aa6…`.
+- Decompressed and mounted the 20 GiB HFSX image read-only; recorded hashes of
+  launchd/SpringBoard/dyld and the dyld cache layout.
+- `make_ramdisk.py`: all **12 stage-A jobs resolved**, dependency closure
+  **PASS**, 0 unresolved dependencies, 65 files, 3,338,332,860 bytes.
+  Provenance: every included file copied from the pinned rootfs with source
+  and staged SHA-256 equality.
+
+VERDICT: **FAIL** (not flashable). Reason: ramdisk requires 3,184 MiB; the
+requested image was 1,536 MiB, and the hard BOOT partition limit is 32 MiB.
+Size driver is the dyld shared cache: 592,101,376 B `.symbols` plus 42 split
+subcache files (largest 334,102,528 B `.dyldlinkedit`). This rules out a
+ramdisk-root (`rd=md0`) delivery of a full SpringBoard userspace under the
+existing 32 MiB BOOT image.
+
+Artifacts: `minimal-lockscreen-stage1-reports` (ramdisk-report.json with full
+file list/top-12 sizes, rootfs-inspection.txt, stage1-result.json) downloaded
+and preserved locally at `/tmp/opencode/stage1-reports/`. No binary artifacts
+were produced because the size gate stopped image creation.
+
+Commits: `e35e9db6` (CI pipeline), `ae3cf078` (workflow on main), plus fixes
+for branch checkout, evidence vendoring, `gh --repo`, plist discovery and
+diagnostic publishing. No USERDATA/SYSTEM/RECOVERY or BOOT write; accepted
+baseline and original BOOT backup untouched.
+
+Next design consequence (not executed): minimizing userspace must be delivered
+by an artifact that is not embedded in the 32 MiB BOOT image — e.g. a pruned
+HFSX root image built in CI and tested only after explicit USERDATA-write
+authorization plus a verified backup. No such device action is authorized.
+
+### Pruned HFSX root image — final CI result (2026-11-28, run 46154340258 GREEN)
+
+All work in GitHub Actions; no local rootfs operations, no device operations.
+
+Source: verified release `44905109656`, image SHA `5f2e2aa6…` (all 4 parts + full
+image SHA verified in CI). Output: 20 GiB HFSX (case-sensitive), SHA-256
+`96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c`,
+size 21,474,836,480 bytes; published as 12 gzip parts (~6.15 GB total) in
+artifact `minimal-lockscreen-root-image`, plus `minimal-lockscreen-root-reports`.
+
+Verified: verdict PASS, dependency closure PASS, all 12 stage-A jobs retained,
+launchd found at `sbin/launchd`, dyld cache present, iOS 16.7.16 / 20H392,
+fsck.hfsplus clean after unmount+repair. Pruning removed 68 optional launchd
+plists and 4 exclusive daemons (IOMFB_FDR_Loader, bluetoothd, mDNSResponder,
+mediaserverd). 80 optional/excluded jobs total. Frameworks, dyld cache and all
+Apple binaries preserved byte-for-byte.
+
+History of the intermediate failure: run 46152392853 was GREEN but its report
+verdict was a false FAIL because launchd was searched only in usr/{bin,sbin,
+libexec} and CoreServices; launchd actually lives at `sbin/launchd`. Widening
+the search fixed that. Run 46153680388 then failed at `fsck.hfsplus -n` with
+stale free-block count after files were deleted while the HFSX volume was still
+mounted; fixed by unmount -> `fsck -y` -> `fsck -n`. Final run green.
+
+Required physical change (NOT performed, requires separate authorization):
+write this image to `/dev/block/by-name/USERDATA` (57,038,340,096 bytes) after
+a verified read-only backup. It replaces the existing USERDATA volume; BOOT,
+SYSTEM and RECOVERY unchanged. Accepted baseline and all backups untouched.
+
+Reports downloaded to `/tmp/opencode/root-reports-final/`; commits on arena
+branch: `17845624`, plus launchd-search and fsck-ordering fixes.
+
+## 2026-11-29 — Pruned USERDATA physical boot: NO LOCKSCREEN
+
+Authorized flash of pruned root image (CI run 46154340258, image SHA
+96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c) to USERDATA:
+12 CDN parts, reconstructed exactly 21,474,836,480 bytes (size gate only, no SHA
+per user instruction); device m30lte / M305FDDU8CVK1 / 320081735bb166a3;
+USERDATA 57,038,340,096 bytes; dd wrote 21,474,836,480 bytes in 831 s; immediate
+adb reboot at 23:02:27Z; compressed staging deleted; no BOOT write, original
+BOOT backup 469c12d2...441e78 untouched; no SHA check.
+
+User observation: STUCK ON APPLE LOGO FOR 6 HOURS. No lockscreen, no touch, no
+unlock, no SpringBoard UI. Device returned to TWRP; pstore pulled read-only:
+SHA 436827682ae6c7498f6078edd616f26bc0200cf512ffe7fc426875c2914591c8,
+16,372 bytes, 183 records, 182 XNU, clean=False (wrapped).
+
+Pstore: FBT reached sw=6 pr=5 copied=50,544,000 done=5, then "M30 FBT budget
+reached, output truncated" — more composition than v87 (3 presents/30.3 MB) but
+still short of accepted v68 (8 presents/70.7 MB). ZERO SpringBoard/FrontBoard/
+scene/lockscreen records. CRASH driverkitd[68] sig 9 present. The 0457 budget
+truncated later records, so no symbolizable scene evidence.
+
+Conclusion: pruned USERDATA did not produce a native lockscreen. No success
+claimed. No further device action authorized. Evidence:
+validation/physical-boot-test/20261129-pruned-userdata-boot/.
+
+## 2026-11-29 — Today's actionable route: accepted v68 BOOT on pruned USERDATA
+
+Review of commit 85bd0c52: pruned USERDATA boot composed 5 presents (50.5 MB),
+more than v87 (3 / 30.3 MB) but short of accepted v68 (8 / 70.7 MB). Zero
+SpringBoard/FrontBoard/scene records; 0457 FBT budget truncated the tail. The
+framebuffer and backboardd are healthy — content starvation is upstream.
+
+Most actionable blocker today is the **BOOT kernel build line**, not a new
+diagnostic: the only configuration that ever showed a native lockscreen is
+BOOT 629843b5... + v68-release rootfs 5f2e2aa6.... The currently flashed USERDATA
+is built from that exact release with only 68 optional plists/4 daemons removed;
+the BOOT is v87 (75b4318e...), which never produced SpringBoard frames. v81
+tested accepted BOOT with the very different v79 USERDATA, so it does not rule
+out accepted BOOT with the v68-derived pruned volume.
+
+Ready-to-run, authorization-gated test committed in
+`validation/physical-boot-test/20261129-v68boot-pruned-userdata/`:
+- `README.md` — evidence, blocker, 10-minute plan, non-goals.
+- `flash-and-observe.sh` — requires M30_BOOT_FLASH_APPROVED=1; verifies v68 BOOT
+  image 629843b5..., original BOOT backup 469c12d2..., device identity, BOOT
+  partition 33,554,432 bytes; heimdall BOOT-only flash --no-reboot; readback of
+  exactly 7966 sectors compared to the image hash; then one boot.
+- Observation cap: <=10 minutes (v68 lockscreen appeared at ~10 min). No 6 h wait.
+- If it fails, return to TWRP and pull pstore: v68 kernel has no 0457 logger, so
+  the full 16 KB ring answers Stage 4 without a new patch.
+
+NO physical action taken. Requires explicit authorization for a BOOT-only flash.
+No USERDATA/SYSTEM/RECOVERY write. No touch/app/service work.
+
+## 2026-11-29 — v68 BOOT + pruned USERDATA physical result: NO LOCKSCREEN
+
+Authorized BOOT-only flash of 629843b5... succeeded (upload 100%, PIT readback
+showed BOOT identifier 12, 65536 blocks = 33,554,432 bytes). `print-pit --resume`
+did not return to recovery, so the 7,966-sector readback gate could not run;
+harness issued no second reboot. Operator observed Apple logo and returned
+device to TWRP. Pstore pulled read-only: SHA 8302e5e3...de4154, 161 records,
+no 0457 logger, full ring. FB reached v=33000 sw=8 pr=6 copied=60,652,800
+(6 presents; 2 short of accepted v68's 8 / 70,761,600), all dirty=0. ZERO
+SpringBoard/SBERR/FrontBoard/NSException/CRASH/SMP/lsd records. 24 securityd
+sel 10 rejections. No lockscreen, no SpringBoard UI.
+
+This falsifies the "BOOT axis alone" hypothesis with the v68-derived pruned
+USERDATA. It does not prove SpringBoard never started (ring wrapped at head),
+but it removes FBT truncation as an excuse: the full ring has no SpringBoard
+evidence. No USERDATA/SYSTEM/RECOVERY write; original BOOT backup intact.
+No further physical action authorized. Evidence in
+validation/physical-boot-test/20261129-v68boot-pruned-userdata/.
+
+## 2026-11-29 — Complete original USERDATA image rebuilt and published (build-only)
+
+User requested a fresh COMPLETE userspace image from the accepted v68 rootfs,
+suspecting pruning broke SpringBoard/FrontBoard. No pruning performed.
+
+CI: run `46239350030`, workflow `complete-userdata-image.yml`, GREEN.
+Source pinned to release `ios-root-20H392-44905109656`; release manifest and
+full image SHA verified; 4 parts verified with parts-sha256.txt.
+
+Result: byte-exact rebuild of the accepted image — size 21,474,836,480 bytes,
+SHA-256 `5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5`,
+HFSX signature 4858, `fsck.hfsplus -f -n` = "iOSRoot appears to be OK".
+Validation PASS: iOS 16.7.16 / 20H392; `/sbin/launchd` root:wheel 0755
+541,600 bytes; `/usr/lib/dyld` 922,912 bytes; 491 launchd plists, 20,445 total
+plists; dyld cache 44 files / 3,330,359,296 bytes; all required system paths
+present with original metadata (symlinks at /etc and /var preserved).
+Two variant-only paths (`System/Library/LaunchAgents`,
+`private/var/mobile/Containers`) are absent from the accepted original and are
+recorded as observations, not failures.
+
+MODIFICATIONS: NONE. Source is the already-bootable v68 userspace; no files
+added, removed or rewritten. This is deliberately not the pruned image
+`96a87cf0…dee4c`.
+
+Published: Actions artifacts `complete-userdata-image` (6,153,477,500 bytes,
+4 gzip parts) and `complete-userdata-reports` (3,859 bytes); CDN release
+`complete-userdata-20H392-46239350030` with the 4 parts, manifest, hashes,
+build report and validation report.
+
+NO device action: no flash, no reboot, no USERDATA/SYSTEM/RECOVERY/BOOT write.
+Physical USERDATA replacement needs separate explicit authorization.
+Reports preserved in `validation/complete-userdata-rebuild-20261129/`.
+
+## 2026-11-29 — Read-only recovery assessment after failed Heimdall USERDATA transfer
+
+One consolidated read-only session on the M30 in TWRP/OrangeFox. No writes,
+no reboot, no flash, no Fastboot, no Smart Switch. Full report:
+`validation/physical-boot-test/20261129-readonly-recovery-assessment/report.md`.
+
+Verified: identity m30lte / bootloader M305FDDU8CVK1 (U8); recovery mode;
+PARTITIONS BOOT p12 33,554,432, RECOVERY p13 39,845,888, SYSTEM p20
+3,992,977,408, USERDATA p28 57,038,340,096; BOOT first 16,314,368 bytes hash
+629843b5... = accepted v68 BOOT still installed; USERDATA HFSX signature
+"HX" intact; no HFS support in recovery kernel; pstore 3,000 B / 36 records,
+TWRP adbd only, 0 XNU; last_kmsg is current recovery Linux kernel, no XNU
+evidence; MISC BCB zero (no recovery command). Heimdall 20 GiB transfer
+failed at 0%; no confirmed write, no format/erase. Partial write cannot be
+excluded without reading USERDATA (forbidden), but no evidence of it exists.
+
+Most likely: bootloader stayed in Download/Emergency state and selected
+RECOVERY, not a proven XNU failure. Next action (NOT performed): authorized
+single `adb reboot` + screen observation + immediate read-only pstore pull;
+if redirect persists, use TWRP dd for USERDATA with backup and explicit auth.
+
+## 2026-11-29 — v87 comprehensive boot-readiness audit (read-only)
+
+Deliverable: `validation/input-analysis/v87-boot-readiness-audit.md`. Four
+parallel read-only audits (kernel/platform, rootfs/security, launchd graph,
+display/input/lockscreen) over source, CI artifacts, launchd logs and pstore.
+No device access, no flash/reboot/write.
+
+Confirmed blockers: (1) current physical USERDATA is the pruned image; the
+byte-exact complete original rebuild (5f2e2aa6..., CI 46239350030) has never
+booted — the 20 GiB Heimdall transfer failed at 0%; (2) proximate content
+starvation: 3-6 presents then `dirty=0`, no SpringBoard-authored layer;
+(3) exact-v68 build not reproducible under strict provenance (0453-0457 not
+allow-listed for ui_exact) — CI-only risk, not current runtime fault.
+
+Likely: SpringBoard FrontBoard service publication / scene creation never
+observed; pruned-volume setup/activation state unverified. No single removed
+daemon is confirmed causal: IOMFB_FDR_Loader exits in the good boot,
+CommCenter/assertiond/frontboardd/mediaserverd/locationd are non-gating,
+containermanagerd and MobileGestaltHelper ran in the pruned boot.
+
+Non-blocking: framebuffer, touch, AMFI/CS/IRT fail-closed paths, sampler/FBT
+logging, sel10, duplicate-class warnings, driverkitd SIGKILL, ADT/CPU match and
+documentation drift. Earliest unobserved transition = Stage 4/5 FrontBoard.
+
+Fastest safe next experiment (NOT performed): authorized complete-USERDATA
+write via proven TWRP dd path with backup, one boot, immediate pstore pull;
+hold accepted v68 BOOT constant. Do not use Smart Switch.
+
+## 2026-11-29 — latest pstore pulled (read-only)
+
+`validation/physical-boot-test/20261129-post-audit-pstore/`: 16,372 B, SHA
+a0b7911cf64c261f08698063f24e19113878e91582e230b9cc76725c3cac3446, 176 records,
+wrapped, no FBT (v68 kernel). 4 presents to v=21600/pr=4/copied=40,435,200,
+all dirty=0; `M30 UI: sb=26 bb=57 reason=none`; lsd/containermanagerd/backboardd
+traces; 32 securityd sel10; 0 SpringBoard/SBERR/FrontBoard/NSException/CRASH.
+Another silent-starvation boot; does not change audit conclusions.
+
+## 2026-11-29 — Complete original v68 USERDATA restored (no backup, authorized)
+
+Explicit no-backup authorization. USERDATA-only TWRP dd restoration completed:
+21,474,836,480 bytes in 822.916 s (24.9 MB/s), full readback SHA-256
+5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5 EXACT MATCH;
+HFSX signature 5848 at offset 1024; BOOT p12 prefix unchanged 629843b5...
+8c50. No Heimdall/Fastboot, no other partition, no reboot. Device left in
+TWRP recovery. Evidence:
+validation/physical-boot-test/20261129-complete-userdata-restoration/.
+This is the first physical boot of the complete original userspace pending
+operator authorization.
+
+## 2026-11-29 — pstore after complete USERDATA restoration (read-only)
+
+Pulled 16,372 B pstore SHA 76d32863...3592f6; 169 records, no FBT (v68 kernel),
+6 presents to v=36600 sw=7 pr=6 copied=60,652,800, all dirty=0; 0
+SpringBoard/SBERR/FrontBoard/NSException/M30 UI; 5 lsd, 28 backboardd,
+4 syncdefaultsd CRASH sig5; 0 sel10. Complete original USERDATA did not by
+itself restore SpringBoard-driven composition in this boot; result matches
+earlier v68 BOOT + pruned USERDATA (6 presents/60.65 MB) and remains 2
+presents short of accepted v68 (8/70.76 MB). No success claimed.
+Evidence: validation/physical-boot-test/20261129-post-restore-pstore/.
+
+## 2026-11-29 — v88 focused divergence: accepted v68 vs complete-v68 boot
+
+Report: `validation/input-analysis/v88-complete-v68-divergence.md`. Read-only;
+no device access or changes. Both boots used byte-identical BOOT (629843b5...)
+and byte-identical USERDATA (5f2e2aa6...). Earliest demonstrable divergence is
+between pr=6 and pr=8: accepted v68 shows 3 `SBERR objc[27]` SpringBoard
+framework-load warnings at v=24000, then done #7/#8 and pr=8/70,761,600;
+2026-11-29 boot shows done #5/#6, pr=6/60,652,800 out to v=36600, with no
+SBERR/SpringBoard/FrontBoard/NSException/M30 UI in a window that covers the
+same vsync range. Missing two presents are consequential/correlated symptoms
+of upstream content starvation, not causal. Ring wrapping prevents conclusions
+about earlier service startup but not about this boundary. Next (NOT performed):
+CI BOOT with existing bounded 0455+0456 diagnostic and `m30sblockdiag=1`,
+BOOT-only flash authorization, one boot, pstore pull after 3-6 min. No
+speculative patches.
+
+## 2026-11-29 — v89 diagnostic BOOT candidate STOP (patch incompatibility)
+
+Requested CI build with exact v68 baseline + only 0455/0456 + m30sblockdiag=1
+was NOT built. Patches are read-only, bounded and default-off, but 0455
+(SHA 526be667...4459b771) does not apply to v68 source: its context requires
+`extern int m30_irt_state_snapshot(void);`, contributed by post-v68 patch 0453
+(SHA 9656b35f...c4786ec25). 0456 depends on 0455. Adding 0453/0454 would
+violate "only these two patches"; STOP condition met. No CI run, no candidate
+BOOT/hash, no flash handoff, no device action. Report:
+validation/input-analysis/v89-diag-candidate-stop.md.
+
+## 2026-11-29 — v68 diagnostic BOOT candidate built (0455/0456, m30sblockdiag=1)
+
+CI kernel run 46272961978 GREEN (commit ace0dcbb), kernel
+655d15cec3aeb419afed81392bbb055378852a318bb51fd32850a7201f41e7b0; both
+re-authored patches applied. Packaging run 46274562582 GREEN; BOOT image
+2f3d3eba73042a1a63fa4a44032e9a8048537ec815d6471577d2a807850b3b91;
+release diag-v68-lssdiag-46274562582. Report:
+validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/BUILD-AUDIT.md.
+USERDATA unchanged. Physical flash/reboot authorized and next.
+
+## 2026-11-29 — v68 diagnostic pstore: SpringBoard/backboardd alive, sampled
+
+pstore SHA 2a4ca923...22f19, 168 records; `M30 LS DIAG sample 0/1` and budget
+truncation after 2 samples (2 KiB cap). SpringBoard[26] and backboardd[57]
+both sampled alive; PCs cluster in `___commpage_gettimeofday_internal+0x350`,
+`_do_compat+0x18c`, `_mach_msg_destroy_port+0x184` (partial symbolication).
+Only 3 presents / 30,326,400 B; no SBERR/NSException/CRASH. SpringBoard is
+not absent; exact blocking call unverified. Next: rebuild with
+m30samplebudget=8 to capture all 6 samples (boot arg only).
+
+## 2026-11-29 — diagnostic iteration 2 (budget 8): SpringBoard t0 stalled
+
+BOOT a4025545...e892 with m30samplebudget=8; pstore SHA d584a9bd...3458fa.
+SpringBoard[26] and backboardd[57] sampled with slide 0x1c38000. SpringBoard
+t0 pc 0x1c4249ad0/lr 0x1d3739d08/sp 0x16fbaa990 and full backtrace identical
+across sample 1 and 2 (45 s apart) — a stalled thread, not transient. backboardd
+t0 unchanged at commpage_gettimeofday+0x350. FB still 3 presents/30,326,400 B;
+no SBERR/CRASH/FrontBoard. Exact symbol unresolved; next = CI symbolication
+from pinned dyld .symbols before any functional patch.
+
+## 2026-11-29 — v90 exact symbolication: SpringBoard stalled in unfair lock
+
+CI run 46286689293 GREEN. Companion/main UUID 51ccba45...df009a match; symbols
+8,705,811; build 16.7.16/20H392; rootfs 5f2e2aa6...699b5. SpringBoard t0 pc
+__mach_continuous_time+1256, lr __os_unfair_lock_lock_slow+200; backtrace in
+LaunchServices LSContextInit/LSApplicationRecord and CCSModuleRepository module
+metadata init. Conclusion: lock wait during LS/module init, not crash/scene
+call. backboardd t0 is normal CFRunLoop mach-port wait. Report:
+validation/input-analysis/v90-exact-symbolication.md. Next: symbolize remaining
+SpringBoard threads from existing pstore; no functional patch yet.
+
+## 2026-11-30 — v91 lsd/SpringBoard stall: LS reseeding dependency cycle
+
+pstore SHA 701f80f2...b25, 4 SB+lsd samples, no truncation, slide 0x1da20000.
+SpringBoard t2 waits on synchronous XPC with marker
+LAUNCH_SERVICES_IS_RESEEDING_ITS_DATABASE_AND_MAY_BLOCK; t0 waits
+os_unfair_lock in LSContextInit. lsd t0 dispatch_sync performJournalRecovery,
+t2 dispatch_group_wait restoreInactiveInstalls, t3 waits
+LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_DATABASE_TO_FINISH_SEEDING; t1 doing
+MILaunchServicesDatabaseGatherer container/activation work. Conclusion: LS
+database-reseeding dependency cycle, not SpringBoard-only. No single lock
+holder proven; no functional patch applied. Analysis:
+validation/physical-boot-test/20261129-lsd-lockdiag/ANALYSIS.md.

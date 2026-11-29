@@ -1,0 +1,189 @@
+# M30LTE pstore pmsg decode
+# input_sha256=436827682ae6c7498f6078edd616f26bc0200cf512ffe7fc426875c2914591c8
+# input_bytes=16372 records=183 consumed=16372 clean=False
+[000] @0x000011 len= 97 000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=6425 vh=926: 
+[001] @0x0000c8 len= 99 XNU: CRASH driverkitd[68] sig 9 code 0x0 sub 0x0 slide 0x2f528000 mh 0x100e48000
+[002] @0x00012b len=116 XNU: CRASH driverkitd pc 0x1f1b39d98 lr 0x1b06cc3a4 sp 0x16efb5200 fp 0x16efb5270 far 0x101077c78
+[003] @0x00019f len=163 XNU: CRASH driverkitd bt 0x1b06c112c 0x1b06b2514 0x100ee66b4 0x100f3137c 0x100f3281c 0x100e7031c 0x100ec100c 0x100ed897c 0x100eeecf8 0x100eea4a8
+[004] @0x000242 len= 69 XNU: CRASH driverkitd reason ns 1 code 0x7: (none)
+[005] @0x000287 len= 61 XNU: SWEET Sandbox: containermanager op 16
+[006] @0x0002c4 len= 61 XNU: SWEET Sandbox: containermanager op 15
+[007] @0x000301 len= 76 XNU: SWEET AKS: powerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[008] @0x00034d len= 76 XNU: SWEET AKS: powerd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[009] @0x000399 len=253 XNU: M30 IRT status: state=2 off=0xa432d84 err=0 replay=4 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=7965 vh=1120 oh=0 pr=-5 mo=0x1678000 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc
+[010] @0x000496 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[011] @0x0004e6 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[012] @0x000536 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[013] @0x000586 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[014] @0x0005d6 len= 87 XNU: SWEET AKS: containermanagerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[015] @0x00062d len= 91 XNU: SWEET AKS: containermanagerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[016] @0x000688 len= 73 XNU: SWEET FB: backboardd sel 57 in 0/0 out 1/0 -> 0x0
+[017] @0x0006d1 len= 81 XNU: SWEET FB: MobileGestaltHelper sel 8 in 0/0 out 2/0 -> 0x0
+[018] @0x000722 len= 82 XNU: SWEET FB: MobileGestaltHelper sel 28 in 0/0 out 1/0 -> 0x0
+[019] @0x000774 len= 73 XNU: SWEET FB: backboardd sel 15 in 2/0 out 1/0 -> 0x0
+[020] @0x0007bd len= 73 XNU: SWEET FB: backboardd sel 22 in 1/0 out 0/0 -> 0x0
+[021] @0x000806 len= 73 XNU: SWEET FB: backboardd sel 29 in 0/0 out 0/8 -> 0x0
+[022] @0x00084f len= 73 XNU: SWEET FB: backboardd sel 33 in 1/0 out 0/0 -> 0x0
+[023] @0x000898 len=105 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x4d s1=0x0 s2=0x0 s3=0x0 out=0/1580
+[024] @0x000901 len= 76 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/1580 -> 0x0
+[025] @0x00094d len=102 XNU: M30 FB: ABI sel=74 name=backboardd in=1/0 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=1/64
+[026] @0x0009b3 len= 74 XNU: SWEET FB: backboardd sel 74 in 1/0 out 1/64 -> 0x0
+[027] @0x0009fd len= 74 XNU: SWEET AKS: nfcd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[028] @0x000a47 len= 78 XNU: SWEET AKS: nfcd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[029] @0x000a95 len= 54 XNU: SWEET Sandbox: distnoted op 28
+[030] @0x000acb len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=11811 vh=1761 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=1960 csfail=5 csvok=22916 cfa=2 c
+[031] @0x000bc8 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=11862 vh=1774 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=1970 csfail=5 csvok=22967 cfa=2 c
+[032] @0x000cc5 len= 83 XNU: SWEET AKS: contextstored sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[033] @0x000d18 len= 83 XNU: SWEET AKS: contextstored sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[034] @0x000d6b len= 82 XNU: SWEET AKS: mobileassetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[035] @0x000dbd len= 82 XNU: SWEET AKS: mobileassetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[036] @0x000e0f len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=14047 vh=2370 oh=0 pr=-5 fb=0x0 hb=0 xctest=1 xctchunk=0 csblk=2240 csfail=5 csvok=25152
+[037] @0x000f0c len= 81 XNU: SWEET AKS: ReportCrash sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[038] @0x000f5d len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[039] @0x000fb2 len= 81 XNU: SWEET AKS: ReportCrash sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[040] @0x001003 len= 76 XNU: SWEET AKS: triald sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[041] @0x00104f len= 76 XNU: SWEET AKS: triald sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[042] @0x00109b len= 60 XNU: SWEET Sandbox: iconservicesagen op 5
+[043] @0x0010d7 len= 73 XNU: SWEET AKS: lsd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[044] @0x001120 len= 73 XNU: SWEET AKS: lsd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[045] @0x001169 len=141 XNU: CODE SIGNING: cs_invalid_page(0x1bd65b000): p=56[contextstored] final status 0x22000000, allowing (remove VALID) page
+[046] @0x0011f6 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=16998 vh=2978 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2638 csfail=6 csvok=28102 cfa=3 c
+[047] @0x0012f3 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=16998 vh=2978 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2638 csfail=6 csvok=28102 cfa=3 c
+[048] @0x0013f0 len= 70 XNU: SWEET AMFI UC: lsd sel 6 in 1/20 out 0/0 -> ok
+[049] @0x001436 len= 83 XNU: SWEET AKS: donotdisturbd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[050] @0x001489 len= 83 XNU: SWEET AKS: donotdisturbd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[051] @0x0014dc len= 79 XNU: SWEET AKS: coreduetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[052] @0x00152b len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[053] @0x00157e len=128 XNU: ifnet_attach: Waiting for all kernel threads created for interface utun0 to get scheduled at least once.
+[054] @0x0015fe len=131 XNU: ifnet_attach: All kernel threads created for interface utun0 have been scheduled at least once. Proceeding.
+[055] @0x001681 len= 88 XNU: _dlil_attach_flowswitch_nexus: not attaching flowswitch to utun0
+[056] @0x0016d9 len= 76 XNU: SWEET AKS: sleepd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[057] @0x001725 len= 80 XNU: SWEET AKS: sleepd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[058] @0x001775 len= 76 XNU: SWEET AKS: sleepd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[059] @0x0017c1 len= 80 XNU: SWEET AKS: sleepd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[060] @0x001811 len= 70 XNU: SWEET Sandbox: rapportd privilege 12000 denied
+[061] @0x001857 len= 85 XNU: SWEET AKS: liveactivitiesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[062] @0x0018ac len= 85 XNU: SWEET AKS: liveactivitiesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[063] @0x001901 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=18734 vh=3302 oh=0 pr=-5 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=2918 csfail=8 csvok=29836
+[064] @0x0019fe len= 64 XNU: SWEET Sandbox: lsd privilege 1015 denied
+[065] @0x001a3e len=108 XNU: process lsd[97] denied attempt to escape CPU monitor (missing required entitlement).
+[066] @0x001aaa len= 75 XNU: SWEET AKS: passd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[067] @0x001af5 len= 79 XNU: SWEET AKS: passd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[068] @0x001b44 len= 75 XNU: SWEET AKS: passd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[069] @0x001b8f len= 79 XNU: SWEET AKS: passd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[070] @0x001bde len= 79 XNU: SWEET AKS: securityd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[071] @0x001c2d len= 80 XNU: SWEET AKS: securityd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+[072] @0x001c7d len= 79 XNU: SWEET AKS: securityd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[073] @0x001ccc len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[074] @0x001d1b len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[075] @0x001d6a len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[076] @0x001db9 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[077] @0x001e0c len= 79 XNU: SWEET AKS: coreduetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[078] @0x001e5b len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[079] @0x001eae len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[080] @0x001f01 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[081] @0x001f54 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[082] @0x001fa7 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[083] @0x001ffa len= 74 XNU: M30 FBT: sw=0 pr=0 copied=0 done=0 d=0 p=0 cl=1 hb
+[084] @0x002044 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=21832 vh=3794 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3418 csfail=8 csvok=32934 cfa=3 c
+[085] @0x002141 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=21853 vh=3795 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3418 csfail=8 csvok=32955 cfa=3 c
+[086] @0x00223e len= 88 XNU: SWEET AKS: CloudKeychainProxy sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[087] @0x002296 len= 88 XNU: SWEET AKS: CloudKeychainProxy sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[088] @0x0022ee len= 80 XNU: SWEET AKS: securityd sel 26 arg0 0 in 3/0 out 0/0 -> 0x0
+[089] @0x00233e len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=23394 vh=4002 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=3653 csfail=8 csvok=34496
+[090] @0x00243b len= 86 XNU: M30 IRT: patched _internal_release_type off 0xa432d84 (0 -> 3)
+[091] @0x002491 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[092] @0x0024ea len=108 XNU: process lsd[97] denied attempt to escape CPU monitor (missing required entitlement).
+[093] @0x002556 len= 68 XNU: M30 FB: power req=0 off=0 sw=0 pr=0 copied=0
+[094] @0x00259a len= 44 XNU: SWEET FB: display on
+[095] @0x0025c6 len= 73 XNU: SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+[096] @0x00260f len=103 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x40 s1=0x0 s2=0x0 s3=0x0 out=0/40
+[097] @0x002676 len= 74 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+[098] @0x0026c0 len= 63 XNU: M30 FB: wait #1 token=0 before=0 done=0
+[099] @0x0026ff len= 72 XNU: SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+[100] @0x002747 len= 76 XNU: SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+[101] @0x002793 len= 76 XNU: SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+[102] @0x0027df len=101 XNU: M30 FB: ABI sel=84 name=backboardd in=0/4 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[103] @0x002844 len= 73 XNU: SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+[104] @0x00288d len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[105] @0x0028f6 len= 73 XNU: SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+[106] @0x00293f len= 53 XNU: SWEET SURF: backboardd sel 13
+[107] @0x002974 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x7 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[108] @0x0029d9 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[109] @0x002a22 len=136 XNU: SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+[110] @0x002aaa len= 52 XNU: SWEET SURF: backboardd sel 9
+[111] @0x002ade len= 53 XNU: SWEET SURF: backboardd sel 27
+[112] @0x002b13 len= 52 XNU: SWEET SURF: backboardd sel 5
+[113] @0x002b47 len= 53 XNU: SWEET SURF: backboardd trap 2
+[114] @0x002b7c len= 53 XNU: SWEET SURF: backboardd trap 3
+[115] @0x002bb1 len= 72 XNU: SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+[116] @0x002bf9 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x6 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[117] @0x002c5e len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[118] @0x002ca7 len= 85 XNU: M30 FB: staged #1 id=1 mask=0x80000007 layers=2/0/0/0 dirty=1
+[119] @0x002cfc len= 75 XNU: SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+[120] @0x002d47 len= 72 XNU: SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+[121] @0x002d8f len= 53 XNU: SWEET SURF: backboardd sel 34
+[122] @0x002dc4 len= 63 XNU: M30 FB: wait #2 token=1 before=0 done=0
+[123] @0x002e03 len=102 XNU: M30 FB: ABI sel=55 name=backboardd in=1/72 s0=0x9 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[124] @0x002e69 len= 74 XNU: SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+[125] @0x002eb3 len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[126] @0x002f1c len= 63 XNU: M30 FB: wait #3 token=1 before=0 done=0
+[127] @0x002f5b len= 78 XNU: M30 FB: staged #2 id=2 mask=0x1 layers=2/0/0/0 dirty=1
+[128] @0x002fa9 len= 71 XNU: M30 FBT: sw=2 pr=0 copied=0 done=0 d=1 p=0 cl=1
+[129] @0x002ff0 len= 81 XNU: M30 FB: present #1 copied=10108800 skip=3 last=1 mask=0x1
+[130] @0x003041 len= 78 XNU: M30 FBT: sw=2 pr=1 copied=10108800 done=1 d=0 p=0 cl=1
+[131] @0x00308f len= 54 XNU: M30 FB: notify mask=0x0 done=1
+[132] @0x0030c5 len= 63 XNU: M30 FB: wait #4 token=1 before=1 done=1
+[133] @0x003104 len= 63 XNU: M30 FB: wait #5 token=2 before=1 done=1
+[134] @0x003143 len= 78 XNU: M30 FB: staged #3 id=3 mask=0x1 layers=3/0/0/0 dirty=1
+[135] @0x003191 len= 78 XNU: M30 FBT: sw=3 pr=1 copied=10108800 done=1 d=1 p=0 cl=1
+[136] @0x0031df len= 81 XNU: M30 FB: present #2 copied=10108800 skip=6 last=1 mask=0x1
+[137] @0x003230 len= 78 XNU: M30 FBT: sw=3 pr=2 copied=20217600 done=2 d=0 p=0 cl=1
+[138] @0x00327e len= 54 XNU: M30 FB: notify mask=0x0 done=2
+[139] @0x0032b4 len= 63 XNU: M30 FB: wait #6 token=2 before=2 done=2
+[140] @0x0032f3 len= 63 XNU: M30 FB: wait #7 token=3 before=2 done=2
+[141] @0x003332 len= 78 XNU: M30 FB: staged #4 id=4 mask=0x1 layers=2/0/0/0 dirty=1
+[142] @0x003380 len= 78 XNU: M30 FBT: sw=4 pr=2 copied=20217600 done=2 d=1 p=0 cl=1
+[143] @0x0033ce len= 81 XNU: M30 FB: present #3 copied=10108800 skip=9 last=1 mask=0x1
+[144] @0x00341f len= 78 XNU: M30 FBT: sw=4 pr=3 copied=30326400 done=3 d=0 p=0 cl=1
+[145] @0x00346d len= 54 XNU: M30 FB: notify mask=0x0 done=3
+[146] @0x0034a3 len= 63 XNU: M30 FB: wait #8 token=3 before=3 done=3
+[147] @0x0034e2 len= 78 XNU: M30 FBT: sw=5 pr=3 copied=30326400 done=3 d=1 p=0 cl=1
+[148] @0x003530 len= 82 XNU: M30 FB: present #4 copied=10108800 skip=12 last=1 mask=0x1
+[149] @0x003582 len= 78 XNU: M30 FBT: sw=5 pr=4 copied=40435200 done=4 d=0 p=0 cl=1
+[150] @0x0035d0 len= 54 XNU: M30 FB: notify mask=0x0 done=4
+[151] @0x003606 len= 78 XNU: M30 FBT: sw=6 pr=4 copied=40435200 done=4 d=1 p=0 cl=1
+[152] @0x003654 len= 78 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1
+[153] @0x0036a2 len= 54 XNU: M30 FB: notify mask=0x0 done=5
+[154] @0x0036d8 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[155] @0x003729 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[156] @0x00377a len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[157] @0x0037cb len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[158] @0x00381c len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[159] @0x00386d len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[160] @0x0038be len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[161] @0x00390f len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[162] @0x003960 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[163] @0x0039b1 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[164] @0x003a02 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[165] @0x003a53 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[166] @0x003aa4 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[167] @0x003af5 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[168] @0x003b46 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[169] @0x003b97 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[170] @0x003be8 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[171] @0x003c39 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[172] @0x003c8a len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[173] @0x003cdb len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[174] @0x003d2c len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[175] @0x003d7d len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[176] @0x003dce len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[177] @0x003e1f len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[178] @0x003e70 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[179] @0x003ec1 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[180] @0x003f12 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[181] @0x003f63 len= 81 XNU: M30 FBT: sw=6 pr=5 copied=50544000 done=5 d=0 p=0 cl=1 hb
+[182] @0x003fb4 len= 64 XNU: M30 FBT budget reached, output truncated
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x61
+# ISSUE @0x000072 bad_magic: expected 0x6c, got 0x20
+# WARNING: framing was not fully valid; output may be incomplete

@@ -33,6 +33,7 @@ env:
   KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
   MACHINE_CONFIG: ${{ inputs.machine_config || 'M30LTE' }}
   XNU_TARGET: ${{ inputs.xnu_target || 'iphoneos' }}
+  M30_BASELINE_V68: 'true'
 jobs:
   build:
     strategy:
@@ -53,7 +54,8 @@ jobs:
           rm -f dxb/patches/0453-m30-ui-heartbeat.patch \
                 dxb/patches/0454-m30-ui-hb-framebuffer.patch \
                 dxb/patches/0455-m30-lockscreen-diag.patch \
-                dxb/patches/0456-m30-uihb-ring-budget.patch
+                dxb/patches/0456-m30-uihb-ring-budget.patch \
+                dxb/patches/0457-m30-fb-transition-log.patch
           echo "UI_EXACT: post-v68 diagnostic patches excluded"
         fi
         python3 tools/patch_build_sh.py dxb/build.sh "$MACHINE_CONFIG"
@@ -133,12 +135,26 @@ jobs:
     - name: Verify strict patch provenance (all patches, not just 0442-0445)
       run: |
         set -o pipefail
+        # Hash the kernel that step "Verify exact M30 kernel binary" actually
+        # verifies. The previous expression hashed dxb/build/<first entry>,
+        # which is a build directory, not the kernel that gets packaged - so
+        # the recorded kernel sha256 did not describe the shipped image.
+        kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
+        kpath="dxb/fakeroot/System/Library/Kernels/kernel.${kc}.m30lte"
+        [ -f "$kpath" ] || kpath="dxb/fakeroot/mach.${kc}.m30lte"
+        if [ -f "$kpath" ]; then
+          ksha=$(shasum -a 256 "$kpath" | cut -d' ' -f1)
+          echo "kernel sha256: $ksha  ($kpath)"
+        else
+          ksha=unknown
+          echo "ERROR: kernel not found at either expected path" >&2
+        fi
         python3 tools/verify_patch_provenance.py \
           --manifest m30-patch-manifest.tsv \
           --patch-dir xnu/patches-minimal \
           --upstream-dir dxb/patches \
           --allowlist xnu/patches-minimal/SKIP-ALLOWLIST.txt \
-          --kernel-sha256 "$(shasum -a 256 "dxb/build/$(ls dxb/build | head -1)" 2>/dev/null | cut -d' ' -f1 || echo unknown)" \
+          --kernel-sha256 "$ksha" \
           --json m30-patch-provenance.json
     - name: Parse build log patch evidence
       run: |
@@ -241,6 +257,7 @@ jobs:
         path: patch-evidence.json
         if-no-files-found: warn
     - name: Verify M30 Melfas touch patch applied
+      if: ${{ env.M30_BASELINE_V68 != 'true' }}
       run: |
         p=0451-m30-melfas-touch.patch
         grep -q "Applying patch: .*$p" build.log
@@ -269,7 +286,7 @@ jobs:
         print("PASS Melfas driver hash, IRQ sampler, and 4 gated HID calls")
         PY
     - name: Verify M30 UI heartbeat diagnostic patch applied
-      if: inputs.ui_exact != 'true'
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
       run: |
         p=0453-m30-ui-heartbeat.patch
         grep -q "Applying patch: .*$p" build.log
@@ -298,6 +315,24 @@ jobs:
                     f"ERROR: {rel} sha256 {got} != {expect} OBSERVED={got}")
             print(f"PASS {rel} {got}")
         PY
+    - name: Verify M30 framebuffer transition log patch applied
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
+      run: |
+        p=0457-m30-fb-transition-log.patch
+        grep -q "Applying patch: .*$p" build.log
+        if grep -q "Skipping patch .*$p" build.log; then
+          echo "ERROR: patch $p was skipped by the tolerant build script"
+          exit 1
+        fi
+        grep -q 'm30_fbt_observe' dxb/xnu/iokit/Kernel/arm/SweetFramebuffer.cpp
+        # The fixed 600-vsync poller is what filled the ring; it must be gone.
+        if grep -q 'fDiagTick % 600' dxb/xnu/iokit/Kernel/arm/SweetFramebuffer.cpp; then
+          echo "ERROR: the fixed-interval status poller is still present"
+          exit 1
+        fi
+        # Runs against the real patched tree, so the brace-balance check has
+        # something to inspect (it skips without M30_XNU_TREE).
+        M30_XNU_TREE=dxb/xnu python3 tools/test_m30_fb_transition.py
     - name: Verify M30 lock-screen diagnostic patch applied
       if: inputs.ui_exact != 'true'
       run: |
@@ -310,8 +345,21 @@ jobs:
         grep -q 'm30sblockdiag' dxb/xnu/bsd/dev/sweet_sample.c
         python3 tools/test_m30_lockscreen_diag.py
 
+    - name: Verify v68 diagnostic byte-budget patch applied
+      if: env.M30_BASELINE_V68 == 'true'
+      run: |
+        p=0456-m30-uihb-ring-budget.patch
+        grep -q "Applying patch: .*$p" build.log
+        if grep -q "Skipping patch .*$p" build.log; then
+          echo "ERROR: patch $p was skipped"
+          exit 1
+        fi
+        grep -q 'M30 SMP budget reached' dxb/xnu/osfmk/kern/exception.c
+        grep -q 'm30samplebudget' dxb/xnu/osfmk/kern/exception.c
+        echo "0456 bounded budget gate PASS"
+
     - name: Verify M30 UI heartbeat framebuffer patch applied
-      if: inputs.ui_exact != 'true'
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
       run: |
         p=0454-m30-ui-hb-framebuffer.patch
         grep -q "Applying patch: .*$p" build.log
@@ -350,10 +398,25 @@ jobs:
           # This pin still catches drift: any future change to this file, from a
           # patch edit or an added patch, will fail until it is re-derived with
           # fresh evidence. It is corrected, not loosened.
+          # v87: the non-ui_exact value changed because
+          # 0457-m30-fb-transition-log.patch adds the transition logger to this
+          # file. The ui_exact value is unchanged: that path excludes 0453-0457,
+          # so it still builds exactly the file it built before.
+          #
+          # Evidence for the new value, and for the method:
+          #   * Replaying the chain through 0456 onto xnu-8796.141.3 reproduces
+          #     ad6f8918... exactly - the same value CI observed in run
+          #     46122314194 - and replaying through 0452 reproduces
+          #     d3199f92... exactly. The local derivation therefore reproduces
+          #     both known-good CI observations, which is what makes the new
+          #     value trustworthy rather than merely local.
+          #   * The new value below was produced by the same replay with 0457
+          #     applied.
+          # Prior non-ui_exact value: ad6f89182500a5681d0e75aa7bba4d34c34a653054a49defa2b45ee23ef8960f
           "iokit/Kernel/arm/SweetFramebuffer.cpp": (
         "d3199f92c608b8c7d874d83087c0a8409b6488a3acc93d40599deb0bc32e3c8f"
         if "${{ inputs.ui_exact }}" == "true" else
-        "ad6f89182500a5681d0e75aa7bba4d34c34a653054a49defa2b45ee23ef8960f"),
+        "fac4693d8f8e61121ac81e4bcaf1ba1dba60174baedc1819fd7149d8866c0a8c"),
         }
         for rel, expect in want.items():
             got = hashlib.sha256((Path("dxb/xnu") / rel).read_bytes()).hexdigest()
@@ -434,6 +497,47 @@ jobs:
         print('::error title=build log tail::' + esc(tail[-30000:]))
         PYEOF
         exit 1
+    - name: Publish kernel identity
+      if: always()
+      run: |
+        # A kernel must not be consumable without its identity. Logs are not
+        # always retrievable, so write the hash to a small artifact AND to the
+        # step summary, which is readable through the API.
+        kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
+        kpath="dxb/fakeroot/System/Library/Kernels/kernel.${kc}.m30lte"
+        [ -f "$kpath" ] || kpath="dxb/fakeroot/mach.${kc}.m30lte"
+        {
+          echo "{"
+          echo "  \"kernel_config\": \"$KERNEL_CONFIG\","
+          echo "  \"machine_config\": \"$MACHINE_CONFIG\","
+          echo "  \"xnu_target\": \"$XNU_TARGET\","
+          echo "  \"macos_version\": \"$MACOS_VERSION\","
+          echo "  \"dxb_sha\": \"$DXB_SHA\","
+          echo "  \"commit\": \"$GITHUB_SHA\","
+          echo "  \"run_id\": \"$GITHUB_RUN_ID\","
+          if [ -f "$kpath" ]; then
+            echo "  \"kernel_path\": \"$kpath\","
+            echo "  \"kernel_sha256\": \"$(shasum -a 256 "$kpath" | cut -d' ' -f1)\","
+            echo "  \"kernel_size_bytes\": $(wc -c < "$kpath" | tr -d ' ')"
+          else
+            echo "  \"kernel_path\": null,"
+            echo "  \"kernel_sha256\": null,"
+            echo "  \"kernel_size_bytes\": null"
+          fi
+          echo "}"
+        } > m30-kernel-identity.json
+        cat m30-kernel-identity.json
+        echo "### Kernel identity" >> $GITHUB_STEP_SUMMARY
+        echo '```json' >> $GITHUB_STEP_SUMMARY
+        cat m30-kernel-identity.json >> $GITHUB_STEP_SUMMARY
+        echo '```' >> $GITHUB_STEP_SUMMARY
+    - name: Upload kernel identity
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: m30-kernel-identity
+        path: m30-kernel-identity.json
+        if-no-files-found: warn
     - name: Package build tree for local compiles
       if: always()
       run: |
