@@ -15,7 +15,7 @@ for i in range(n_cnt):
     if strx>=s_size: continue
     end=sb.find(b'\0',st+strx,st+s_size)
     name=sb[st+strx:end].decode('utf-8','replace') if end>=0 else ''
-    if name==a.name: found=val; break
+    if name==a.name or a.name in name: found=val; break
 if found is None: raise SystemExit('symbol not found')
 mo=u32(cb,16); mc=u32(cb,20)
 for i in range(mc):
@@ -28,4 +28,4 @@ for i in range(mc):
         print(json.dumps({'name':a.name,'value':hex(found),'mapping':i,'file_offset':hex(off),'bytes':data.hex()},indent=2))
         Path(a.out).write_text(json.dumps({'name':a.name,'value':hex(found),'file_offset':hex(off),'bytes':data.hex()},indent=2))
         raise SystemExit(0)
-raise SystemExit('mapping not found')
+raise SystemExit('mapping not found for '+hex(found))
