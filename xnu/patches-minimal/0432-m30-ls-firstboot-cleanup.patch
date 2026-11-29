@@ -1,10 +1,7 @@
 diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
 --- a/osfmk/vm/vm_fault.c
 +++ b/osfmk/vm/vm_fault.c
-@@ -146,6 +146,49 @@ extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
- 
- extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
- 
+@@ -149,0 +150,43 @@ extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
 +/*
 + * M30: stop a proven LaunchServices first-boot deadlock.
 + *
