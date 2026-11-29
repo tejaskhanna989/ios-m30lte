@@ -73,7 +73,7 @@ def parse_companion(path):
         "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub, "cputype_offset": cputype_off,
         "magic": b[0:16].decode("ascii", "replace"),
         "symbol_uuid": uuid(b, 400) if len(b) >= 416 else None,
-        "localSymbolsOffset": ls_off, "localSymbolsSize": ls_size,
+        "localSymbolsOffset": ls_off,
         "nlist_count": n_cnt, "symbol_count": len(syms),
         "symbols": syms,
     }
