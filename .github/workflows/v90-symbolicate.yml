@@ -66,7 +66,7 @@ jobs:
           SYMS="$DSC/dyld_shared_cache_arm64.symbols"
           test -f "$MAIN" || { echo "main DSC missing"; exit 1; }
           test -f "$SYMS" || { echo "exact companion .symbols missing"; exit 1; }
-          cp -L "$MAIN" "$WORK/dyld/dyld_shared_cache_arm64"
+          cp -L "$DSC"/dyld_shared_cache_arm64* "$WORK/dyld/"
           cp -L "$SYMS" "$WORK/dyld/dyld_shared_cache_arm64.symbols"
           stat -c '%n %s' "$WORK/dyld"/*
           sudo umount "$WORK/mnt"
@@ -93,7 +93,7 @@ jobs:
           if [ -n "${{ inputs.func_name }}" ]; then
             python3 tools/dyld_func_bytes.py \
               --symbols "$WORK/dyld/dyld_shared_cache_arm64.symbols" \
-              --cache "$WORK/dyld/dyld_shared_cache_arm64" \
+              --cache-dir "$WORK/dyld" \
               --name "${{ inputs.func_name }}" \
               --out "$WORK/out/func-bytes.json"
           fi
