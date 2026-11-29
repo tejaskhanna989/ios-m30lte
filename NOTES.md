@@ -4461,3 +4461,36 @@ but it removes FBT truncation as an excuse: the full ring has no SpringBoard
 evidence. No USERDATA/SYSTEM/RECOVERY write; original BOOT backup intact.
 No further physical action authorized. Evidence in
 validation/physical-boot-test/20261129-v68boot-pruned-userdata/.
+
+## 2026-11-29 — Complete original USERDATA image rebuilt and published (build-only)
+
+User requested a fresh COMPLETE userspace image from the accepted v68 rootfs,
+suspecting pruning broke SpringBoard/FrontBoard. No pruning performed.
+
+CI: run `46239350030`, workflow `complete-userdata-image.yml`, GREEN.
+Source pinned to release `ios-root-20H392-44905109656`; release manifest and
+full image SHA verified; 4 parts verified with parts-sha256.txt.
+
+Result: byte-exact rebuild of the accepted image — size 21,474,836,480 bytes,
+SHA-256 `5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5`,
+HFSX signature 4858, `fsck.hfsplus -f -n` = "iOSRoot appears to be OK".
+Validation PASS: iOS 16.7.16 / 20H392; `/sbin/launchd` root:wheel 0755
+541,600 bytes; `/usr/lib/dyld` 922,912 bytes; 491 launchd plists, 20,445 total
+plists; dyld cache 44 files / 3,330,359,296 bytes; all required system paths
+present with original metadata (symlinks at /etc and /var preserved).
+Two variant-only paths (`System/Library/LaunchAgents`,
+`private/var/mobile/Containers`) are absent from the accepted original and are
+recorded as observations, not failures.
+
+MODIFICATIONS: NONE. Source is the already-bootable v68 userspace; no files
+added, removed or rewritten. This is deliberately not the pruned image
+`96a87cf0…dee4c`.
+
+Published: Actions artifacts `complete-userdata-image` (6,153,477,500 bytes,
+4 gzip parts) and `complete-userdata-reports` (3,859 bytes); CDN release
+`complete-userdata-20H392-46239350030` with the 4 parts, manifest, hashes,
+build report and validation report.
+
+NO device action: no flash, no reboot, no USERDATA/SYSTEM/RECOVERY/BOOT write.
+Physical USERDATA replacement needs separate explicit authorization.
+Reports preserved in `validation/complete-userdata-rebuild-20261129/`.

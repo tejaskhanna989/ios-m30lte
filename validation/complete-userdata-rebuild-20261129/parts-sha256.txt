@@ -1,0 +1,4 @@
+9d67f673752358836fd06694efac0e4acf3948e153ec5e6231b86b72bdad7992  ios-root-20H392.img.gz.part-aa
+b192cd91d118279a8005d2b0aa6fe4e8b38254dc7bdfdede5f8c9402ea5a2ff3  ios-root-20H392.img.gz.part-ab
+c2454ca281591d49168c9bbfd7b7e5b6b5c031b3bd9f6e4937e23a1de9805a52  ios-root-20H392.img.gz.part-ac
+7cfa9af7e9c79e323b2111bb3718de66620f1d299da5c369c7dbdfdf010e307f  ios-root-20H392.img.gz.part-ad
