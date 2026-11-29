@@ -19,3 +19,22 @@ flash or reboot by the harness. Once in TWRP, pull pstore read-only; the v68
 kernel has no 0457 logger, so the full 16 KB ring is available.
 
 run.log preserves the full flash/PIT evidence.
+
+## Final result (device returned to TWRP by operator)
+
+User observation: STILL APPLE LOGO (no SpringBoard UI, no lockscreen).
+Pstore pulled read-only after return to recovery:
+- 16,372 bytes, SHA 8302e5e3803450f1ee41789e80078519c0a766c50b08880fcc87ed12c0de4154
+- 161 records / 160 XNU, clean=False (ring wrapped at head), NO 0457 FBT records
+  (v68 kernel has no logger) and no FBT budget truncation.
+- FB reached v=33000 sw=8 pr=6 copied=60,652,800 (6 presents; 4 survived in
+  ring), all heartbeats dirty=0, then idle. This is 2 presents short of the
+  accepted v68 boot (8 presents / 70,761,600).
+- ZERO SpringBoard / SBERR / FrontBoard / NSException / CRASH / SMP / lsd /
+  containermanagerd records; 24 securityd sel 10 rejections, 26 SWEET AKS.
+  IRT line is pre-patch state=2 (patch line rotated out, as in original v68).
+
+Conclusion: accepted v68 BOOT + pruned USERDATA did NOT produce a visible
+native lockscreen. No lockscreen success claimed. BOOT-only was written;
+USERDATA/SYSTEM/RECOVERY untouched; original BOOT backup still 469c12d2...;
+no further flash or reboot performed by harness.

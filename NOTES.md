@@ -4442,3 +4442,22 @@ Ready-to-run, authorization-gated test committed in
 
 NO physical action taken. Requires explicit authorization for a BOOT-only flash.
 No USERDATA/SYSTEM/RECOVERY write. No touch/app/service work.
+
+## 2026-11-29 — v68 BOOT + pruned USERDATA physical result: NO LOCKSCREEN
+
+Authorized BOOT-only flash of 629843b5... succeeded (upload 100%, PIT readback
+showed BOOT identifier 12, 65536 blocks = 33,554,432 bytes). `print-pit --resume`
+did not return to recovery, so the 7,966-sector readback gate could not run;
+harness issued no second reboot. Operator observed Apple logo and returned
+device to TWRP. Pstore pulled read-only: SHA 8302e5e3...de4154, 161 records,
+no 0457 logger, full ring. FB reached v=33000 sw=8 pr=6 copied=60,652,800
+(6 presents; 2 short of accepted v68's 8 / 70,761,600), all dirty=0. ZERO
+SpringBoard/SBERR/FrontBoard/NSException/CRASH/SMP/lsd records. 24 securityd
+sel 10 rejections. No lockscreen, no SpringBoard UI.
+
+This falsifies the "BOOT axis alone" hypothesis with the v68-derived pruned
+USERDATA. It does not prove SpringBoard never started (ring wrapped at head),
+but it removes FBT truncation as an excuse: the full ring has no SpringBoard
+evidence. No USERDATA/SYSTEM/RECOVERY write; original BOOT backup intact.
+No further physical action authorized. Evidence in
+validation/physical-boot-test/20261129-v68boot-pruned-userdata/.
