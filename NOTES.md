@@ -4552,3 +4552,15 @@ wrapped, no FBT (v68 kernel). 4 presents to v=21600/pr=4/copied=40,435,200,
 all dirty=0; `M30 UI: sb=26 bb=57 reason=none`; lsd/containermanagerd/backboardd
 traces; 32 securityd sel10; 0 SpringBoard/SBERR/FrontBoard/NSException/CRASH.
 Another silent-starvation boot; does not change audit conclusions.
+
+## 2026-11-29 — Complete original v68 USERDATA restored (no backup, authorized)
+
+Explicit no-backup authorization. USERDATA-only TWRP dd restoration completed:
+21,474,836,480 bytes in 822.916 s (24.9 MB/s), full readback SHA-256
+5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5 EXACT MATCH;
+HFSX signature 5848 at offset 1024; BOOT p12 prefix unchanged 629843b5...
+8c50. No Heimdall/Fastboot, no other partition, no reboot. Device left in
+TWRP recovery. Evidence:
+validation/physical-boot-test/20261129-complete-userdata-restoration/.
+This is the first physical boot of the complete original userspace pending
+operator authorization.
