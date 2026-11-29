@@ -4632,3 +4632,14 @@ across sample 1 and 2 (45 s apart) — a stalled thread, not transient. backboar
 t0 unchanged at commpage_gettimeofday+0x350. FB still 3 presents/30,326,400 B;
 no SBERR/CRASH/FrontBoard. Exact symbol unresolved; next = CI symbolication
 from pinned dyld .symbols before any functional patch.
+
+## 2026-11-29 — v90 exact symbolication: SpringBoard stalled in unfair lock
+
+CI run 46286689293 GREEN. Companion/main UUID 51ccba45...df009a match; symbols
+8,705,811; build 16.7.16/20H392; rootfs 5f2e2aa6...699b5. SpringBoard t0 pc
+__mach_continuous_time+1256, lr __os_unfair_lock_lock_slow+200; backtrace in
+LaunchServices LSContextInit/LSApplicationRecord and CCSModuleRepository module
+metadata init. Conclusion: lock wait during LS/module init, not crash/scene
+call. backboardd t0 is normal CFRunLoop mach-port wait. Report:
+validation/input-analysis/v90-exact-symbolication.md. Next: symbolize remaining
+SpringBoard threads from existing pstore; no functional patch yet.
