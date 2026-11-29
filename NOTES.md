@@ -4643,3 +4643,16 @@ metadata init. Conclusion: lock wait during LS/module init, not crash/scene
 call. backboardd t0 is normal CFRunLoop mach-port wait. Report:
 validation/input-analysis/v90-exact-symbolication.md. Next: symbolize remaining
 SpringBoard threads from existing pstore; no functional patch yet.
+
+## 2026-11-30 — v91 lsd/SpringBoard stall: LS reseeding dependency cycle
+
+pstore SHA 701f80f2...b25, 4 SB+lsd samples, no truncation, slide 0x1da20000.
+SpringBoard t2 waits on synchronous XPC with marker
+LAUNCH_SERVICES_IS_RESEEDING_ITS_DATABASE_AND_MAY_BLOCK; t0 waits
+os_unfair_lock in LSContextInit. lsd t0 dispatch_sync performJournalRecovery,
+t2 dispatch_group_wait restoreInactiveInstalls, t3 waits
+LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_DATABASE_TO_FINISH_SEEDING; t1 doing
+MILaunchServicesDatabaseGatherer container/activation work. Conclusion: LS
+database-reseeding dependency cycle, not SpringBoard-only. No single lock
+holder proven; no functional patch applied. Analysis:
+validation/physical-boot-test/20261129-lsd-lockdiag/ANALYSIS.md.
