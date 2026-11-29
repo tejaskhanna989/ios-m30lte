@@ -7,6 +7,10 @@ on:
         description: 'Decoded pmsg text to symbolicate'
         required: false
         default: 'validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/decoded-pmsg.txt'
+      slide:
+        description: 'Shared cache slide from SMP header'
+        required: false
+        default: '0x1c38000'
 
 permissions:
   contents: read
@@ -80,7 +84,7 @@ jobs:
             --symbols "$WORK/dyld/dyld_shared_cache_arm64.symbols" \
             --main-cache "$WORK/dyld/dyld_shared_cache_arm64" \
             --pmsg "${{ inputs.pmsg_path }}" \
-            --slide 0x1c38000 \
+            --slide "${{ inputs.slide }}" \
             --out "$WORK/out/symbolication.json" | tee "$WORK/out/symbolicate.log"
           python3 - "$WORK/out/symbolication.json" <<'PY'
           import json,sys
