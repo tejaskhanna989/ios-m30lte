@@ -23,6 +23,7 @@ for i in range(mc):
     vmaddr,vmsize,fileoff,filesize=struct.unpack_from('<QQQQ',e,0)
     if vmaddr<=found<vmaddr+vmsize:
         off=fileoff+(found-vmaddr)
+        if off>=len(cb): continue
         data=cb[off:off+64]
         print(json.dumps({'name':a.name,'value':hex(found),'mapping':i,'file_offset':hex(off),'bytes':data.hex()},indent=2))
         Path(a.out).write_text(json.dumps({'name':a.name,'value':hex(found),'file_offset':hex(off),'bytes':data.hex()},indent=2))
