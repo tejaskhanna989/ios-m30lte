@@ -15,7 +15,7 @@ import re
 import struct
 from pathlib import Path
 
-MAGIC = b"dyld_v1  arm64"
+MAGIC = b"dyld_v"
 N_STAB = 0xE0
 N_TYPE = 0x0E
 N_SECT = 0x0E
@@ -35,7 +35,7 @@ def uuid(b, o):
 
 def parse_companion(path):
     b = path.read_bytes()
-    if b[0:16] != MAGIC:
+    if not b.startswith(MAGIC):
         raise ValueError(f"bad companion magic: {b[0:16]!r}")
     cputype = u32(b, 16)
     cpusub = u32(b, 20)
@@ -85,7 +85,7 @@ def parse_companion(path):
 
 def parse_main(path):
     b = path.read_bytes()
-    if b[0:16] != MAGIC:
+    if not b.startswith(MAGIC):
         raise ValueError(f"bad main cache magic: {b[0:16]!r}")
     cputype = u32(b, 16)
     if cputype != 0x0100000C:
