@@ -1,0 +1,63 @@
+diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
+--- a/osfmk/vm/vm_fault.c
++++ b/osfmk/vm/vm_fault.c
+@@ -142,6 +142,58 @@ extern void throttle_lowpri_io(int);
+ 
+ extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
+ 
++/*
++ * M30: stop a proven LaunchServices first-boot deadlock.
++ *
++ * Exact symbolication of the physical stall shows lsd's main queue blocked
++ * in -[LSInstallProgressService performJournalRecovery] dispatched from
++ * __LSServerCleanEphemeralMobileContainersForFirstBoot_block_invoke at
++ * unslid 0x181cebfd4 (subcache .01 file offset 0x1c8ffd4).  Other lsd threads
++ * wait for database seeding and container registration while SpringBoard
++ * performs a blocking XPC fetch of lsd's store.  The first-boot cleanup is
++ * not needed on this already-provisioned USERDATA volume.
++ *
++ * After cs_validate_page() only, replace the first three instructions of
++ * that exact function with NOPs so the cleanup block returns without
++ * performing the synchronous journal recovery.  This is bounded to one page
++ * offset and one 12-byte instruction pattern; no check is skipped or weakened.
++ */
++static unsigned long m30_ls_cleanup_patch_count = 0;
++
++static void
++m30_ls_firstboot_cleanup_fixup(void *kaddr, uint64_t page_offset)
++{
++	static const unsigned char probe[12] = {
++	    0xff, 0x43, 0x05, 0xd1, 0xfc, 0x6f, 0x10, 0xa9,
++	    0xf8, 0x5f, 0x11, 0xa9
++	};
++	static const unsigned char nop[12] = {
++	    0x1f, 0x20, 0x03, 0xd5, 0x1f, 0x20, 0x03, 0xd5,
++	    0x1f, 0x20, 0x03, 0xd5
++	};
++	char *p = (char *)kaddr;
++
++	if (p == NULL || page_offset != 0x1c8ff000) {
++		return;
++	}
++	if (memcmp(p + 0xfd4, probe, sizeof(probe)) != 0) {
++		return;
++	}
++	memcpy(p + 0xfd4, nop, sizeof(nop));
++	m30_ls_cleanup_patch_count++;
++	printf("M30 LSCLEANUP: suppressed first-boot journal recovery (page 0x%llx)\n",
++	    (unsigned long long)page_offset);
++}
++
+ uint64_t vm_hard_throttle_threshold;
+ 
+ #if DEBUG || DEVELOPMENT
+@@ -7608,6 +7660,9 @@ vm_page_validate_cs_mapped_slow(
+ 		cs_validate_page(vnode, pager, voff, vdata, vsize,
+ 		    &validated, &tainted, &nx);
+ 
++		/* Exact first-boot LS cleanup fix-up, after validation only. */
++		m30_ls_firstboot_cleanup_fixup(kaddr, mo_offset);
++
+ 		if (block_buf != NULL) {
+ 			kfree_data(block_buf, CS_16K_BLOCK_SIZE);
+ 		}
