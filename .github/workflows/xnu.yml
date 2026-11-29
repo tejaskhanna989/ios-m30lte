@@ -33,6 +33,7 @@ env:
   KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
   MACHINE_CONFIG: ${{ inputs.machine_config || 'M30LTE' }}
   XNU_TARGET: ${{ inputs.xnu_target || 'iphoneos' }}
+  M30_BASELINE_V68: 'true'
 jobs:
   build:
     strategy:
@@ -256,6 +257,7 @@ jobs:
         path: patch-evidence.json
         if-no-files-found: warn
     - name: Verify M30 Melfas touch patch applied
+      if: ${{ env.M30_BASELINE_V68 != 'true' }}
       run: |
         p=0451-m30-melfas-touch.patch
         grep -q "Applying patch: .*$p" build.log
@@ -284,7 +286,7 @@ jobs:
         print("PASS Melfas driver hash, IRQ sampler, and 4 gated HID calls")
         PY
     - name: Verify M30 UI heartbeat diagnostic patch applied
-      if: inputs.ui_exact != 'true'
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
       run: |
         p=0453-m30-ui-heartbeat.patch
         grep -q "Applying patch: .*$p" build.log
@@ -314,7 +316,7 @@ jobs:
             print(f"PASS {rel} {got}")
         PY
     - name: Verify M30 framebuffer transition log patch applied
-      if: inputs.ui_exact != 'true'
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
       run: |
         p=0457-m30-fb-transition-log.patch
         grep -q "Applying patch: .*$p" build.log
@@ -343,8 +345,21 @@ jobs:
         grep -q 'm30sblockdiag' dxb/xnu/bsd/dev/sweet_sample.c
         python3 tools/test_m30_lockscreen_diag.py
 
+    - name: Verify v68 diagnostic byte-budget patch applied
+      if: env.M30_BASELINE_V68 == 'true'
+      run: |
+        p=0456-m30-uihb-ring-budget.patch
+        grep -q "Applying patch: .*$p" build.log
+        if grep -q "Skipping patch .*$p" build.log; then
+          echo "ERROR: patch $p was skipped"
+          exit 1
+        fi
+        grep -q 'M30 SMP budget reached' dxb/xnu/osfmk/kern/exception.c
+        grep -q 'm30samplebudget' dxb/xnu/osfmk/kern/exception.c
+        echo "0456 bounded budget gate PASS"
+
     - name: Verify M30 UI heartbeat framebuffer patch applied
-      if: inputs.ui_exact != 'true'
+      if: inputs.ui_exact != 'true' && env.M30_BASELINE_V68 != 'true'
       run: |
         p=0454-m30-ui-hb-framebuffer.patch
         grep -q "Applying patch: .*$p" build.log

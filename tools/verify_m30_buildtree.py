@@ -31,8 +31,12 @@ CRITICAL_PATCHES = (
     "0400-m30lte-board-target.patch",
     "0402-m30lte-board-config-header.patch",
     "0403-m30lte-hardware-overrides.patch",
-    "0451-m30-melfas-touch.patch",
 )
+if os.environ.get("M30_BASELINE_V68") == "true":
+    # Exact accepted v68 source predates the post-v68 Melfas touch patch.
+    pass
+else:
+    CRITICAL_PATCHES += ("0451-m30-melfas-touch.patch",)
 
 
 def fail(message: str) -> None:
