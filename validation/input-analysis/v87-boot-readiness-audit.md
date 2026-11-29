@@ -259,3 +259,22 @@ SpringBoard having zero such lines says nothing about publication.
   latest wrapped rings; boot-time volume identity; partial write from the
   failed transfer; Mode-A NSException reason; setup/activation prefs in pruned
   volume; whether restoring the complete image restores the lockscreen.
+
+## Post-audit pstore pull (2026-11-29, read-only)
+
+Latest device pstore: `validation/physical-boot-test/20261129-post-audit-pstore/pmsg-ramoops-0.bin`,
+16,372 B, SHA-256 `a0b7911cf64c261f08698063f24e19113878e91582e230b9cc76725c3cac3446`,
+176 records, `clean=False` (wrapped at head). No FBT records, so this is the
+accepted v68 kernel. Markers: 175 XNU, 1 `M30 UI: sb=26 bb=57 reason=none`,
+3 `lsd`, 1 `containermanagerd`, 29 `backboardd`, 4 presents to
+`v=21600 sw=5 pr=4 copied=40435200`, all heartbeats `dirty=0`, 32 `securityd
+sel 10` rejections, 0 SpringBoard/SBERR/FrontBoard/NSException/CRASH/SMP.
+`SWEET AMFI UC: lsd sel 6 … -> ok` and an `M30 IRT final: state=2` record are
+present (the `0 -> 3` patch line was rotated out, as in the accepted v68 boot).
+
+Interpretation: SpringBoard[26] and backboardd[57] were both alive at one
+instant, the framebuffer composed only the initial 4 Apple-logo-equivalent
+frames, then went idle with no authored layer. This is the same silent
+starvation mode as the other failing boots and adds no evidence of a
+SpringBoard crash or framebuffer fault. It does **not** change the ranked
+blockers or the next experiment. The full 16 KB ring has no Stage-4 evidence.

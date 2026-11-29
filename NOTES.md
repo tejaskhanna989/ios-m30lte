@@ -4543,3 +4543,12 @@ documentation drift. Earliest unobserved transition = Stage 4/5 FrontBoard.
 Fastest safe next experiment (NOT performed): authorized complete-USERDATA
 write via proven TWRP dd path with backup, one boot, immediate pstore pull;
 hold accepted v68 BOOT constant. Do not use Smart Switch.
+
+## 2026-11-29 — latest pstore pulled (read-only)
+
+`validation/physical-boot-test/20261129-post-audit-pstore/`: 16,372 B, SHA
+a0b7911cf64c261f08698063f24e19113878e91582e230b9cc76725c3cac3446, 176 records,
+wrapped, no FBT (v68 kernel). 4 presents to v=21600/pr=4/copied=40,435,200,
+all dirty=0; `M30 UI: sb=26 bb=57 reason=none`; lsd/containermanagerd/backboardd
+traces; 32 securityd sel10; 0 SpringBoard/SBERR/FrontBoard/NSException/CRASH.
+Another silent-starvation boot; does not change audit conclusions.
