@@ -2,6 +2,11 @@ name: v90 exact dyld symbolication
 
 on:
   workflow_dispatch:
+    inputs:
+      pmsg_path:
+        description: 'Decoded pmsg text to symbolicate'
+        required: false
+        default: 'validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/decoded-pmsg.txt'
 
 permissions:
   contents: read
@@ -74,7 +79,7 @@ jobs:
           python3 tools/symbolicate_dyld.py \
             --symbols "$WORK/dyld/dyld_shared_cache_arm64.symbols" \
             --main-cache "$WORK/dyld/dyld_shared_cache_arm64" \
-            --pmsg validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/decoded-pmsg.txt \
+            --pmsg "${{ inputs.pmsg_path }}" \
             --slide 0x1c38000 \
             --out "$WORK/out/symbolication.json" | tee "$WORK/out/symbolicate.log"
           python3 - "$WORK/out/symbolication.json" <<'PY'
@@ -83,7 +88,7 @@ jobs:
           assert r['provenance']['uuid_match'], 'UUID mismatch'
           for p in r['processes'].values():
               for s in p['samples'][:1]:
-                  assert s['pc_symbol']['match']=='exact' or s['pc_symbol'].get('uncertain')
+                  assert s['pc_symbol']['match']=='exact' or s['pc_symbol'].get('bounded')
           print('symbolication verdict PASS')
           PY
 
