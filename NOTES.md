@@ -4564,3 +4564,14 @@ TWRP recovery. Evidence:
 validation/physical-boot-test/20261129-complete-userdata-restoration/.
 This is the first physical boot of the complete original userspace pending
 operator authorization.
+
+## 2026-11-29 — pstore after complete USERDATA restoration (read-only)
+
+Pulled 16,372 B pstore SHA 76d32863...3592f6; 169 records, no FBT (v68 kernel),
+6 presents to v=36600 sw=7 pr=6 copied=60,652,800, all dirty=0; 0
+SpringBoard/SBERR/FrontBoard/NSException/M30 UI; 5 lsd, 28 backboardd,
+4 syncdefaultsd CRASH sig5; 0 sel10. Complete original USERDATA did not by
+itself restore SpringBoard-driven composition in this boot; result matches
+earlier v68 BOOT + pruned USERDATA (6 presents/60.65 MB) and remains 2
+presents short of accepted v68 (8/70.76 MB). No success claimed.
+Evidence: validation/physical-boot-test/20261129-post-restore-pstore/.
