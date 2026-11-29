@@ -4413,3 +4413,32 @@ truncated later records, so no symbolizable scene evidence.
 Conclusion: pruned USERDATA did not produce a native lockscreen. No success
 claimed. No further device action authorized. Evidence:
 validation/physical-boot-test/20261129-pruned-userdata-boot/.
+
+## 2026-11-29 — Today's actionable route: accepted v68 BOOT on pruned USERDATA
+
+Review of commit 85bd0c52: pruned USERDATA boot composed 5 presents (50.5 MB),
+more than v87 (3 / 30.3 MB) but short of accepted v68 (8 / 70.7 MB). Zero
+SpringBoard/FrontBoard/scene records; 0457 FBT budget truncated the tail. The
+framebuffer and backboardd are healthy — content starvation is upstream.
+
+Most actionable blocker today is the **BOOT kernel build line**, not a new
+diagnostic: the only configuration that ever showed a native lockscreen is
+BOOT 629843b5... + v68-release rootfs 5f2e2aa6.... The currently flashed USERDATA
+is built from that exact release with only 68 optional plists/4 daemons removed;
+the BOOT is v87 (75b4318e...), which never produced SpringBoard frames. v81
+tested accepted BOOT with the very different v79 USERDATA, so it does not rule
+out accepted BOOT with the v68-derived pruned volume.
+
+Ready-to-run, authorization-gated test committed in
+`validation/physical-boot-test/20261129-v68boot-pruned-userdata/`:
+- `README.md` — evidence, blocker, 10-minute plan, non-goals.
+- `flash-and-observe.sh` — requires M30_BOOT_FLASH_APPROVED=1; verifies v68 BOOT
+  image 629843b5..., original BOOT backup 469c12d2..., device identity, BOOT
+  partition 33,554,432 bytes; heimdall BOOT-only flash --no-reboot; readback of
+  exactly 7966 sectors compared to the image hash; then one boot.
+- Observation cap: <=10 minutes (v68 lockscreen appeared at ~10 min). No 6 h wait.
+- If it fails, return to TWRP and pull pstore: v68 kernel has no 0457 logger, so
+  the full 16 KB ring answers Stage 4 without a new patch.
+
+NO physical action taken. Requires explicit authorization for a BOOT-only flash.
+No USERDATA/SYSTEM/RECOVERY write. No touch/app/service work.
