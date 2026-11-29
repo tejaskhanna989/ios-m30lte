@@ -46,3 +46,11 @@ patch-content issue.
   `heimdall flash --BOOT /tmp/opencode/diagboot/ios-boot.img --no-reboot`
 - Then one controlled reboot; observe screen; pull pstore read-only after
   returning to TWRP.
+
+## Physical execution (authorized)
+- Pre-write gates PASS: candidate SHA `2f3d3eba…b3b91`, 16,313,120 B;
+  device `m30lte` / `M305FDDU8CVK1` / serial; BOOT p12 33,554,432 B;
+  original BOOT backup `469c12d2…441e78` intact.
+- `heimdall flash --BOOT ... --no-reboot`: **BOOT upload successful** at 14:47:50Z.
+- `heimdall print-pit --resume`: reboot issued at 14:47:55Z (single controlled boot).
+- No other partition written; USERDATA p28 unchanged.
