@@ -1,0 +1,100 @@
+name: v90 exact dyld symbolication
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE: ios-root-20H392-44905109656
+  IMAGE_SHA: 5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+  WORK: /home/runner/work/v90sym
+
+jobs:
+  symbolize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/v68lssdiag
+
+      - name: Disk gate and tools
+        run: |
+          set -euxo pipefail
+          df -h /
+          AVAIL=$(df -B1 / | awk 'NR==2 {print $4}')
+          test "$AVAIL" -gt 35000000000 || { echo "runner disk too small"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq hfsprogs coreutils
+          python3 tools/symbolicate_dyld.py --help >/dev/null
+
+      - name: Fetch and verify pinned rootfs, extract DSC symbols
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/parts" "$WORK/mnt" "$WORK/dyld" "$WORK/out"
+          cd "$WORK/parts"
+          for p in aa ab ac ad; do
+            gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+              -p "ios-root-20H392.img.gz.part-$p" --clobber
+          done
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+            -p parts-sha256.txt -O "$WORK/parts-sha256.txt" --clobber
+          sha256sum -c "$WORK/parts-sha256.txt"
+          cat ios-root-20H392.img.gz.part-?? | gunzip -c > "$WORK/ios-root.img"
+          echo "$IMAGE_SHA  $WORK/ios-root.img" | sha256sum -c -
+          sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt"
+          DSC="$WORK/mnt/System/Library/Caches/com.apple.dyld"
+          ls -lh "$DSC" | head -50
+          MAIN="$DSC/dyld_shared_cache_arm64"
+          SYMS="$DSC/dyld_shared_cache_arm64.symbols"
+          test -f "$MAIN" || { echo "main DSC missing"; exit 1; }
+          test -f "$SYMS" || { echo "exact companion .symbols missing"; exit 1; }
+          cp -L "$MAIN" "$WORK/dyld/dyld_shared_cache_arm64"
+          cp -L "$SYMS" "$WORK/dyld/dyld_shared_cache_arm64.symbols"
+          stat -c '%n %s' "$WORK/dyld"/*
+          sudo umount "$WORK/mnt"
+          sha256sum "$WORK/dyld"/* | tee "$WORK/out/dyld-sha256.txt"
+
+      - name: Verify build identity and symbolicate captured PCs
+        run: |
+          set -euxo pipefail
+          sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt" || true
+          python3 - "$WORK/mnt/System/Library/CoreServices/SystemVersion.plist" <<'PY'
+          import plistlib,sys
+          v=plistlib.load(open(sys.argv[1],'rb'))
+          print(v['ProductVersion'],v['ProductBuildVersion'])
+          assert v['ProductVersion']=='16.7.16'
+          assert v['ProductBuildVersion']=='20H392'
+          PY
+          sudo umount "$WORK/mnt" || true
+          python3 tools/symbolicate_dyld.py \
+            --symbols "$WORK/dyld/dyld_shared_cache_arm64.symbols" \
+            --main-cache "$WORK/dyld/dyld_shared_cache_arm64" \
+            --pmsg validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/decoded-pmsg.txt \
+            --slide 0x1c38000 \
+            --out "$WORK/out/symbolication.json" | tee "$WORK/out/symbolicate.log"
+          python3 - "$WORK/out/symbolication.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r['provenance']['uuid_match'], 'UUID mismatch'
+          for p in r['processes'].values():
+              for s in p['samples'][:1]:
+                  assert s['pc_symbol']['match']=='exact' or s['pc_symbol'].get('uncertain')
+          print('symbolication verdict PASS')
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v90-symbolication
+          path: ${{ env.WORK }}/out/*
+          if-no-files-found: error
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf "$WORK/ios-root.img" "$WORK/parts"
+          df -h /
