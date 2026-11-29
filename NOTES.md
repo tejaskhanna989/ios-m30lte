@@ -4612,3 +4612,13 @@ re-authored patches applied. Packaging run 46274562582 GREEN; BOOT image
 release diag-v68-lssdiag-46274562582. Report:
 validation/physical-boot-test/20261129-v68-lssdiag-diagnostic/BUILD-AUDIT.md.
 USERDATA unchanged. Physical flash/reboot authorized and next.
+
+## 2026-11-29 — v68 diagnostic pstore: SpringBoard/backboardd alive, sampled
+
+pstore SHA 2a4ca923...22f19, 168 records; `M30 LS DIAG sample 0/1` and budget
+truncation after 2 samples (2 KiB cap). SpringBoard[26] and backboardd[57]
+both sampled alive; PCs cluster in `___commpage_gettimeofday_internal+0x350`,
+`_do_compat+0x18c`, `_mach_msg_destroy_port+0x184` (partial symbolication).
+Only 3 presents / 30,326,400 B; no SBERR/NSException/CRASH. SpringBoard is
+not absent; exact blocking call unverified. Next: rebuild with
+m30samplebudget=8 to capture all 6 samples (boot arg only).
