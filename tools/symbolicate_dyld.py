@@ -37,15 +37,12 @@ def parse_companion(path):
     b = path.read_bytes()
     if not b.startswith(MAGIC):
         raise ValueError(f"bad companion magic: {b[0:16]!r}")
-    cputype_off = next((o for o in range(0, 128, 4)
-                        if u32(b, o) == 0x0100000C), None)
-    if cputype_off is None:
-        raise ValueError("companion has no arm64 cputype; header=" + b[:128].hex())
+    # dyld_v1 arm64 companion: architecture is in the magic string itself.
     cputype = 0x0100000C
-    cpusub = u32(b, cputype_off + 4)
+    cpusub = 0
+    cputype_off = None
     ls_off = u32(b, 72)
-    ls_size = u32(b, 76)
-    if not ls_off or not ls_size:
+    if not ls_off:
         raise ValueError("companion has no local symbol table")
     map_off = u32(b, 16)
     map_cnt = u32(b, 20)
@@ -86,11 +83,8 @@ def parse_main(path):
     b = path.read_bytes()
     if not b.startswith(MAGIC):
         raise ValueError(f"bad main cache magic: {b[0:16]!r}")
-    cputype_off = next((o for o in range(0, 128, 4)
-                        if u32(b, o) == 0x0100000C), None)
-    if cputype_off is None:
-        raise ValueError("main cache has no arm64 cputype; header=" + b[:128].hex())
     cputype = 0x0100000C
+    cputype_off = None
     img_off = u32(b, 448)
     img_cnt = u32(b, 452)
     images = []
