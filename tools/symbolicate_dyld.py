@@ -68,10 +68,22 @@ def parse_companion(path):
         name = b[strings_base + strx:end].decode("utf-8", "replace")
         syms.append({"value": value, "name": name, "index": i})
     syms.sort(key=lambda s: s["value"])
+    img_off = u32(b, 448)
+    img_cnt = u32(b, 452)
+    images = []
+    for i in range(min(img_cnt, 4096)):
+        e = b[img_off + i * 32:img_off + (i + 1) * 32]
+        if len(e) < 32:
+            break
+        addr, path_off, pad, modtime, inode = struct.unpack_from("<QIIQQ", e, 0)
+        end = b.find(b"\0", path_off, min(path_off + 4096, len(b)))
+        ip = b[path_off:end].decode("utf-8", "replace") if end >= 0 else ""
+        images.append({"address": hex(addr), "path": ip})
     return {
         "path": str(path), "sha256": __import__("hashlib").sha256(b).hexdigest(),
         "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub, "cputype_offset": cputype_off,
         "magic": b[0:16].decode("ascii", "replace"),
+        "images_offset": img_off, "image_count": img_cnt, "images": images,
         "symbol_uuid": uuid(b, 88) if len(b) >= 104 else None,
         "header_tail": b[384:432].hex(),
         "localSymbolsOffset": ls_off,
@@ -122,9 +134,15 @@ def find_symbol(syms, addr):
             hi = mid - 1
     if best is None:
         return {"match": "none", "address": hex(addr)}
+    idx = syms.index(best)
+    nxt = syms[idx + 1] if idx + 1 < len(syms) else None
     return {"match": "nearest_lower", "address": hex(addr),
             "name": best["name"], "base": hex(best["value"]),
-            "offset": addr - best["value"], "uncertain": True}
+            "offset": addr - best["value"],
+            "next_symbol": nxt["name"] if nxt else None,
+            "next_base": hex(nxt["value"]) if nxt else None,
+            "bounded": bool(nxt and addr < nxt["value"]),
+            "uncertain": not bool(nxt and addr < nxt["value"])}
 
 
 def image_for(main, addr):
@@ -180,7 +198,7 @@ def main():
             "main_cache_sha256": mainc["sha256"],
             "companion_size": comp["size"],
             "symbol_count": comp["symbol_count"],
-            "image_count": mainc["image_count"],
+            "image_count": mainc["image_count"], "companion_image_count": comp["image_count"],
             "uuid_match": comp["symbol_uuid"] == mainc["cache_uuid"],
         },
         "processes": {},
@@ -203,11 +221,11 @@ def main():
                 "unslid_pc": hex(pc), "unslid_lr": hex(lr), "unslid_sp": hex(sp),
                 "pc_symbol": find_symbol(comp["symbols"], pc),
                 "lr_symbol": find_symbol(comp["symbols"], lr),
-                "pc_image": image_for(mainc, pc),
-                "lr_image": image_for(mainc, lr),
+                "pc_image": image_for({"images": comp["images"]}, pc),
+                "lr_image": image_for({"images": comp["images"]}, lr),
                 "backtrace": [
                     {"address": hex(x), "symbol": find_symbol(comp["symbols"], x),
-                     "image": image_for(mainc, x)} for x in chain
+                     "image": image_for({"images": comp["images"]}, x)} for x in chain
                 ],
                 "raw": f["raw"],
             })
