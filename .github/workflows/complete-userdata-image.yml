@@ -1,0 +1,187 @@
+name: Complete original USERDATA image (byte-exact rebuild + publish)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: complete-userdata-image
+  cancel-in-progress: false
+
+env:
+  # Pinned to the accepted v68 rootfs. Nothing else may be substituted.
+  TAG: ios-root-20H392-44905109656
+  EXPECT_SHA: 5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+  EXPECT_SIZE: 21474836480
+  WORK: /home/runner/work/complete-userdata
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/f8de43b7-ios-m30lte
+
+      - name: Disk gate and tools
+        run: |
+          set -euxo pipefail
+          df -h /
+          AVAIL=$(df -B1 / | awk 'NR==2 {print $4}')
+          echo "avail_bytes=$AVAIL"
+          test "$AVAIL" -gt 35000000000 || { echo "runner disk too small" >&2; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq hfsprogs coreutils gzip
+          command -v fsck.hfsplus
+          python3 tools/verify_complete_userdata.py --help >/dev/null
+
+      - name: Fetch pinned release parts and manifest, verify provenance
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/parts" "$WORK/out"
+          cd "$WORK"
+          for p in aa ab ac ad; do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+              -p "ios-root-20H392.img.gz.part-$p" -D "$WORK/parts" --clobber
+          done
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            -p manifest.json -O "$WORK/manifest.json" --clobber
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            -p parts-sha256.txt -O "$WORK/parts-sha256.txt" --clobber
+          python3 - "$WORK/manifest.json" "$EXPECT_SHA" "$EXPECT_SIZE" <<'PY'
+          import json, sys
+          m=json.load(open(sys.argv[1]))
+          assert m['image_sha256']==sys.argv[2], 'release manifest SHA substituted'
+          assert int(m['image_size_bytes'])==int(sys.argv[3]), 'release manifest size substituted'
+          assert m['hfsx_signature']=='4858', 'release manifest HFSX signature substituted'
+          assert m['image']=='ios-root-20H392.img', 'unexpected image name'
+          assert m['launchd']=='present', 'release manifest says launchd absent'
+          print('release manifest provenance OK')
+          PY
+          cd "$WORK/parts"
+          sha256sum -c "$WORK/parts-sha256.txt"
+          test "$(ls ios-root-20H392.img.gz.part-?? | wc -l)" = "4"
+
+      - name: Reassemble byte-exact 20 GiB image and verify full SHA-256
+        run: |
+          set -euxo pipefail
+          cd "$WORK"
+          cat parts/ios-root-20H392.img.gz.part-aa \
+              parts/ios-root-20H392.img.gz.part-ab \
+              parts/ios-root-20H392.img.gz.part-ac \
+              parts/ios-root-20H392.img.gz.part-ad \
+            | gunzip -c > "$WORK/ios-root-20H392.img"
+          test "$(stat -c %s "$WORK/ios-root-20H392.img")" = "$EXPECT_SIZE"
+          GOT=$(sha256sum "$WORK/ios-root-20H392.img" | awk '{print $1}')
+          test "$GOT" = "$EXPECT_SHA" || { echo "SHA mismatch: $GOT" >&2; exit 1; }
+          echo "$GOT" > "$WORK/out/image-sha256.txt"
+          echo "IMAGE_SHA256=$GOT" >> "$GITHUB_ENV"
+          echo "image_size=$(stat -c %s "$WORK/ios-root-20H392.img")"
+          df -h "$WORK"
+
+      - name: Validate HFSX integrity and complete Apple userspace
+        run: |
+          set -euxo pipefail
+          IMG="$WORK/ios-root-20H392.img"
+          SIG=$(sudo dd if="$IMG" bs=1 skip=1024 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
+          echo "HFSX signature=$SIG"
+          test "$SIG" = "4858"
+          sudo fsck.hfsplus -f -n "$IMG" | tee "$WORK/out/fsck.txt"
+          grep -qi 'appears to be OK' "$WORK/out/fsck.txt"
+          MNT=$(mktemp -d /tmp/complete-root.XXXXXX)
+          sudo mount -t hfsplus -o loop,force,ro "$IMG" "$MNT"
+          set +e
+          python3 tools/verify_complete_userdata.py --rootfs "$MNT" \
+            --report "$WORK/out/validation.json"
+          RC=$?
+          set -e
+          sudo umount "$MNT" || true
+          exit "$RC"
+
+      - name: Write build report (zero modifications)
+        run: |
+          set -euxo pipefail
+          python3 - "$WORK" "$IMAGE_SHA256" "$EXPECT_SHA" <<'PY'
+          import json, sys
+          from pathlib import Path
+          work, got, expect = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          val=json.loads((work/'out/validation.json').read_text())
+          report={
+            'schema':'m30lte-complete-userdata-build-v1',
+            'source_release':'ios-root-20H392-44905109656',
+            'source_image_sha256':expect,
+            'reassembled_image_sha256':got,
+            'sha256_match':got==expect,
+            'image_size_bytes':21474836480,
+            'hfsx_signature':'4858',
+            'assembly_method':'cat 4 pinned gzip parts | gunzip -c; byte-exact, no rewrite',
+            'modifications_applied':[],
+            'modification_note':'None. The source artifact is the accepted bootable v68 userspace; no pruning, no added/removed/rewritten files.',
+            'filesystem_validation':val,
+            'physical_write_authorized':False,
+            'artifacts':{
+              'image':'complete-userdata-image (4 gzip parts, reassemble with cat | gunzip -c)',
+              'reports':'complete-userdata-reports',
+            },
+            'verdict':'PASS' if (got==expect and val.get('verdict')=='PASS') else 'FAIL',
+          }
+          (work/'out/build-report.json').write_text(json.dumps(report,indent=2,sort_keys=True))
+          print(json.dumps(report,indent=2,sort_keys=True))
+          grep -q '"verdict": "PASS"' str(work/'out/build-report.json') || exit 1
+          PY
+          {
+            echo "# Complete original USERDATA image"
+            echo "source_release: ios-root-20H392-44905109656"
+            echo "image_sha256: $IMAGE_SHA256"
+            echo "image_size_bytes: 21474836480"
+            echo "hfsx: 4858; fsck: OK; modifications: NONE"
+            echo "physical write: NOT authorized / NOT performed"
+          } > "$WORK/out/verification.txt"
+          cat "$WORK/out/verification.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload image parts artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-userdata-image
+          path: ${{ env.WORK }}/parts/ios-root-20H392.img.gz.part-*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload reports artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-userdata-reports
+          path: |
+            ${{ env.WORK }}/manifest.json
+            ${{ env.WORK }}/parts-sha256.txt
+            ${{ env.WORK }}/out/image-sha256.txt
+            ${{ env.WORK }}/out/fsck.txt
+            ${{ env.WORK }}/out/validation.json
+            ${{ env.WORK }}/out/build-report.json
+            ${{ env.WORK }}/out/verification.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish CDN release (image parts + hashes)
+        run: |
+          set -euxo pipefail
+          TAGOUT="complete-userdata-20H392-${{ github.run_id }}"
+          gh release create "$TAGOUT" --target "$GITHUB_SHA" \
+            --title "Complete original iOS 16.7.16 (20H392) USERDATA image" \
+            --notes "Byte-exact rebuild from release ios-root-20H392-44905109656. Image SHA-256 $IMAGE_SHA256, 21474836480 bytes. No modifications. Reassemble: cat ios-root-20H392.img.gz.part-?? | gunzip -c > ios-root-20H392.img" \
+            "$WORK"/parts/ios-root-20H392.img.gz.part-?? \
+            "$WORK"/manifest.json "$WORK"/parts-sha256.txt \
+            "$WORK"/out/image-sha256.txt "$WORK"/out/build-report.json \
+            "$WORK"/out/validation.json
+          gh release view "$TAGOUT" --json tagName,assets --jq '[.tagName,(.assets|length)]|@tsv'
+
+      - name: Cleanup (read-only evidence retained in artifacts)
+        if: always()
+        run: |
+          rm -rf "$WORK/ios-root-20H392.img"
+          df -h /
