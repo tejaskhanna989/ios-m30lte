@@ -4591,3 +4591,14 @@ about earlier service startup but not about this boundary. Next (NOT performed):
 CI BOOT with existing bounded 0455+0456 diagnostic and `m30sblockdiag=1`,
 BOOT-only flash authorization, one boot, pstore pull after 3-6 min. No
 speculative patches.
+
+## 2026-11-29 — v89 diagnostic BOOT candidate STOP (patch incompatibility)
+
+Requested CI build with exact v68 baseline + only 0455/0456 + m30sblockdiag=1
+was NOT built. Patches are read-only, bounded and default-off, but 0455
+(SHA 526be667...4459b771) does not apply to v68 source: its context requires
+`extern int m30_irt_state_snapshot(void);`, contributed by post-v68 patch 0453
+(SHA 9656b35f...c4786ec25). 0456 depends on 0455. Adding 0453/0454 would
+violate "only these two patches"; STOP condition met. No CI run, no candidate
+BOOT/hash, no flash handoff, no device action. Report:
+validation/input-analysis/v89-diag-candidate-stop.md.
