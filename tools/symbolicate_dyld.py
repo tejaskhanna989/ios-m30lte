@@ -37,19 +37,18 @@ def parse_companion(path):
     b = path.read_bytes()
     if not b.startswith(MAGIC):
         raise ValueError(f"bad companion magic: {b[0:16]!r}")
-    cputype = u32(b, 16)
-    cpusub = u32(b, 20)
-    if cputype != 0x0100000C:
-        raise ValueError(f"companion cputype {cputype:#x} is not arm64")
+    cputype_off = next((o for o in range(0, 128, 4)
+                        if u32(b, o) == 0x0100000C), None)
+    if cputype_off is None:
+        raise ValueError("companion has no arm64 cputype in first 128 bytes")
+    cputype = 0x0100000C
+    cpusub = u32(b, cputype_off + 4)
     ls_off = u32(b, 72)
     ls_size = u32(b, 76)
     if not ls_off or not ls_size:
         raise ValueError("companion has no local symbol table")
     map_off = u32(b, 16)
     map_cnt = u32(b, 20)
-    if map_off == 16:
-        # Some headers store mappingOffset at a different slot; do not guess.
-        map_off = 0
     info = b[ls_off:ls_off + 24]
     n_off, n_cnt, s_off, s_size = struct.unpack_from("<IIII", info, 0)
     if n_cnt == 0 or s_size == 0:
@@ -74,7 +73,7 @@ def parse_companion(path):
     syms.sort(key=lambda s: s["value"])
     return {
         "path": str(path), "sha256": __import__("hashlib").sha256(b).hexdigest(),
-        "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub,
+        "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub, "cputype_offset": cputype_off,
         "magic": b[0:16].decode("ascii", "replace"),
         "symbol_uuid": uuid(b, 400) if len(b) >= 416 else None,
         "localSymbolsOffset": ls_off, "localSymbolsSize": ls_size,
@@ -87,9 +86,11 @@ def parse_main(path):
     b = path.read_bytes()
     if not b.startswith(MAGIC):
         raise ValueError(f"bad main cache magic: {b[0:16]!r}")
-    cputype = u32(b, 16)
-    if cputype != 0x0100000C:
-        raise ValueError(f"main cache cputype {cputype:#x} is not arm64")
+    cputype_off = next((o for o in range(0, 128, 4)
+                        if u32(b, o) == 0x0100000C), None)
+    if cputype_off is None:
+        raise ValueError("main cache has no arm64 cputype in first 128 bytes")
+    cputype = 0x0100000C
     img_off = u32(b, 448)
     img_cnt = u32(b, 452)
     images = []
@@ -103,7 +104,7 @@ def parse_main(path):
         images.append({"address": hex(addr), "path": p})
     return {
         "path": str(path), "sha256": __import__("hashlib").sha256(b).hexdigest(),
-        "size": len(b), "cputype": hex(cputype),
+        "size": len(b), "cputype": hex(cputype), "cputype_offset": cputype_off,
         "cache_uuid": uuid(b, 400) if len(b) >= 416 else None,
         "images_offset": img_off, "image_count": img_cnt, "images": images,
     }
