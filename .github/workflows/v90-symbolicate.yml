@@ -11,6 +11,10 @@ on:
         description: 'Shared cache slide from SMP header'
         required: false
         default: '0x1c38000'
+      func_name:
+        description: 'Optional exact symbol to dump bytes for'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -86,6 +90,13 @@ jobs:
             --pmsg "${{ inputs.pmsg_path }}" \
             --slide "${{ inputs.slide }}" \
             --out "$WORK/out/symbolication.json" | tee "$WORK/out/symbolicate.log"
+          if [ -n "${{ inputs.func_name }}" ]; then
+            python3 tools/dyld_func_bytes.py \
+              --symbols "$WORK/dyld/dyld_shared_cache_arm64.symbols" \
+              --cache "$WORK/dyld/dyld_shared_cache_arm64" \
+              --name "${{ inputs.func_name }}" \
+              --out "$WORK/out/func-bytes.json"
+          fi
           python3 - "$WORK/out/symbolication.json" <<'PY'
           import json,sys
           r=json.load(open(sys.argv[1]))
