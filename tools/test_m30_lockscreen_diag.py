@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PATCH = ROOT / "xnu/patches-minimal/0455-m30-lockscreen-diag.patch"
-CI_TREE = Path("/home/tejas/opencode-work/v74-ci-buildtree/extracted/xnu")
+CI_TREE = Path("/nonexistent-ci-tree")
 BUILDTREE = CI_TREE if (CI_TREE / "bsd/dev/sweet_sample.c").is_file() else Path("/home/tejas/opencode-work/v68t-buildtree/xnu")
 
 
@@ -35,7 +35,7 @@ def main() -> None:
         if r.returncode != 0:
             # A local tree may already contain an earlier revision of 0455.
             applied = (BUILDTREE / "bsd/dev/sweet_sample.c").read_text(errors="replace")
-            assert "m30_ls_diag_thread" in applied or "M30 LS DIAG" in applied, (r.stderr + r.stdout).decode()
+            assert "m30_ls_diag_thread" in applied, (r.stderr + r.stdout).decode()
         print("[PASS] 0455 applies to buildtree, gated, bounded, durable-only")
     else:
         print("[PASS] 0455 source checks (buildtree not present locally)")
