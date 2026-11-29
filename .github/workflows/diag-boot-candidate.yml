@@ -6,6 +6,10 @@ on:
       kernel_run:
         description: 'CI run ID whose xnu-kernel-macos-15-intel artifact holds the built kernel'
         required: true
+      sample_budget:
+        description: 'm30samplebudget KiB for the bounded sampler'
+        required: false
+        default: '2'
 
 permissions:
   contents: write
@@ -15,7 +19,7 @@ env:
   GH_TOKEN: ${{ github.token }}
   WORK: /home/runner/work/diagboot
   BASE_DIR: validation/ios-candidate-v68-out
-  PAYLOAD_CMDLINE: "debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 m30sblockdiag=1"
+  PAYLOAD_CMDLINE: "debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 m30sblockdiag=1 m30samplebudget=${{ inputs.sample_budget }}"
   BOOT_HEADER_CMDLINE: "debug=0xc serial=3 keepsyms=1"
 
 jobs:
