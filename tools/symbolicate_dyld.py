@@ -73,6 +73,7 @@ def parse_companion(path):
         "size": len(b), "cputype": hex(cputype), "cpusubtype": cpusub, "cputype_offset": cputype_off,
         "magic": b[0:16].decode("ascii", "replace"),
         "symbol_uuid": uuid(b, 400) if len(b) >= 416 else None,
+        "header_tail": b[384:432].hex(),
         "localSymbolsOffset": ls_off,
         "nlist_count": n_cnt, "symbol_count": len(syms),
         "symbols": syms,
@@ -100,6 +101,7 @@ def parse_main(path):
         "path": str(path), "sha256": __import__("hashlib").sha256(b).hexdigest(),
         "size": len(b), "cputype": hex(cputype), "cputype_offset": cputype_off,
         "cache_uuid": uuid(b, 400) if len(b) >= 416 else None,
+        "header_tail": b[384:432].hex(),
         "images_offset": img_off, "image_count": img_cnt, "images": images,
     }
 
@@ -159,7 +161,11 @@ def main():
     comp = parse_companion(a.symbols)
     mainc = parse_main(a.main_cache)
     if comp["symbol_uuid"] != mainc["cache_uuid"]:
-        raise ValueError("companion/main cache UUID mismatch")
+        raise ValueError(
+            "companion/main cache UUID mismatch: "
+            f"companion@400={comp['symbol_uuid']} main@400={mainc['cache_uuid']} "
+            f"companion[384:432]={comp['header_tail']} "
+            f"main[384:432]={mainc['header_tail']}")
     text = a.pmsg.read_text(errors="replace")
     result = {
         "schema": "m30lte-v90-exact-symbolication-v1",
