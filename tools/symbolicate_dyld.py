@@ -40,7 +40,7 @@ def parse_companion(path):
     cputype_off = next((o for o in range(0, 128, 4)
                         if u32(b, o) == 0x0100000C), None)
     if cputype_off is None:
-        raise ValueError("companion has no arm64 cputype in first 128 bytes")
+        raise ValueError("companion has no arm64 cputype; header=" + b[:128].hex())
     cputype = 0x0100000C
     cpusub = u32(b, cputype_off + 4)
     ls_off = u32(b, 72)
@@ -89,7 +89,7 @@ def parse_main(path):
     cputype_off = next((o for o in range(0, 128, 4)
                         if u32(b, o) == 0x0100000C), None)
     if cputype_off is None:
-        raise ValueError("main cache has no arm64 cputype in first 128 bytes")
+        raise ValueError("main cache has no arm64 cputype; header=" + b[:128].hex())
     cputype = 0x0100000C
     img_off = u32(b, 448)
     img_cnt = u32(b, 452)
