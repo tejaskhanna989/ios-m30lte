@@ -1,0 +1,125 @@
+name: v68 lockscreen diagnostic BOOT candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_run:
+        description: 'CI run ID whose xnu-kernel-macos-15-intel artifact holds the built kernel'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  WORK: /home/runner/work/diagboot
+  BASE_DIR: validation/ios-candidate-v68-out
+  PAYLOAD_CMDLINE: "debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 m30sblockdiag=1"
+  BOOT_HEADER_CMDLINE: "debug=0xc serial=3 keepsyms=1"
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/v68lssdiag
+
+      - name: Fetch kernel artifact and verify diagnostic patches
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/kernel" "$WORK/out"
+          gh run download "${{ inputs.kernel_run }}" --repo "$GITHUB_REPOSITORY" \
+            -n xnu-kernel-macos-15-intel -D "$WORK/kernel"
+          find "$WORK/kernel" -maxdepth 3 -type f | head -30
+          for p in 0455-m30-lockscreen-diag.patch 0456-m30-uihb-ring-budget.patch; do
+            grep -q "$p" "$WORK/kernel/m30-patch-manifest.tsv" || \
+              { echo "MISSING $p in kernel patch manifest" >&2; exit 1; }
+          done
+          echo "diagnostic patches present in kernel manifest"
+
+      - name: Build payload and BOOT image
+        run: |
+          set -euxo pipefail
+          K=$(find "$WORK/kernel" -type f -name 'mach.development.m30lte' | head -1)
+          [ -n "$K" ] || { echo "kernel not found" >&2; exit 1; }
+          ADT="$BASE_DIR/inputs/m30lte-corrected.adt"
+          SHIM_IMG="$BASE_DIR/build/shim_fixed.Image"
+          SHIM_ELF="$BASE_DIR/build/shim_fixed.elf"
+          sha256sum "$K" "$ADT" "$SHIM_IMG" "$SHIM_ELF"
+          python3 tools/mkpayload.py "$K" "$ADT" "$WORK/out/payload.bin" \
+            --cmdline "$PAYLOAD_CMDLINE" | tee "$WORK/out/mkpayload.log"
+          python3 - "$WORK/out/payload.bin" <<'PY'
+          import sys
+          b=open(sys.argv[1],'rb').read()
+          assert b[:8]==b'M30LTXNU'
+          cl=b[0x48:0x48+608].split(b'\0')[0].decode()
+          print('payload_cmdline:',cl)
+          assert 'm30sblockdiag=1' in cl, 'diagnostic boot arg missing'
+          assert 'sweetsample=' not in cl, 'unexpected sweetsample arg'
+          assert 'rd=emmcroot0 emmcroot=USERDATA' in cl, 'root args changed'
+          PY
+          python3 - "$SHIM_IMG" "$WORK/out/payload.bin" "$WORK/out/combined.bin" <<'PY'
+          import sys
+          shim=open(sys.argv[1],'rb').read()
+          payload=open(sys.argv[2],'rb').read()
+          assert len(shim)<=0x20000
+          open(sys.argv[3],'wb').write(shim + b'\0'*(0x20000-len(shim)) + payload)
+          print('combined_bytes=',0x20000+len(payload))
+          PY
+          python3 tools/write_bootimg.py "$WORK/out/combined.bin" "$WORK/out/ios-boot.img" \
+            --cmdline "$BOOT_HEADER_CMDLINE"
+          SZ=$(stat -c %s "$WORK/out/ios-boot.img")
+          echo "boot_size=$SZ"
+          test "$SZ" -lt 33554432
+
+      - name: Manifest and hashes
+        run: |
+          set -euxo pipefail
+          cd "$WORK/out"
+          sha256sum mach.development.m30lte 2>/dev/null || true
+          (cd "$WORK/out" && sha256sum payload.bin combined.bin ios-boot.img > SHA256SUMS)
+          K=$(find "$WORK/kernel" -type f -name 'mach.development.m30lte' | head -1)
+          python3 - "$K" "$WORK/out/SHA256SUMS" "$WORK/kernel/m30-patch-manifest.tsv" <<'PY' > "$WORK/out/manifest.json"
+          import hashlib, json, re, sys
+          from pathlib import Path
+          k=Path(sys.argv[1]); sums=Path(sys.argv[2]).read_text().splitlines()
+          man=Path(sys.argv[3]).read_text()
+          h={l.split()[1]:l.split()[0] for l in sums if len(l.split())>=2}
+          applied=re.findall(r'Applying patch: .*/([^\s]+\.patch)', man)
+          obj={
+            'schema':'m30lte-v68-lssdiag-boot-v1',
+            'baseline':'v68 source commit 18322e15; patch set = exact v68 167 + adapted 0455/0456',
+            'kernel_path':str(k),
+            'kernel_size_bytes':k.stat().st_size,
+            'kernel_sha256':hashlib.sha256(k.read_bytes()).hexdigest(),
+            'payload_cmdline':"${{ env.PAYLOAD_CMDLINE }}",
+            'boot_header_cmdline':"${{ env.BOOT_HEADER_CMDLINE }}",
+            'hashes':h,
+            'applied_patches_tail':applied[-12:],
+            'diagnostic_0455_applied':'0455-m30-lockscreen-diag.patch' in applied,
+            'diagnostic_0456_applied':'0456-m30-uihb-ring-budget.patch' in applied,
+            'physical_write_authorized':False,
+          }
+          print(json.dumps(obj,indent=2,sort_keys=True))
+          PY
+          cat "$WORK/out/manifest.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diag-boot-candidate
+          path: ${{ env.WORK }}/out/*
+          if-no-files-found: error
+
+      - name: Publish release for fast download
+        run: |
+          set -euxo pipefail
+          TAG="diag-v68-lssdiag-${{ github.run_id }}"
+          gh release create "$TAG" --target "$GITHUB_SHA" \
+            --title "v68 lockscreen diagnostic BOOT (0455/0456, m30sblockdiag=1)" \
+            --notes "Diagnostic BOOT candidate. USERDATA unchanged. Flash BOOT p12 only." \
+            "$WORK"/out/ios-boot.img "$WORK"/out/payload.bin "$WORK"/out/SHA256SUMS \
+            "$WORK"/out/manifest.json "$WORK"/out/mkpayload.log
+          gh release view "$TAG" --json tagName,assets --jq '.assets[] | [.name,.size] | @tsv'
