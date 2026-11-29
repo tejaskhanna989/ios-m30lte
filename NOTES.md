@@ -4388,3 +4388,28 @@ SYSTEM and RECOVERY unchanged. Accepted baseline and all backups untouched.
 
 Reports downloaded to `/tmp/opencode/root-reports-final/`; commits on arena
 branch: `17845624`, plus launchd-search and fsck-ordering fixes.
+
+## 2026-11-29 — Pruned USERDATA physical boot: NO LOCKSCREEN
+
+Authorized flash of pruned root image (CI run 46154340258, image SHA
+96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c) to USERDATA:
+12 CDN parts, reconstructed exactly 21,474,836,480 bytes (size gate only, no SHA
+per user instruction); device m30lte / M305FDDU8CVK1 / 320081735bb166a3;
+USERDATA 57,038,340,096 bytes; dd wrote 21,474,836,480 bytes in 831 s; immediate
+adb reboot at 23:02:27Z; compressed staging deleted; no BOOT write, original
+BOOT backup 469c12d2...441e78 untouched; no SHA check.
+
+User observation: STUCK ON APPLE LOGO FOR 6 HOURS. No lockscreen, no touch, no
+unlock, no SpringBoard UI. Device returned to TWRP; pstore pulled read-only:
+SHA 436827682ae6c7498f6078edd616f26bc0200cf512ffe7fc426875c2914591c8,
+16,372 bytes, 183 records, 182 XNU, clean=False (wrapped).
+
+Pstore: FBT reached sw=6 pr=5 copied=50,544,000 done=5, then "M30 FBT budget
+reached, output truncated" — more composition than v87 (3 presents/30.3 MB) but
+still short of accepted v68 (8 presents/70.7 MB). ZERO SpringBoard/FrontBoard/
+scene/lockscreen records. CRASH driverkitd[68] sig 9 present. The 0457 budget
+truncated later records, so no symbolizable scene evidence.
+
+Conclusion: pruned USERDATA did not produce a native lockscreen. No success
+claimed. No further device action authorized. Evidence:
+validation/physical-boot-test/20261129-pruned-userdata-boot/.
