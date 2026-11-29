@@ -132,7 +132,8 @@ jobs:
           }
           (work/'out/build-report.json').write_text(json.dumps(report,indent=2,sort_keys=True))
           print(json.dumps(report,indent=2,sort_keys=True))
-          grep -q '"verdict": "PASS"' str(work/'out/build-report.json') || exit 1
+          if report['verdict'] != 'PASS':
+              raise SystemExit(1)
           PY
           {
             echo "# Complete original USERDATA image"
