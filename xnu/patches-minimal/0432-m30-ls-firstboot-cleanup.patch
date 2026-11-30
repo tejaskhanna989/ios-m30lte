@@ -1,39 +1,41 @@
 diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
-index 6055559..d2ac33b 100644
+index 6055559..f0718ae 100644
 --- a/osfmk/vm/vm_fault.c
 +++ b/osfmk/vm/vm_fault.c
-@@ -148,6 +148,30 @@ extern int vn_rdwr(enum uio_rw, struct vnode *, caddr_t, int, off_t,
+@@ -148,6 +148,32 @@ extern int vn_rdwr(enum uio_rw, struct vnode *, caddr_t, int, off_t,
  
  extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
  
-+/* M30: suppress a proven LaunchServices first-boot deadlock after validation. */
++/* M30: bypass a state-dependent LaunchServices first-boot cleanup deadlock.
++ * Only the 4-byte entry instruction is replaced with `ret`; the function is
++ * never entered, so its stack frame is untouched.  Applied strictly after
++ * code-signing validation and only on the one cache page that holds the
++ * verified entry bytes. */
 +static unsigned long m30_ls_cleanup_patch_count = 0;
 +
 +static void
 +m30_ls_firstboot_cleanup_fixup(void *kaddr, uint64_t page_offset)
 +{
-+	static const unsigned char probe[12] = {
-+	    0xff, 0x43, 0x05, 0xd1, 0xfc, 0x6f, 0x10, 0xa9,
-+	    0xf8, 0x5f, 0x11, 0xa9
++	static const unsigned char probe[4] = {
++	    0xff, 0x43, 0x05, 0xd1
 +	};
-+	static const unsigned char nop[12] = {
-+	    0x1f, 0x20, 0x03, 0xd5, 0x1f, 0x20, 0x03, 0xd5,
-+	    0x1f, 0x20, 0x03, 0xd5
++	static const unsigned char repl[4] = {
++	    0xc0, 0x03, 0x5f, 0xd6
 +	};
 +	char *p = (char *)kaddr;
 +
 +	if (p == NULL || page_offset != 0x1c8ff000) return;
 +	if (memcmp(p + 0xfd4, probe, sizeof(probe)) != 0) return;
-+	memcpy(p + 0xfd4, nop, sizeof(nop));
++	memcpy(p + 0xfd4, repl, sizeof(repl));
 +	m30_ls_cleanup_patch_count++;
-+	printf("M30 LSCLEANUP: suppressed first-boot journal recovery (page 0x%llx)\n",
++	printf("M30 LSCLEANUP: bypassed LS first-boot cleanup (page 0x%llx)\n",
 +	    (unsigned long long)page_offset);
 +}
 +
  
  
  /*
-@@ -9124,6 +9148,8 @@ vm_page_validate_cs_mapped_slow(
+@@ -9124,6 +9150,8 @@ vm_page_validate_cs_mapped_slow(
  		cs_validate_page(vnode, pager, voff, vdata, vsize,
  		    &validated, &tainted, &nx);
  
@@ -42,7 +44,7 @@ index 6055559..d2ac33b 100644
  		if (vsize == CS_16K_BLOCK_SIZE && validated != 0) {
  			m30_cs_block_validated++;
  			M30_CS_DIAG(2, "validated=0x%x tainted=0x%x off=0x%llx\n",
-@@ -9186,6 +9212,7 @@ vm_page_validate_cs_mapped(
+@@ -9186,6 +9214,7 @@ vm_page_validate_cs_mapped(
  		m30_irt_retrigger_after_xctest();
  		m30_internal_release_fixup(vnode, pager, mo_offset,
  		    (void *)kaddr);
