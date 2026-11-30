@@ -4765,3 +4765,14 @@ pointer reference to class_ro_t, so ivar 72 unresolved (dyld4 relative pointers)
 Terminal lock owner and blocking-call semantics remain unknown -> no patch, no
 candidate, no physical action. Required tool work: follow GOT chains to fixed
 point and parse dyld4 ObjC relative pointers.
+
+## 2026-11-30 — v101: final decision — stop patch path, restore accepted state
+
+Report: validation/input-analysis/v101-final-decision.md. CI 46437497971 (one pass).
+Five GOT chains resolve through two hops to mapped r-x functions with zero exact
+companion symbols at the terminals; relative ObjC scan found zero class_ro
+candidates, so ivar 72 unresolved. Both required facts unresolved -> no patch.
+Best supported route: reproduce accepted v68 BOOT 629843b5... + complete original
+USERDATA 5f2e2aa6... as one fresh restore and one boot; if it still stops at 4
+presents, narrow USERDATA first-boot-marker correction (needs authorization).
+No physical action, no kernel build, no candidate.
