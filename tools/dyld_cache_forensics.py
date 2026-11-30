@@ -172,7 +172,7 @@ def main():
                 if w <= 0:
                     continue
                 lower = [x for x in sym[5] if x[0] <= addr]
-                sym_name, sym_base = lower[-1] if lower else (None, None)
+                sym_base, sym_name = lower[-1] if lower else (None, None)
                 result["address_windows"].append({
                     "vmaddr": hex(addr), "cache": Path(c["path"]).name,
                     "nearest_symbol": sym_name,
