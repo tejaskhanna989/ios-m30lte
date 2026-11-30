@@ -1,0 +1,131 @@
+name: v96 Cryptex dyld cache forensics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE: ios-root-20H392-44905109656
+  IMAGE_SHA: 5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+  WORK: /home/runner/work/v96cache
+  NAMES: |
+    LSCopyServerStore
+    __LSServerCleanEphemeralMobileContainersForFirstBoot
+    -[LSInstallProgressService restoreInactiveInstalls]
+    __ZL20_LSContextInitCommonP9LSContextP17_LSDServiceDomainmPU15__autoreleasingP7NSError
+    -[LSInstallProgressService performJournalRecovery]
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Disk gate and tools
+        run: |
+          set -euxo pipefail
+          df -h /
+          AVAIL=$(df -B1 / | awk 'NR==2 {print $4}')
+          test "$AVAIL" -gt 35000000000 || { echo "runner disk too small"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq hfsprogs coreutils
+          python3 tools/dyld_cache_forensics.py --help >/dev/null
+
+      - name: Fetch and verify pinned rootfs
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/parts" "$WORK/mnt" "$WORK/out" "$WORK/static" "$WORK/cryptex"
+          cd "$WORK/parts"
+          for p in aa ab ac ad; do
+            gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+              -p "ios-root-20H392.img.gz.part-$p" --clobber
+          done
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+            -p parts-sha256.txt -O "$WORK/parts-sha256.txt" --clobber
+          sha256sum -c "$WORK/parts-sha256.txt"
+          cat ios-root-20H392.img.gz.part-?? | gunzip -c > "$WORK/ios-root.img"
+          echo "$IMAGE_SHA  $WORK/ios-root.img" | sha256sum -c -
+          sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt"
+          echo '=== dyld cache directories ==='
+          find "$WORK/mnt" -type d -path '*Caches/com.apple.dyld' -print | tee "$WORK/out/cache-dirs.txt"
+          ls -l "$WORK/mnt/System/Library/Caches/com.apple.dyld" | head -60
+          ls -l "$WORK/mnt/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld" 2>/dev/null | head -60 || true
+
+      - name: Copy static + Cryptex caches
+        run: |
+          set -euxo pipefail
+          STATIC="$WORK/mnt/System/Library/Caches/com.apple.dyld"
+          CRYPT="$WORK/mnt/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld"
+          test -d "$STATIC" || { echo "static cache dir missing"; exit 1; }
+          cp -L "$STATIC"/dyld_shared_cache_arm64* "$WORK/static/" || true
+          if [ -d "$CRYPT" ]; then
+            cp -L "$CRYPT"/dyld_shared_cache_arm64* "$WORK/cryptex/" || true
+          fi
+          sudo umount "$WORK/mnt" || true
+          echo '=== copied ==='
+          stat -c '%n %s' "$WORK/static"/* "$WORK/cryptex"/* 2>/dev/null | head -100
+          sha256sum "$WORK/static"/* "$WORK/cryptex"/* 2>/dev/null > "$WORK/out/cache-sha256.txt" || true
+          SYMS="$WORK/static/dyld_shared_cache_arm64.symbols"
+          test -f "$SYMS" || SYMS="$WORK/cryptex/dyld_shared_cache_arm64.symbols"
+          test -f "$SYMS" || { echo "symbols companion missing"; exit 1; }
+          echo "$SYMS" > "$WORK/out/symbols-path.txt"
+
+      - name: Forensics (static vs Cryptex)
+        run: |
+          set -euxo pipefail
+          SYMS=$(cat "$WORK/out/symbols-path.txt")
+          python3 - "$WORK/out/names.txt" <<'PY'
+          import os,sys
+          open(sys.argv[1],'w').write(os.environ['NAMES'])
+          PY
+          mapfile -t NAMES < "$WORK/out/names.txt"
+          python3 tools/dyld_cache_forensics.py --symbols "$SYMS" \
+            --cache-dir "$WORK/static" --label static \
+            --names "${NAMES[@]}" --out "$WORK/out/static-forensics.json" | tee "$WORK/out/static-forensics.log"
+          if [ "$(ls "$WORK/cryptex" 2>/dev/null | wc -l)" -gt 0 ]; then
+            python3 tools/dyld_cache_forensics.py --symbols "$SYMS" \
+              --cache-dir "$WORK/cryptex" --label cryptex \
+              --names "${NAMES[@]}" --out "$WORK/out/cryptex-forensics.json" | tee "$WORK/out/cryptex-forensics.log"
+          else
+            echo 'no cryptex cache files' > "$WORK/out/cryptex-forensics.log"
+          fi
+          python3 - "$WORK/out/static-forensics.json" "$WORK/out/cryptex-forensics.json" "$WORK/out/comparison.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          st=json.load(open(sys.argv[1])) if Path(sys.argv[1]).is_file() else None
+          cr=json.load(open(sys.argv[2])) if Path(sys.argv[2]).is_file() else None
+          out={}
+          if st:
+            for n,e in st['functions'].items():
+                a=(e[0]['located'] or {}) if e else {}
+                out[n]={'static':{k:a.get(k) for k in ('cache','vmaddr','file_offset','page_file_offset','offset_in_page','bytes_at_within_16')},'cryptex':None}
+          if cr:
+            for n,e in cr['functions'].items():
+                a=(e[0]['located'] or {}) if e else {}
+                if n not in out: out[n]={'static':None,'cryptex':None}
+                out[n]['cryptex']={k:a.get(k) for k in ('cache','vmaddr','file_offset','page_file_offset','offset_in_page','bytes_at_within_16')}
+                s=out[n]['static'] or {}
+                c=out[n]['cryptex'] or {}
+                out[n]['bytes_equal']=bool(s.get('bytes_at_within_16') and s.get('bytes_at_within_16')==c.get('bytes_at_within_16'))
+          Path(sys.argv[3]).write_text(json.dumps(out,indent=2,sort_keys=True))
+          print(json.dumps(out,indent=2,sort_keys=True))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v96-cryptex-forensics
+          path: ${{ env.WORK }}/out/*
+          if-no-files-found: error
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf "$WORK/ios-root.img" "$WORK/parts"
+          df -h /
