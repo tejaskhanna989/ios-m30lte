@@ -4656,3 +4656,11 @@ MILaunchServicesDatabaseGatherer container/activation work. Conclusion: LS
 database-reseeding dependency cycle, not SpringBoard-only. No single lock
 holder proven; no functional patch applied. Analysis:
 validation/physical-boot-test/20261129-lsd-lockdiag/ANALYSIS.md.
+
+## 2026-11-30 — v92 LS cleanup fix physical test FAILED
+
+Candidate 404fadd2...f809 (0432 applied in CI) flashed and booted; still Apple
+logo after ~15 min. Pstore 16ac6d99...1d0f2d has 0 M30 LSCLEANUP records — fix
+never fired; 4 presents / 40,435,200 B. Exact runtime bytes/page for the
+first-boot cleanup function remain unmapped. No further speculative patch.
+Evidence: validation/physical-boot-test/20261130-v92-lscleanup-fix2/.
