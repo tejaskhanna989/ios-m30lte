@@ -1,8 +1,8 @@
 diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
-index 6055559..965503b 100644
+index 6055559..ae1f6cc 100644
 --- a/osfmk/vm/vm_fault.c
 +++ b/osfmk/vm/vm_fault.c
-@@ -148,6 +148,30 @@ extern int vn_rdwr(enum uio_rw, struct vnode *, caddr_t, int, off_t,
+@@ -148,6 +148,35 @@ extern int vn_rdwr(enum uio_rw, struct vnode *, caddr_t, int, off_t,
  
  extern struct vnode *vnode_pager_lookup_vnode(memory_object_t);
  
@@ -21,19 +21,24 @@ index 6055559..965503b 100644
 +	    0x1f, 0x20, 0x03, 0xd5
 +	};
 +	char *p = (char *)kaddr;
++	size_t i;
 +
-+	if (p == NULL || page_offset != 0x1c8ff000) return;
-+	if (memcmp(p + 0xfd4, probe, sizeof(probe)) != 0) return;
-+	memcpy(p + 0xfd4, nop, sizeof(nop));
-+	m30_ls_cleanup_patch_count++;
-+	printf("M30 LSCLEANUP: suppressed first-boot journal recovery (page 0x%llx)\n",
-+	    (unsigned long long)page_offset);
++	if (p == NULL || m30_ls_cleanup_patch_count >= 1) return;
++	for (i = 0; i + sizeof(probe) <= PAGE_SIZE; i++) {
++		if (p[i] != 0xff) continue;
++		if (memcmp(p + i, probe, sizeof(probe)) != 0) continue;
++		memcpy(p + i, nop, sizeof(nop));
++		m30_ls_cleanup_patch_count++;
++		printf("M30 LSCLEANUP: suppressed first-boot journal recovery (page 0x%llx off %zu total %lu)\n",
++		    (unsigned long long)page_offset, i, m30_ls_cleanup_patch_count);
++		return;
++	}
 +}
 +
  
  
  /*
-@@ -9124,6 +9148,8 @@ vm_page_validate_cs_mapped_slow(
+@@ -9124,6 +9153,8 @@ vm_page_validate_cs_mapped_slow(
  		cs_validate_page(vnode, pager, voff, vdata, vsize,
  		    &validated, &tainted, &nx);
  
