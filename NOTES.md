@@ -4706,3 +4706,12 @@ cleanup. Cycle probable, terminal owner unproven. 0432 applied in CI but never
 fired at runtime; static cache bytes do not match live Cryptex cache. No new
 kernel patch justified. Next: CI read-only dump of exact Cryptex cache bytes for
 the three LS functions.
+
+## 2026-11-30 — v96: Cryptex cache forensics and verified 0432 linkage
+
+Report: validation/input-analysis/v96-cryptex-fix-report.md. CI run 46404313235
+proved static/Cryptex bytes identical for LS functions; 0432 failed because its
+fixup was only in the slow validation path and a later revision was not linked.
+Corrected patch 111fdf56...69676 adds fast-path call; kernel CI 46406812176 GREEN
+(kernel 968e1e29...60d62, M30 LSCLEANUP linked once); BOOT 82d68695...5b266d3
+(packaging 46409889129). No physical action; authorized BOOT-only test next.
