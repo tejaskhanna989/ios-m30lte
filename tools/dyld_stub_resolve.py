@@ -138,10 +138,25 @@ def main():
         # arm64e pointer authentication stores signature bits above bit 47.
         ptr &= (1 << 48) - 1
         rec["target_vm"] = hex(ptr)
-        name, base, off = lookup(syms, ptr)
-        rec["target_symbol"] = name
-        rec["target_symbol_base"] = base
-        rec["target_offset"] = off
+        cands = [ptr, ptr - (1 << 37)]
+        chosen = None
+        for cand in cands:
+            gc2, _, _, _ = addr_to_fileoff(caches, cand)
+            nm, bs, of = lookup(syms, cand)
+            rec.setdefault("candidates", []).append({
+                "vm": hex(cand), "mapped": gc2 is not None,
+                "symbol": nm, "base": bs, "offset": of,
+            })
+            if gc2 is not None and chosen is None:
+                chosen = (cand, nm, bs, of)
+        if chosen is None:
+            cand = ptr - (1 << 37)
+            nm, bs, of = lookup(syms, cand)
+            chosen = (cand, nm, bs, of)
+        rec["resolved_vm"] = hex(chosen[0])
+        rec["target_symbol"] = chosen[1]
+        rec["target_symbol_base"] = chosen[2]
+        rec["target_offset"] = chosen[3]
         out["stubs"].append(rec)
 
     a.out.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
