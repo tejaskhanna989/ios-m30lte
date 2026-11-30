@@ -1,0 +1,167 @@
+# M30LTE pstore pmsg decode
+# input_sha256=076d7f125594c061f607b4713f94aa722e607e523a7401ef5f98a04f9cc950ca
+# input_bytes=16372 records=162 consumed=16372 clean=False
+[000] @0x000014 len=133 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=110[awdd] final status 0x22000000, allowing (remove VALID) page
+[001] @0x000099 len=121 XNU: CRASH identityservices[53] sig 5 code 0x600000001 sub 0x1bd8c6b7c slide 0x2f778000 mh 0x10114c000
+[002] @0x000112 len=122 XNU: CRASH identityservices pc 0x1bd8c6b7c lr 0x1bd8c6b7c sp 0x16ecb1e40 fp 0x16ecb1f30 far 0x101dbc000
+[003] @0x00018c len=169 XNU: CRASH identityservices bt 0x1bd8e591c 0x1bd8c0f1c 0x1012ff090 0x1018285b4 0x101828358 0x1bd310780 0x1bd2b164c 0x10182830c 0x1014c25d8 0x1014c1abc
+[004] @0x000235 len= 75 XNU: CRASH identityservices reason ns 2 code 0x5: (none)
+[005] @0x000280 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[006] @0x0002d3 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[007] @0x000326 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[008] @0x000379 len= 81 XNU: SWEET AKS: ReportCrash sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[009] @0x0003ca len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[010] @0x00041f len= 81 XNU: SWEET AKS: ReportCrash sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[011] @0x000470 len=100 XNU: M30 FB: v=3000 sw=0 pr=0 copied=0 skip=0 last=0 dirty=0 power=0 cl=1 ticks=2
+[012] @0x0004d4 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=113[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[013] @0x00055d len=139 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=113[aggregated] final status 0x22000000, allowing (remove VALID) page
+[014] @0x0005e8 len=251 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=3006 csfail=4 csvok=30960 cfa=1 cfi=3 cfp=0)
+[015] @0x0006e3 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=114[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[016] @0x00076c len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=114[nehelper] final status 0x22000000, allowing (remove VALID) page
+[017] @0x0007f5 len= 60 XNU: SWEET Sandbox: iconservicesagen op 5
+[018] @0x000831 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[019] @0x000884 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[020] @0x0008d7 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[021] @0x00092a len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=63[locationd] final status 0x22000000, allowing (remove VALID) page
+[022] @0x0009b3 len=106 XNU: CRASH iconservicesagen[112] sig 6 code 0x0 sub 0x0 slide 0x2f778000 mh 0x1003a8000
+[023] @0x000a1d len=122 XNU: CRASH iconservicesagen pc 0x1f1d8f198 lr 0x20131e5f8 sp 0x16fb6a480 fp 0x16fb6a4a0 far 0x1bd414d50
+[024] @0x000a97 len=169 XNU: CRASH iconservicesagen bt 0x1bd3d44b8 0x201256f54 0x201247a4c 0x1af84aafc 0x201256424 0x2012563d4 0x1bd310848 0x1bd2c82a0 0x1bd2b6168 0x1bd2c8e78
+[025] @0x000b40 len= 75 XNU: CRASH iconservicesagen reason ns 2 code 0x6: (none)
+[026] @0x000b8b len= 73 XNU: SWEET AKS: lsd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[027] @0x000bd4 len= 73 XNU: SWEET AKS: lsd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[028] @0x000c1d len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[029] @0x000c72 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=116[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[030] @0x000cfb len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[031] @0x000d50 len=145 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=116[identityservices] final status 0x22000000, allowing (remove VALID) page
+[032] @0x000de1 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[033] @0x000e34 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[034] @0x000e87 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[035] @0x000eda len=139 XNU: CODE SIGNING: cs_invalid_page(0x1e6e50000): p=92[logd_helper] final status 0x22000000, allowing (remove VALID) page
+[036] @0x000f65 len= 82 XNU: SWEET AKS: mobileassetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[037] @0x000fb7 len= 82 XNU: SWEET AKS: mobileassetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[038] @0x001009 len= 80 XNU: SWEET AKS: seserviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[039] @0x001059 len= 80 XNU: SWEET AKS: seserviced sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[040] @0x0010a9 len=132 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=107[dmd] final status 0x22000000, allowing (remove VALID) page
+[041] @0x00112d len= 70 XNU: SWEET AMFI UC: lsd sel 6 in 1/20 out 0/0 -> ok
+[042] @0x001173 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=117[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[043] @0x0011fc len=142 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=117[nsurlsessiond] final status 0x22000000, allowing (remove VALID) page
+[044] @0x00128a len= 82 XNU: SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[045] @0x0012dc len= 86 XNU: SWEET AKS: mediaserverd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[046] @0x001332 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=118[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[047] @0x0013bb len=243 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3381 csfail=8 csvok=33378 cfa=3 cfi=5 cfp=0)
+[048] @0x0014ae len=243 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3391 csfail=8 csvok=33408 cfa=3 cfi=5 cfp=0)
+[049] @0x0015a1 len= 87 XNU: SWEET AKS: identityservicesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[050] @0x0015f8 len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[051] @0x001653 len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[052] @0x0016ae len= 87 XNU: SWEET AKS: identityservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[053] @0x001705 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=119[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[054] @0x00178e len=133 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=119[apsd] final status 0x22000000, allowing (remove VALID) page
+[055] @0x001813 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=120[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[056] @0x00189c len=122 XNU: CRASH identityservices[116] sig 5 code 0x600000001 sub 0x1bd8c6b7c slide 0x2f778000 mh 0x100aac000
+[057] @0x001916 len=122 XNU: CRASH identityservices pc 0x1bd8c6b7c lr 0x1bd8c6b7c sp 0x16f351e40 fp 0x16f351f30 far 0x10201c000
+[058] @0x001990 len=169 XNU: CRASH identityservices bt 0x1bd8e591c 0x1bd8c0f1c 0x100c5f090 0x1011885b4 0x101188358 0x1bd310780 0x1bd2b164c 0x10118830c 0x100e225d8 0x100e21abc
+[059] @0x001a39 len= 75 XNU: CRASH identityservices reason ns 2 code 0x5: (none)
+[060] @0x001a84 len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[061] @0x001ad9 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[062] @0x001b2c len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[063] @0x001b7f len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[064] @0x001bd2 len=139 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=120[bluetoothd] final status 0x22000000, allowing (remove VALID) page
+[065] @0x001c5d len=133 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=73[passd] final status 0x22000000, allowing (remove VALID) page
+[066] @0x001ce2 len=100 XNU: M30 FB: v=3600 sw=0 pr=0 copied=0 skip=0 last=0 dirty=0 power=0 cl=1 ticks=2
+[067] @0x001d46 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=121[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[068] @0x001dcf len=139 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=121[aggregated] final status 0x22000000, allowing (remove VALID) page
+[069] @0x001e5a len=251 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=3603 csfail=8 csvok=34802 cfa=3 cfi=5 cfp=0)
+[070] @0x001f55 len=132 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=69[dasd] final status 0x22000000, allowing (remove VALID) page
+[071] @0x001fd9 len=140 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=118[corespeechd] final status 0x22000000, allowing (remove VALID) page
+[072] @0x002065 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=122[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[073] @0x0020ee len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=123[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[074] @0x002177 len=141 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=122[fairplayd.H2] final status 0x22000000, allowing (remove VALID) page
+[075] @0x002204 len=142 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=123[mDNSResponder] final status 0x22000000, allowing (remove VALID) page
+[076] @0x002292 len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[077] @0x0022e1 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=124[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[078] @0x00236a len=138 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=124[symptomsd] final status 0x22000000, allowing (remove VALID) page
+[079] @0x0023f4 len=137 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=125[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[080] @0x00247d len=145 XNU: CODE SIGNING: cs_invalid_page(0x2114b0000): p=125[identityservices] final status 0x22000000, allowing (remove VALID) page
+[081] @0x00250e len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[082] @0x00255d len= 58 XNU: SWEET Sandbox: mDNSResponder op 22
+[083] @0x002597 len= 57 XNU: SWEET Sandbox: mDNSResponder op 1
+[084] @0x0025d0 len= 55 XNU: M30 UI: sb=27 bb=57 reason=none
+[085] @0x002607 len= 68 XNU: M30 FB: power req=0 off=0 sw=0 pr=0 copied=0
+[086] @0x00264b len= 44 XNU: SWEET FB: display on
+[087] @0x002677 len= 73 XNU: SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+[088] @0x0026c0 len=103 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x40 s1=0x0 s2=0x0 s3=0x0 out=0/40
+[089] @0x002727 len= 74 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+[090] @0x002771 len= 63 XNU: M30 FB: wait #1 token=0 before=0 done=0
+[091] @0x0027b0 len= 72 XNU: SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+[092] @0x0027f8 len= 76 XNU: SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+[093] @0x002844 len= 76 XNU: SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+[094] @0x002890 len=101 XNU: M30 FB: ABI sel=84 name=backboardd in=0/4 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[095] @0x0028f5 len= 73 XNU: SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+[096] @0x00293e len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[097] @0x0029a7 len= 73 XNU: SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+[098] @0x0029f0 len= 53 XNU: SWEET SURF: backboardd sel 13
+[099] @0x002a25 len=243 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=4084 csfail=8 csvok=37836 cfa=3 cfi=5 cfp=0)
+[100] @0x002b18 len=243 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=4086 csfail=8 csvok=37853 cfa=3 cfi=5 cfp=0)
+[101] @0x002c0b len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x7 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[102] @0x002c70 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[103] @0x002cb9 len=136 XNU: SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+[104] @0x002d41 len= 52 XNU: SWEET SURF: backboardd sel 9
+[105] @0x002d75 len= 53 XNU: SWEET SURF: backboardd sel 27
+[106] @0x002daa len= 52 XNU: SWEET SURF: backboardd sel 5
+[107] @0x002dde len= 53 XNU: SWEET SURF: backboardd trap 2
+[108] @0x002e13 len= 53 XNU: SWEET SURF: backboardd trap 3
+[109] @0x002e48 len= 72 XNU: SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+[110] @0x002e90 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x6 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[111] @0x002ef5 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[112] @0x002f3e len= 85 XNU: M30 FB: staged #1 id=1 mask=0x80000007 layers=2/0/0/0 dirty=1
+[113] @0x002f93 len= 75 XNU: SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+[114] @0x002fde len= 72 XNU: SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+[115] @0x003026 len= 53 XNU: SWEET SURF: backboardd sel 34
+[116] @0x00305b len= 63 XNU: M30 FB: wait #2 token=1 before=0 done=0
+[117] @0x00309a len=102 XNU: M30 FB: ABI sel=55 name=backboardd in=1/72 s0=0x9 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[118] @0x003100 len= 74 XNU: SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+[119] @0x00314a len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0
+[120] @0x0031b3 len= 63 XNU: M30 FB: wait #3 token=1 before=0 done=0
+[121] @0x0031f2 len= 78 XNU: M30 FB: staged #2 id=2 mask=0x1 layers=2/0/0/0 dirty=1
+[122] @0x003240 len= 81 XNU: M30 FB: present #1 copied=10108800 skip=3 last=1 mask=0x1
+[123] @0x003291 len= 55 XNU: M30 FB: done #1 copied=10108800
+[124] @0x0032c8 len= 54 XNU: M30 FB: notify mask=0x0 done=1
+[125] @0x0032fe len=107 XNU: M30 FB: v=4200 sw=2 pr=1 copied=10108800 skip=3 last=1 dirty=0 power=0 cl=1 ticks=2
+[126] @0x003369 len=107 XNU: M30 FB: v=4800 sw=2 pr=1 copied=10108800 skip=3 last=1 dirty=0 power=0 cl=1 ticks=2
+[127] @0x0033d4 len= 63 XNU: M30 FB: wait #4 token=1 before=1 done=1
+[128] @0x003413 len= 78 XNU: M30 FB: staged #3 id=3 mask=0x1 layers=3/0/0/0 dirty=1
+[129] @0x003461 len= 81 XNU: M30 FB: present #2 copied=10108800 skip=6 last=1 mask=0x1
+[130] @0x0034b2 len= 55 XNU: M30 FB: done #2 copied=10108800
+[131] @0x0034e9 len= 54 XNU: M30 FB: notify mask=0x0 done=2
+[132] @0x00351f len= 63 XNU: M30 FB: wait #5 token=2 before=2 done=2
+[133] @0x00355e len= 63 XNU: M30 FB: wait #6 token=3 before=2 done=2
+[134] @0x00359d len= 78 XNU: M30 FB: staged #4 id=4 mask=0x1 layers=2/0/0/0 dirty=1
+[135] @0x0035eb len= 81 XNU: M30 FB: present #3 copied=10108800 skip=9 last=1 mask=0x1
+[136] @0x00363c len= 55 XNU: M30 FB: done #3 copied=10108800
+[137] @0x003673 len= 54 XNU: M30 FB: notify mask=0x0 done=3
+[138] @0x0036a9 len=107 XNU: M30 FB: v=5400 sw=4 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[139] @0x003714 len= 63 XNU: M30 FB: wait #7 token=3 before=3 done=3
+[140] @0x003753 len= 63 XNU: M30 FB: wait #8 token=4 before=3 done=3
+[141] @0x003792 len= 82 XNU: M30 FB: present #4 copied=10108800 skip=12 last=1 mask=0x1
+[142] @0x0037e4 len= 55 XNU: M30 FB: done #4 copied=10108800
+[143] @0x00381b len= 54 XNU: M30 FB: notify mask=0x0 done=4
+[144] @0x003851 len=108 XNU: M30 FB: v=6000 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[145] @0x0038bd len=108 XNU: M30 FB: v=6600 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[146] @0x003929 len=108 XNU: M30 FB: v=7200 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[147] @0x003995 len=108 XNU: M30 FB: v=7800 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[148] @0x003a01 len=108 XNU: M30 FB: v=8400 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[149] @0x003a6d len=108 XNU: M30 FB: v=9000 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[150] @0x003ad9 len=108 XNU: M30 FB: v=9600 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[151] @0x003b45 len=109 XNU: M30 FB: v=10200 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[152] @0x003bb2 len=109 XNU: M30 FB: v=10800 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[153] @0x003c1f len=109 XNU: M30 FB: v=11400 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[154] @0x003c8c len=109 XNU: M30 FB: v=12000 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[155] @0x003cf9 len=109 XNU: M30 FB: v=12600 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[156] @0x003d66 len=109 XNU: M30 FB: v=13200 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[157] @0x003dd3 len=109 XNU: M30 FB: v=13800 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[158] @0x003e40 len=109 XNU: M30 FB: v=14400 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[159] @0x003ead len=109 XNU: M30 FB: v=15000 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[160] @0x003f1a len=109 XNU: M30 FB: v=15600 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+[161] @0x003f87 len=109 XNU: M30 FB: v=16200 sw=5 pr=4 copied=40435200 skip=12 last=1 dirty=0 power=0 cl=1 ticks=2
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x28
+# WARNING: framing was not fully valid; output may be incomplete
