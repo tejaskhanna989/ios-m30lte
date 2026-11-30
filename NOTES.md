@@ -4743,3 +4743,14 @@ a concrete defect: entry file offset 0x1c8ffd4 -> 4K page 0x1c8f000/0xfd4, but
 patch gates on 0x1c8ff000 and writes at 0x1c8fffd4, so it can never fire.
 Next: symbolicate libdispatch stubs 0x181d26d80/64/2c/88/14 and narrow any fix to
 the single dispatch edge, preserving all side effects.
+
+## 2026-11-30 — v99: dispatch stubs resolved by ABI; no fix justified
+
+Report: validation/input-analysis/v99-dispatch-stub-resolution-and-fix-decision.md.
+CI 46428583818: five stubs are 12-byte GOT-indirect stubs in .01; their on-disk
+GOT pointers in .27.dylddata are tagged/unmapped, so exact names cannot be read
+without chained-fixup decoding. Call-site ABI + v91 stacks prove 0x181d26d80 =
+dispatch_group_wait(seeding_group,-1) at 0x181d0abf8, and 0x181d26e64 =
+dispatch_sync(queue,block) at 0x181d10ea4 / 0x181d0ac44. Missing: ivar name at
+[self+72], async stub identity, sync ordering contract. No patch, no candidate,
+no physical action. Next: CI ObjC ivar metadata + dyld chained-fixup decode.
