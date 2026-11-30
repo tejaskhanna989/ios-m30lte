@@ -95,6 +95,15 @@ class CacheSet:
                         out.append(base + (i - fo))
                         break
                 pos = i + 1
+        # Also scan for PAC-signed pointers whose low 48 bits match.
+        for c in self.caches:
+            for base, size, fo, ip, mp in c["maps"]:
+                if size % 8:
+                    continue
+                seg = c["b"][fo:fo + size]
+                for j in range(0, len(seg) - 7, 8):
+                    if u64(seg, j) & ((1 << 48) - 1) == ptr:
+                        out.append(base + j)
         return sorted(set(out))
 
 

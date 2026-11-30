@@ -173,8 +173,10 @@ def main():
                     continue
                 lower = [x for x in sym[5] if x[0] <= addr]
                 sym_base, sym_name = lower[-1] if lower else (None, None)
+                exact = [n for v, n in sym[5] if v == addr]
                 result["address_windows"].append({
                     "vmaddr": hex(addr), "cache": Path(c["path"]).name,
+                    "exact_symbols": exact[:16],
                     "nearest_symbol": sym_name,
                     "nearest_symbol_base": hex(sym_base) if sym_base is not None else None,
                     "offset_in_symbol": (addr - sym_base) if sym_base is not None else None,
