@@ -187,8 +187,9 @@ class BTree:
                 continue
             for off in self.record_offsets(node):
                 keylen = struct.unpack_from(">H", node, off)[0]
-                file_id = struct.unpack_from(">I", node, off + 2)[0]
-                fork_type = node[off + 6]
+                # HFS+ extent key: forkType(1), fileID(4), startBlock(4).
+                fork_type = node[off + 2]
+                file_id = struct.unpack_from(">I", node, off + 3)[0]
                 start_block = struct.unpack_from(">I", node, off + 7)[0]
                 rec = off + 2 + keylen
                 exts = []

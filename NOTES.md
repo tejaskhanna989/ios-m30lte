@@ -4694,3 +4694,15 @@ stops at 4 presents/40,435,200 B dirty=0. Ranked: (1) mutated persistent USERDAT
 state, (2) LS reseed deadlock, (3) unverified bootloader/NVRAM state. RULED OUT:
 BOOT/cmdline/framebuffer/touch/simple wrap. Next (no device write): read-only
 extract current /var/log/launchd.log via tools/m30_hfsx_read.py and compare.
+
+## 2026-11-30 — v95: dependency chain and fix decision
+
+Report: validation/input-analysis/v95-launchd-dependency-fix-decision.md.
+Read-only. launchd.log tail unrecoverable: fork declares 158 blocks, only 114
+inline extents, no overflow records for file_id 323453. Extent key parser fixed
+host-side. Exact stack chain: SB synchronous LSCopyServerStore XPC -> lsd
+seeding wait; lsd journal recovery dispatch_sync, restore group wait, first-boot
+cleanup. Cycle probable, terminal owner unproven. 0432 applied in CI but never
+fired at runtime; static cache bytes do not match live Cryptex cache. No new
+kernel patch justified. Next: CI read-only dump of exact Cryptex cache bytes for
+the three LS functions.
