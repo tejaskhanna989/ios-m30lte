@@ -4728,3 +4728,18 @@ second build that did not link it at all. Corrected patch 86e78e0d replaces one
 Kernel CI 46413613878 GREEN (c69baecc..., marker linked once); BOOT
 fa3cdd8801bf9bf77b31cde0f92ed1b038342b478cff97d0bc8b895063fe81e3 from packaging
 46415747354. No physical test; runtime efficacy unproven.
+
+## 2026-11-30 — v98: first-boot cleanup safety audit — NOT SAFE
+
+Report: validation/input-analysis/v98-firstboot-cleanup-safety-audit.md.
+CI 46416998511 symbolicated 272 call targets. Firstboot cleanup establishes
+first-boot invariants (restrictions marker, sentinel, sync-interrupted clear,
+recovery file, container/prefs migration, cryptex/db seeding, journal dir, index
+rebuild) and is the sole caller of beginListening + StartAllServices on this path.
+The deadlock is nested inside it (beginListening -> performJournalRecovery ->
+dispatch_sync). Skipping the entry removes the responder SpringBoard waits on and
+all cleanup side effects -> NOT SAFE; do not flash fa3cdd88...5b266d3. Also found
+a concrete defect: entry file offset 0x1c8ffd4 -> 4K page 0x1c8f000/0xfd4, but
+patch gates on 0x1c8ff000 and writes at 0x1c8fffd4, so it can never fire.
+Next: symbolicate libdispatch stubs 0x181d26d80/64/2c/88/14 and narrow any fix to
+the single dispatch edge, preserving all side effects.
