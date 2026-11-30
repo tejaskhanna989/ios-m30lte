@@ -4681,3 +4681,16 @@ malformed framing after wrap; raw strings show only FB heartbeats to
 v=103200 pr=4 copied=40,435,200 dirty=0, no SpringBoard/SBERR/FrontBoard.
 No lockscreen. Accepted BOOT+USERDATA pair no longer reproduces v68 success;
 no further physical action by harness.
+
+## 2026-11-30 — v93: 4-present vs 8-present comparison
+
+Report: validation/input-analysis/v93-4v8-present-comparison.md. Read-only.
+BOOT/payload/cmdline identical to accepted v68; live USERDATA head hash now
+aee533e8...54ec1b (was 5f8d3ab0...78f9d9 after restore, pristine image head
+c013173e...191b69) — repeated boots mutate USERDATA. Checkpoint pstore window
+covers v=24000 where v68 SpringBoard SBERR appeared, yet none survive; absence
+of that warning is not proof SpringBoard never launched. Confirmed: presentation
+stops at 4 presents/40,435,200 B dirty=0. Ranked: (1) mutated persistent USERDATA
+state, (2) LS reseed deadlock, (3) unverified bootloader/NVRAM state. RULED OUT:
+BOOT/cmdline/framebuffer/touch/simple wrap. Next (no device write): read-only
+extract current /var/log/launchd.log via tools/m30_hfsx_read.py and compare.
