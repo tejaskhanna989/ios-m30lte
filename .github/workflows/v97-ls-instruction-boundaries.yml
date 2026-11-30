@@ -62,7 +62,7 @@ jobs:
           sha256sum "$WORK/cache"/* > "$WORK/out/cache-sha256.txt"
           SYMS="$WORK/cache/dyld_shared_cache_arm64.symbols"
           read -ra ADDRS <<< "$ADDRESSES"
-          python3 tools/dyld_cache_forensics.py \
+          python3 "$GITHUB_WORKSPACE/tools/dyld_cache_forensics.py" \
             --symbols "$WORK/cache/dyld_shared_cache_arm64.symbols" \
             --cache-dir "$WORK/cache" --label v97-static \
             --names LSCopyServerStore \
