@@ -138,7 +138,8 @@ def main():
         # arm64e pointer authentication stores signature bits above bit 47.
         ptr &= (1 << 48) - 1
         rec["target_vm"] = hex(ptr)
-        cands = [ptr, ptr - (1 << 37)]
+        cands = [ptr, ptr - (1 << 37), ptr - (1 << 41), ptr & ((1 << 43) - 1),
+                 ptr & ((1 << 36) - 1), ptr - (1 << 40), ptr - (1 << 39)]
         chosen = None
         for cand in cands:
             gc2, _, _, _ = addr_to_fileoff(caches, cand)
