@@ -4672,3 +4672,12 @@ SHA rechecked. Device not connected at checkpoint creation, so installed BOOT
 hash not yet read back. No harness write. USERDATA remains complete v68
 `5f2e2aa6...699b5`; SYSTEM/RECOVERY untouched; original BOOT backup intact.
 Checkpoint: validation/physical-boot-test/20261130-v68boot-checkpoint/.
+
+## 2026-11-30 — v68 BOOT checkpoint pstore verified (no lockscreen)
+
+Operator-flashed v68 BOOT confirmed on device: BOOT p12 prefix SHA
+629843b5...8c50 exact. Pstore SHA eb76da29...54ca7, 16,372 B, 150 records,
+malformed framing after wrap; raw strings show only FB heartbeats to
+v=103200 pr=4 copied=40,435,200 dirty=0, no SpringBoard/SBERR/FrontBoard.
+No lockscreen. Accepted BOOT+USERDATA pair no longer reproduces v68 success;
+no further physical action by harness.
