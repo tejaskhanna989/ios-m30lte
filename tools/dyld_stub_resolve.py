@@ -134,6 +134,9 @@ def main():
             out["stubs"].append(rec)
             continue
         ptr = u64(gc["bytes"], gfo)
+        rec["pointer_raw"] = hex(ptr)
+        # arm64e pointer authentication stores signature bits above bit 47.
+        ptr &= (1 << 48) - 1
         rec["target_vm"] = hex(ptr)
         name, base, off = lookup(syms, ptr)
         rec["target_symbol"] = name
