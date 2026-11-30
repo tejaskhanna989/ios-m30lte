@@ -4754,3 +4754,14 @@ dispatch_group_wait(seeding_group,-1) at 0x181d0abf8, and 0x181d26e64 =
 dispatch_sync(queue,block) at 0x181d10ea4 / 0x181d0ac44. Missing: ivar name at
 [self+72], async stub identity, sync ordering contract. No patch, no candidate,
 no physical action. Next: CI ObjC ivar metadata + dyld chained-fixup decode.
+
+## 2026-11-30 — v100: final facts unresolved; STOP
+
+Report: validation/input-analysis/v100-final-facts-stop.md.
+CI 46435848729: only ptr-2^41 gives mapped addresses; those are themselves GOT
+stubs, and exact-value companion lookup finds zero matches, so no libdispatch
+symbol is resolved. Class-name string found twice but no absolute or PAC-masked
+pointer reference to class_ro_t, so ivar 72 unresolved (dyld4 relative pointers).
+Terminal lock owner and blocking-call semantics remain unknown -> no patch, no
+candidate, no physical action. Required tool work: follow GOT chains to fixed
+point and parse dyld4 ObjC relative pointers.
