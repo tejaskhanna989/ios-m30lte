@@ -54,7 +54,7 @@ jobs:
           echo "$IMAGE_SHA  $WORK/ios-root.img" | sha256sum -c -
           sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt"
           echo '=== dyld cache directories ==='
-          find "$WORK/mnt" -type d -path '*Caches/com.apple.dyld' -print | tee "$WORK/out/cache-dirs.txt"
+          ls -ld "$WORK/mnt/System/Library/Caches/com.apple.dyld" "$WORK/mnt/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld" | tee "$WORK/out/cache-dirs.txt"
           ls -l "$WORK/mnt/System/Library/Caches/com.apple.dyld" | head -60
           ls -l "$WORK/mnt/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld" 2>/dev/null | head -60 || true
 
