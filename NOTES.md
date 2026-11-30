@@ -4738,7 +4738,7 @@ recovery file, container/prefs migration, cryptex/db seeding, journal dir, index
 rebuild) and is the sole caller of beginListening + StartAllServices on this path.
 The deadlock is nested inside it (beginListening -> performJournalRecovery ->
 dispatch_sync). Skipping the entry removes the responder SpringBoard waits on and
-all cleanup side effects -> NOT SAFE; do not flash fa3cdd88...5b266d3. Also found
+all cleanup side effects -> NOT SAFE; do not flash fa3cdd88...fe81e3. Also found
 a concrete defect: entry file offset 0x1c8ffd4 -> 4K page 0x1c8f000/0xfd4, but
 patch gates on 0x1c8ff000 and writes at 0x1c8fffd4, so it can never fire.
 Next: symbolicate libdispatch stubs 0x181d26d80/64/2c/88/14 and narrow any fix to
