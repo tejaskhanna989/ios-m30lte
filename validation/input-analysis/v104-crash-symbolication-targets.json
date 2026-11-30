@@ -1,0 +1,46 @@
+{
+  "schema": "m30lte-v104-crash-targets-v1",
+  "source_pstore": "validation/physical-boot-test/20261130-v102-forensics/repro-pmsg-ramoops-0.bin",
+  "source_pstore_sha256": "076d7f125594c061f607b4713f94aa722e607e523a7401ef5f98a04f9cc950ca",
+  "source_decoded": "validation/physical-boot-test/20261130-v102-forensics/repro-decoded-pmsg.txt",
+  "source_decoded_sha256": "21c423849d115467b2ce4c687968558db8a145e2f1a8ed5f36e273ab9a3db45c",
+  "slide": "0x2f778000",
+  "expected_companion_sha256": "e763b0eadab7aaa283e3075fc4ebcd9e824d35c834101e4dd99554265126b308",
+  "expected_main_cache_sha256": "76874e8375252ee643011ff8063f0cce12355f05cf5f9897a34e5679667a65aa",
+  "expected_uuid": "51ccba451fc23f19aed047050bdf009a",
+  "targets": [
+    {
+      "name": "identityservices[53]",
+      "record": 1,
+      "mh": "0x10114c000",
+      "pc": "0x1bd8c6b7c",
+      "lr": "0x1bd8c6b7c",
+      "sp": "0x16ecb1e40",
+      "fp": "0x16ecb1f30",
+      "far": "0x101dbc000",
+      "bt": ["0x1bd8e591c", "0x1bd8c0f1c", "0x1012ff090", "0x1018285b4", "0x101828358", "0x1bd310780", "0x1bd2b164c", "0x10182830c", "0x1014c25d8", "0x1014c1abc"]
+    },
+    {
+      "name": "identityservices[116]",
+      "record": 56,
+      "mh": "0x100aac000",
+      "pc": "0x1bd8c6b7c",
+      "lr": "0x1bd8c6b7c",
+      "sp": "0x16f351e40",
+      "fp": "0x16f351f30",
+      "far": "0x10201c000",
+      "bt": ["0x1bd8e591c", "0x1bd8c0f1c", "0x100c5f090", "0x1011885b4", "0x101188358", "0x1bd310780", "0x1bd2b164c", "0x10182830c", "0x100e225d8", "0x100e21abc"]
+    },
+    {
+      "name": "iconservicesagent[112]",
+      "record": 22,
+      "mh": "0x1003a8000",
+      "pc": "0x1f1d8f198",
+      "lr": "0x20131e5f8",
+      "sp": "0x16fb6a480",
+      "fp": "0x16fb6a4a0",
+      "far": "0x1bd414d50",
+      "bt": ["0x1bd3d44b8", "0x201256f54", "0x201247a4c", "0x1af84aafc", "0x201256424", "0x2012563d4", "0x1bd310848", "0x1bd2c82a0", "0x1bd2b6168", "0x1bd2c8e78"]
+    }
+  ]
+}
