@@ -53,12 +53,14 @@ The USERDATA *image* was restored byte-exact, but the **live volume is not
 static**. iOS mounts USERDATA read-write (`emmcwrite=1`) and each boot mutates
 logs, caches, LaunchServices state and preference files.
 
-- Immediately after restoration: full-volume SHA matched `5f2e2aa6…699b5`.
-- A later read-only 64 MiB head hash was `5f8d3ab0…78f9d9`, already different
-  from the pristine image head `c013173e…191b69`.
-- Today, read-only, the USERDATA 64 MiB head is `aee533e8…54ec1b` — a further
-  change. This proves the volume has continued to diverge through repeated
-  boots.
+- Immediately after restoration: full-volume readback SHA matched
+  `5f2e2aa6…699b5`; the pristine image's 64 MiB head is `c013173e…191b69`.
+- Before restoration, a read-only 64 MiB head hash was `5f8d3ab0…78f9d9`
+  (the previously booted, mutated volume); this established that boots mutate
+  the head region.
+- Today, read-only, the USERDATA 64 MiB head is `aee533e8…54ec1b`, different
+  from the pristine head `c013173e…191b69`. This proves the restored volume has
+  diverged again through repeated boots since restoration.
 
 The checkpoint boot therefore ran on a **post-boot-mutated** v68 volume, not the
 pristine filesystem that produced the 8-present lockscreen in November.
