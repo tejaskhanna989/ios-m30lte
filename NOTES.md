@@ -4715,3 +4715,16 @@ fixup was only in the slow validation path and a later revision was not linked.
 Corrected patch 111fdf56...69676 adds fast-path call; kernel CI 46406812176 GREEN
 (kernel 968e1e29...60d62, M30 LSCLEANUP linked once); BOOT 82d68695...5b266d3
 (packaging 46409889129). No physical action; authorized BOOT-only test next.
+
+## 2026-11-30 — v97: exact instruction boundaries and safe LS bypass
+
+Report: validation/input-analysis/v97-exact-ls-implementation-and-safe-patch.md.
+CI 46412716380 dumped 8 KiB windows at six exact VM addresses; static/Cryptex bytes
+identical. Disassembly proved the previous 0432 targeted a function prologue
+(sub sp,#0x150; stp...): NOPing it corrupts the stack, so patch 111fdf56 is
+withdrawn. Root cause of non-firing: fix-up only in slow validation path plus a
+second build that did not link it at all. Corrected patch 86e78e0d replaces one
+4-byte entry instruction with `ret` and calls it in both validation paths.
+Kernel CI 46413613878 GREEN (c69baecc..., marker linked once); BOOT
+fa3cdd8801bf9bf77b31cde0f92ed1b038342b478cff97d0bc8b895063fe81e3 from packaging
+46415747354. No physical test; runtime efficacy unproven.
