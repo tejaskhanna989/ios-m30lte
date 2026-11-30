@@ -33,11 +33,21 @@ def load_symbols(path):
     if not ls:
         raise ValueError("no local symbols table")
     n_off, n_cnt, s_off, s_size = struct.unpack_from("<IIII", b, ls)
-    return b, ls + n_off, n_cnt, ls + s_off, s_size
+    syms = []
+    for i in range(n_cnt):
+        strx, ntype, sect, desc, value = struct.unpack_from("<IBBHQ", b, ls + n_off + i * 16)
+        if strx >= s_size:
+            continue
+        end = b.find(b"\0", ls + s_off + strx, ls + s_off + s_size)
+        if end < 0:
+            continue
+        syms.append((value, b[ls + s_off + strx:end].decode("utf-8", "replace")))
+    syms.sort()
+    return b, ls + n_off, n_cnt, ls + s_off, s_size, syms
 
 
 def find_symbol(sym, wanted):
-    b, nb, cnt, st, ssize = sym
+    b, nb, cnt, st, ssize, syms = sym
     exact, fuzzy = [], []
     wb = wanted.encode()
     for i in range(cnt):
@@ -161,8 +171,13 @@ def main():
                 w = min(a.window, len(cb) - fo)
                 if w <= 0:
                     continue
+                lower = [x for x in sym[5] if x[0] <= addr]
+                sym_name, sym_base = lower[-1] if lower else (None, None)
                 result["address_windows"].append({
                     "vmaddr": hex(addr), "cache": Path(c["path"]).name,
+                    "nearest_symbol": sym_name,
+                    "nearest_symbol_base": hex(sym_base) if sym_base is not None else None,
+                    "offset_in_symbol": (addr - sym_base) if sym_base is not None else None,
                     "cache_sha256": c["sha256"], "file_offset": hex(fo),
                     "window_bytes": w, "initProt": m["initProt"],
                     "maxProt": m["maxProt"], "bytes": cb[fo:fo + w].hex(),
