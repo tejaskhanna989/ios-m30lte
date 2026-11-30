@@ -1,0 +1,93 @@
+name: v97 LS instruction boundaries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE: ios-root-20H392-44905109656
+  IMAGE_SHA: 5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+  WORK: /home/runner/work/v97cache
+  # Exact bases and blocked PCs from the pinned v91 symbolication.json.
+  ADDRESSES: >-
+    0x181cebfd4 0x181cec178 0x181cecb44 0x181d10e50 0x181d0ab84 0x181d0a62c
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Disk gate and tools
+        run: |
+          set -euxo pipefail
+          df -h /
+          AVAIL=$(df -B1 / | awk 'NR==2 {print $4}')
+          test "$AVAIL" -gt 35000000000 || { echo "runner disk too small"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq hfsprogs coreutils
+          python3 tools/dyld_cache_forensics.py --help >/dev/null
+
+      - name: Fetch rootfs and dump windows
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/parts" "$WORK/mnt" "$WORK/out" "$WORK/cache"
+          cd "$WORK/parts"
+          for p in aa ab ac ad; do
+            gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+              -p "ios-root-20H392.img.gz.part-$p" --clobber
+          done
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+            -p parts-sha256.txt -O "$WORK/parts-sha256.txt" --clobber
+          sha256sum -c "$WORK/parts-sha256.txt"
+          cat ios-root-20H392.img.gz.part-?? | gunzip -c > "$WORK/ios-root.img"
+          echo "$IMAGE_SHA  $WORK/ios-root.img" | sha256sum -c -
+          sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt"
+          STATIC="$WORK/mnt/System/Library/Caches/com.apple.dyld"
+          CRYPT="$WORK/mnt/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld"
+          mkdir -p "$WORK/cache-cryptex"
+          cp -L "$STATIC/dyld_shared_cache_arm64.01" "$WORK/cache/" || true
+          if [ -f "$CRYPT/dyld_shared_cache_arm64.01" ]; then
+            cp -L "$CRYPT/dyld_shared_cache_arm64.01" "$WORK/cache-cryptex/" || true
+          fi
+          cp -L "$STATIC/dyld_shared_cache_arm64.symbols" "$WORK/cache/"
+          sudo umount "$WORK/mnt" || true
+          sha256sum "$WORK/cache"/* > "$WORK/out/cache-sha256.txt"
+          SYMS="$WORK/cache/dyld_shared_cache_arm64.symbols"
+          read -ra ADDRS <<< "$ADDRESSES"
+          python3 tools/dyld_cache_forensics.py \
+            --symbols "$WORK/cache/dyld_shared_cache_arm64.symbols" \
+            --cache-dir "$WORK/cache" --label v97-static \
+            --names LSCopyServerStore \
+            --addresses "${ADDRS[@]}" --window 8192 \
+            --out "$WORK/out/static-windows.json" | tee "$WORK/out/static-windows.log"
+          if [ -f "$CRYPT/dyld_shared_cache_arm64.01" ]; then
+            mkdir -p "$WORK/cache-cryptex"
+            cp -L "$CRYPT/dyld_shared_cache_arm64.01" "$WORK/cache-cryptex/"
+            cp -L "$SYMS" "$WORK/cache-cryptex/"
+            python3 tools/dyld_cache_forensics.py \
+              --symbols "$WORK/cache-cryptex/dyld_shared_cache_arm64.symbols" \
+              --cache-dir "$WORK/cache-cryptex" --label v97-cryptex \
+              --names LSCopyServerStore \
+              --addresses "${ADDRS[@]}" --window 8192 \
+              --out "$WORK/out/cryptex-windows.json" | tee "$WORK/out/cryptex-windows.log"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v97-ls-instruction-boundaries
+          path: ${{ env.WORK }}/out/*
+          if-no-files-found: error
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf "$WORK/ios-root.img" "$WORK/parts"
+          df -h /

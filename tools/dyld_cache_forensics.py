@@ -91,6 +91,10 @@ def main():
     ap.add_argument("--label", required=True)
     ap.add_argument("--names", required=True, nargs="+")
     ap.add_argument("--uuid-seed", help="hex UUID to locate in cache headers")
+    ap.add_argument("--addresses", nargs="*", default=[],
+                    help="hex VM addresses to dump raw byte windows for")
+    ap.add_argument("--window", type=int, default=4096,
+                    help="bytes per address window (default 4096)")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
 
@@ -142,6 +146,31 @@ def main():
                     break
             entries.append({"name": found_name, "nlist_index": idx, "located": located})
         result["functions"][name] = entries
+
+    result["address_windows"] = []
+    for ahex in a.addresses:
+        addr = int(ahex, 16)
+        for c in caches:
+            for m in c["mappings"]:
+                base = int(m["vmaddr"], 16)
+                size = int(m["vmsize"], 16)
+                if not (base <= addr < base + size):
+                    continue
+                fo = int(m["fileoff"], 16) + (addr - base)
+                cb = c["_bytes"]
+                w = min(a.window, len(cb) - fo)
+                if w <= 0:
+                    continue
+                result["address_windows"].append({
+                    "vmaddr": hex(addr), "cache": Path(c["path"]).name,
+                    "cache_sha256": c["sha256"], "file_offset": hex(fo),
+                    "window_bytes": w, "initProt": m["initProt"],
+                    "maxProt": m["maxProt"], "bytes": cb[fo:fo + w].hex(),
+                })
+                break
+            else:
+                continue
+            break
 
     if a.uuid_seed:
         seed = bytes.fromhex(a.uuid_seed)
