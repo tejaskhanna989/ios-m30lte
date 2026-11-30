@@ -1,0 +1,74 @@
+name: v101 final facts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RELEASE: ios-root-20H392-44905109656
+  IMAGE_SHA: 5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+  WORK: /home/runner/work/v101cache
+
+jobs:
+  facts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Disk gate
+        run: |
+          set -euxo pipefail
+          AVAIL=$(df -B1 / | awk 'NR==2 {print $4}')
+          test "$AVAIL" -gt 35000000000 || { echo "disk too small"; exit 1; }
+          sudo apt-get update -qq || true
+          for i in 1 2 3; do
+            sudo apt-get install -y -qq --no-install-recommends hfsprogs coreutils python3-numpy && break
+            sleep 20
+          done
+          python3 -c 'import numpy; print(numpy.__version__)'
+          python3 tools/final_facts.py --help >/dev/null
+
+      - name: Resolve final facts
+        run: |
+          set -euxo pipefail
+          mkdir -p "$WORK/parts" "$WORK/mnt" "$WORK/cache" "$WORK/out"
+          cd "$WORK/parts"
+          for p in aa ab ac ad; do
+            gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+              -p "ios-root-20H392.img.gz.part-$p" --clobber
+          done
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" \
+            -p parts-sha256.txt -O "$WORK/parts-sha256.txt" --clobber
+          sha256sum -c "$WORK/parts-sha256.txt"
+          cat ios-root-20H392.img.gz.part-?? | gunzip -c > "$WORK/ios-root.img"
+          echo "$IMAGE_SHA  $WORK/ios-root.img" | sha256sum -c -
+          sudo mount -t hfsplus -o loop,force,ro "$WORK/ios-root.img" "$WORK/mnt"
+          STATIC="$WORK/mnt/System/Library/Caches/com.apple.dyld"
+          cp -L "$STATIC"/dyld_shared_cache_arm64* "$WORK/cache/" || true
+          sudo umount "$WORK/mnt" || true
+          sha256sum "$WORK/cache"/* > "$WORK/out/cache-sha256.txt"
+          python3 "$GITHUB_WORKSPACE/tools/final_facts.py" \
+            --cache-dir "$WORK/cache" \
+            --symbols "$WORK/cache/dyld_shared_cache_arm64.symbols" \
+            --pointers 0x2018dba52e0 0x2018dba5358 0x2018dba5568 0x2018dba5a00 0x201a6c81c04 \
+            --class-name _LSInstallProgressService --offset 72 \
+            --out "$WORK/out/final-facts.json" | tee "$WORK/out/final-facts.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v101-final-facts
+          path: ${{ env.WORK }}/out/*
+          if-no-files-found: error
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -rf "$WORK/ios-root.img" "$WORK/parts"
+          df -h /
