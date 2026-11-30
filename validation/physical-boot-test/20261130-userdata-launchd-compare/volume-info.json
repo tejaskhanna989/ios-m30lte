@@ -1,0 +1,54 @@
+{
+  "block_size": 4096,
+  "catalog": {
+    "clump": 33554432,
+    "extents": [
+      [
+        183714,
+        16384
+      ],
+      [
+        219370,
+        8192
+      ],
+      [
+        1137899,
+        8192
+      ],
+      [
+        1756898,
+        8192
+      ]
+    ],
+    "logical": 167772160,
+    "total_blocks": 40960
+  },
+  "catalog_tree": {
+    "depth": 3,
+    "key_length": 516,
+    "node_size": 8192,
+    "root": 287,
+    "total_nodes": 20480
+  },
+  "extents": {
+    "clump": 5242880,
+    "extents": [
+      [
+        2210,
+        1280
+      ]
+    ],
+    "logical": 5242880,
+    "total_blocks": 1280
+  },
+  "extents_tree": {
+    "depth": 1,
+    "key_length": 10,
+    "node_size": 4096,
+    "root": 1,
+    "total_nodes": 1280
+  },
+  "signature": "HX",
+  "total_blocks": 5242880,
+  "version": 5
+}
