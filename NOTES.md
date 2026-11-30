@@ -4664,3 +4664,11 @@ logo after ~15 min. Pstore 16ac6d99...1d0f2d has 0 M30 LSCLEANUP records — fix
 never fired; 4 presents / 40,435,200 B. Exact runtime bytes/page for the
 first-boot cleanup function remain unmapped. No further speculative patch.
 Evidence: validation/physical-boot-test/20261130-v92-lscleanup-fix2/.
+
+## 2026-11-30 — CHECKPOINT: operator-flashed accepted v68 BOOT at 13:28 IST
+
+Operator reports manual flash of `629843b5...8c50` BOOT and resume. Host artifact
+SHA rechecked. Device not connected at checkpoint creation, so installed BOOT
+hash not yet read back. No harness write. USERDATA remains complete v68
+`5f2e2aa6...699b5`; SYSTEM/RECOVERY untouched; original BOOT backup intact.
+Checkpoint: validation/physical-boot-test/20261130-v68boot-checkpoint/.
