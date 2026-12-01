@@ -71,7 +71,7 @@ void m30_catrans_hook(void)
 - **Device**: Samsung Galaxy M30 SM-M305F
 - **Bootloader**: M305FDDU8CVK1
 - **Serial**: 320081735bb166a3
-- **Status**: Awaiting physical diagnostic boot
+- **Status**: CI build 46727305205 completed successfully, v119 diagnostic boot image ready (ios-boot.img SHA256: f777545e6b6754970d7393edee03d782eaa4cb9206f29e620ee562f93bccf7f1), device in Heimdall mode ready for diagnostic boot
 
 ## Procedure
 
@@ -83,7 +83,7 @@ void m30_catrans_hook(void)
 ### 2. Physical Diagnostic Boot
 1. **Preserve original BOOT backup** and all USERDATA/SYSTEM/RECOVERY
 2. **Do not modify partitions, format, or erase**
-3. Flash the validated kernel to BOOT partition only
+3. Flash the validated kernel to BOOT partition only using `heimdall flash --no-reboot --BOOT boot.img`
 4. Resume device and observe boot process
 5. Return to recovery after ~180 seconds
 6. Extract pstore logs
