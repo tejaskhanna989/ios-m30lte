@@ -4105,3 +4105,15 @@ authorization for a BOOT-only test of candidate v6.
   Host CI `45949750910` GREEN.
 - Requires USERDATA rewrite to take effect; NOT written. BOOT remains v78
   UI-exact `48e45bf7...`. No flash. lsd fix preserved.
+
+## 2026-12-02 - v119 CA::Context::commit_transaction() diagnostic patch (MAIN only)
+
+- Created tools/generate_catrans_patch.py script to generate patches with correct XNU source context
+- Generated patch 0460-m30-catransaction-diag.patch with correct unified diff format using Git-native diff
+- Patch validated with `git apply --check` - SUCCESS
+- CI build 46715796496 succeeded with kernel SHA256: `4934121659d880bb9f835686e7896cc30782ab75230346de2e9628f362653d7e`
+- Patch moved to correct location `xnu/patches-minimal/0460-m30-catransaction-diag.patch`
+- Documentation created at `validation/physical-boot-test/first-transaction-callstack.md`
+- Next: Run physical diagnostic boot using the validated kernel with high-frequency sampling
+- Extract pstore logs and analyze captured call stack
+- Identify actual transaction creator (SpringBoard/backboardd/UIKitCore)

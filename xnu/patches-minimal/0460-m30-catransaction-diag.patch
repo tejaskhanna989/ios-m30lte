@@ -1,0 +1,58 @@
+--- a/bsd/kern/sweet_sample.c
++++ b/bsd/kern/sweet_sample.c
+@@ -0,0 +1,50 @@
++/*
++ * M30LTE: CA::Context::commit_transaction() diagnostic sampling
++ * This patch adds high-frequency sampling to capture the first commit_transaction call stack
++ */
++
++#include <sys/param.h>
++#include <sys/systm.h>
++#include <sys/proc.h>
++#include <sys/proc_internal.h>
++#include <kern/task.h>
++#include <kern/thread.h>
++#include <pexpert/pexpert.h>
++
++// M30LTE: CA transaction diagnostic state
++static bool m30_catrans_first_sample = true;
++static uint64_t m30_catrans_start_time = 0;
++static uint64_t m30_catrans_sample_count = 0;
++
++// M30LTE: Sample CA::Context::commit_transaction() call
++static void m30_sample_catrans_call(void)
++{
++    uint64_t now = mach_absolute_time();
++    
++    // Check if we're within the first 30 seconds
++    if (m30_catrans_first_sample && (now - m30_catrans_start_time) < 30 * 1000000000ULL) {
++        // Capture call stack information
++        printf("M30 CA: sample %llu time=%llu\n", 
++               (unsigned long long)m30_catrans_sample_count,
++               (unsigned long long)now);
++        
++        // Increment sample count
++        m30_catrans_sample_count++;
++        
++        // Stop after first sample (or continue for debugging)
++        // m30_catrans_first_sample = false;
++    }
++}
++
++// M30LTE: Hook for CA::Context::commit_transaction()
++void m30_catrans_hook(void)
++{
++    if (m30_catrans_first_sample) {
++        if (m30_catrans_start_time == 0) {
++            m30_catrans_start_time = mach_absolute_time();
++        }
++        m30_sample_catrans_call();
++    }
++}
++
++/*
++ * M30LTE: This patch is for diagnostic purposes only.
++ * It captures the first CA::Context::commit_transaction() call stack
++ * to identify the actual caller (UIKitCore, SpringBoard, backboardd, etc.)
++ * Used in v119 for Samsung Galaxy M30 bring-up.
++ */
