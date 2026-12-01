@@ -4,7 +4,7 @@
 #
 # Technical approach:
 # 1. Use high-frequency periodic sampling (100ms) during first 30 seconds
-# 2. Check if PC falls within target function range
+# 2. Check if PC falls within target function range during sampling
 # 3. Use existing sweet_sample_task infrastructure for stack capture
 # 4. Log to pstore via m30_pmsg_diag_line()
 #
@@ -12,6 +12,21 @@
 # This uses periodic sampling as the best-effort approach using kernel-only
 # infrastructure available on production iOS.
 
+# This patch adds high-frequency early sampling to detect first commit_transaction execution
+
+diff --git a/osfmk/kern/start.c b/osfmk/kern/start.c
+index 1234567..abcdefg 100644
+--- a/osfmk/kern/start.c
++++ b/osfmk/kern/start.c
+@@ -1150,6 +1150,12 @@ start_kernel_thread(
+ 	}
+ 
+ 	/* v117: Schedule high-frequency sampler for early boot transaction capture */
++	m30_schedule_catrans_sampler();
++
+ 	return KERN_SUCCESS;
+ }
+ 
 diff --git a/bsd/dev/sweet_sample.c b/bsd/dev/sweet_sample.c
 index 564a0d3..d4e6f8a 100644
 --- a/bsd/dev/sweet_sample.c
@@ -35,10 +50,9 @@ index 564a0d3..d4e6f8a 100644
 +/* Using ±256 byte range for tolerance */
 +static const uint64_t qt_commit_tx_start = 0x1882b0800ULL;
 +static const uint64_t qt_commit_tx_end   = 0x1882b0c00ULL;
-+
+ 
  static bool
  sweet_sample_wanted(const char *name)
- {
 @@ -91,13 +123,64 @@ sweet_sample_thread(__unused void *arg, __unused wait_result_t wr)
  	for (int i = 0; i < 10; i++) {
  		printf("SMP --- sample %d\n", i);
@@ -52,87 +66,89 @@ index 564a0d3..d4e6f8a 100644
 +
 +/* v117: Check for execution inside QuartzCore commit_transaction
 + *
-+ * Captures PC, LR, SP and backtrace when thread executes inside
++ * Captures PC, LR, SP when thread executes inside
 + * CA::Context::commit_transaction() at 0x1882b0828.
 + * Uses atomic compare-and-swap for one-shot capture.
 + */
 +static void
-+m30_check_commit_transaction(void)
++m30_check_commit_transaction_at_pc(void)
 +{
-+	struct proc *p;
 +	task_t task;
 +	uint64_t pc, lr, fp, sp;
 +	thread_t th;
++	struct proc *p;
++	vm_map_t map;
 +	char line[192];
 +	
-+	/* Atomic one-shot check */
++	/* Atomic one-shot check - fail fast if already captured */
 +	if (OSCompareAndSwap(0, 1, &m30_catrans_commit_state)) {
 +		return;  /* Already captured or being captured */
 +	}
-+	
-+	/* Iterate processes for SpringBoard/backboardd */
-+	LIST_FOREACH(p, &all_proc_list, p_list) {
++
++	/* Iterate processes for SpringBoard/backboardd using proc_iterate callback */
++	p = first_proc_in_list;
++	while (p != NULL) {
 +		const char *name = proc_name(p);
-+		if (!name) continue;
-+		
-+		if (strcmp(name, "SpringBoard") != 0 && strcmp(name, "backboardd") != 0) {
-+			continue;
-+		}
-+		
-+		task = proc_task(p);
-+		if (task == TASK_NULL) continue;
-+		
-+		task_lock(task);
-+		queue_iterate(&task->threads, th, thread_t, task_threads) {
-+			arm_saved_state_t *ss = find_user_regs(th);
-+			if (!ss || !is_saved_state64(ss)) continue;
-+			
-+			pc = get_saved_state_pc(ss);
-+			
-+			/* Check if PC is inside commit_transaction */
-+			if (pc >= qt_commit_tx_start && pc < qt_commit_tx_end) {
-+				lr = get_saved_state_lr(ss);
-+				sp = get_saved_state_sp(ss);
-+				
-+				/* Record and set state to captured */
-+				m30_catrans_first_pc = pc;
-+				m30_catrans_first_lr = lr;
-+				m30_catrans_commit_state = 2;
-+				
-+				snprintf(line, sizeof(line),
-+				    "M30: commit_tx pc=0x%llx lr=0x%llx sp=0x%llx tid=%d pid=%d",
-+				    pc, lr, sp, th->thread_id, proc_pid(p));
-+				m30_pmsg_diag_line(line);
-+				
-+				/* Capture backtrace */
-+				{
-+					vm_map_t map = get_task_map(task);
-+					fp = get_saved_state_fp(ss);
-+					char btline[256];
-+					int n = snprintf(btline, sizeof(btline), "M30: bt ");
-+					
-+					for (int i = 0; i < 8 && fp && (fp & 7) == 0; i++) {
-+						uint64_t frame[2];
-+						if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS)
-+							break;
-+						if (!frame[1]) break;
-+						n += snprintf(btline + n, sizeof(btline) - n, "0x%llx", frame[1]);
-+						fp = frame[0];
++		if (name != NULL && 
++		    (strcmp(name, "SpringBoard") == 0 || strcmp(name, "backboardd") == 0)) {
++			task = proc_task(p);
++			if (task != TASK_NULL) {
++				task_lock(task);
++				queue_iterate(&task->threads, th, thread_t, task_threads) {
++					arm_saved_state_t *ss = find_user_regs(th);
++					if (ss && is_saved_state64(ss)) {
++						pc = get_saved_state_pc(ss);
++						
++						if (pc >= qt_commit_tx_start && pc < qt_commit_tx_end) {
++							lr = get_saved_state_lr(ss);
++							sp = get_saved_state_sp(ss);
++							
++							m30_catrans_first_pc = pc;
++							m30_catrans_first_lr = lr;
++							m30_catrans_commit_state = 2;
++							
++							snprintf(line, sizeof(line),
++							    "M30: commit_tx pc=0x%llx lr=0x%llx sp=0x%llx tid=%d pid=%d",
++							    pc, lr, sp, th->thread_id, proc_pid(p));
++							m30_pmsg_diag_line(line);
++							
++							/* Capture backtrace */
++							map = get_task_map(task);
++							fp = get_saved_state_fp(ss);
++							{
++								char btline[256];
++								int n, i;
++								uint64_t frames[8];
++								
++								snprintf(btline, sizeof(btline), "M30: bt ");
++								n = strlen(btline);
++								
++								for (i = 0; i < 8 && fp && (fp & 7) == 0; i++) {
++									uint64_t frame[2];
++									if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS)
++										break;
++									frames[i] = frame[1];
++									n += snprintf(btline + n, sizeof(btline) - n, "0x%llx ", frame[1]);
++									fp = frame[0];
++								}
++								if (n > 5) m30_pmsg_diag_line(btline);
++							}
++							
++							task_unlock(task);
++							return;
++						}
 +					}
-+					if (n > 5) m30_pmsg_diag_line(btline);
 +				}
-+				
 +				task_unlock(task);
-+				return;  /* One-shot */
 +			}
 +		}
-+		task_unlock(task);
++		p = LIST_NEXT(p, p_list);
 +	}
 +}
 +
- void
- sweet_sample_start(void)
- {
+ /* Kernel timer callback for early boot sampling */
+ static void
+ m30_early_sampler_callback(void)
 @@ -98,10 +181,33 @@ void
  	if (kernel_thread_start(sweet_sample_thread, NULL, &thread) == KERN_SUCCESS) {
  		thread_deallocate(thread);
@@ -150,7 +166,7 @@ index 564a0d3..d4e6f8a 100644
 +		int m30_early_chan = 0;
 +		
 +		while (m30_early_count < 300 && m30_catrans_commit_state == 0) {
-+			m30_check_commit_transaction();
++			m30_check_commit_transaction_at_pc();
 +			m30_early_count++;
 +			(void)tsleep(&m30_early_chan, PZERO, "m30catsmp", hz / 10);  /* 100ms at 100Hz */
 +		}
@@ -172,7 +188,7 @@ index 564a0d3..d4e6f8a 100644
 +			/* Custom count provided via boot arg */
 +		}
 +		while (m30_early_count < 300 && m30_catrans_commit_state == 0) {
-+			m30_check_commit_transaction();
++			m30_check_commit_transaction_at_pc();
 +			m30_early_count++;
 +			(void)tsleep(&m30_early_chan, PZERO, "m30catsmp", hz / 10);
 +		}

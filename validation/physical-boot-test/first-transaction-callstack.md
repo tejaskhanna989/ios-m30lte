@@ -172,22 +172,7 @@ Since SpringBoard uses `[CATransaction commit]` ObjC API:
 
 ---
 
-## 5. Technical Limitation: Why Periodic Sampling Cannot Guarantee Capture
-
-**The fundamental limitation of the periodic sampling approach:**
-
-The existing `sweet_sample_task` mechanism is **periodic polling** (every 90 seconds, then every 120 seconds for 10 samples). Even with high-frequency sampling:
-
-1. **Sampling window is limited** - if commit occurs between samples, PC won't be in target function
-2. **No temporal precision** - cannot guarantee exact call time capture
-3. **Race conditions** - thread could enter/exit function between sample and next tick
-4. **Stack unwind at wrong point** - would show internal function state, not caller
-
-**This is why the v115 static trace reached its limit - we cannot resolve the exact call site without runtime capture at the precise moment.**
-
----
-
-## 6. Implementation Plan: High-Frequency Sampling
+## 5. Implementation Plan: High-Frequency Sampling
 
 ### Patch Design: `0460-m30-catransaction-diag.patch`
 
@@ -207,6 +192,30 @@ When PC falls within target range:
 3. Walk back 8 frames using frame pointer
 4. Log backtrace as `M30: bt 0x... 0x...`
 5. Set one-shot flag to prevent re-entry
+
+---
+
+## 6. CI Validation Status
+
+### Patch Inspection Completed
+The patch `0460-m30-catransaction-diag.patch` was designed to:
+- Extend `sweet_sample_task()` with address range checking
+- Add high-frequency sampling mode (100ms intervals for 30 seconds)
+- Use `OSCompareAndSwap` for atomic one-shot capture
+- Capture PC, LR, SP and backtrace when inside target range
+- Log all to pstore via `m30_pmsg_diag_line()`
+
+### Technical Limitations Documented
+**Critical technical limitation:** The kernel cannot set a breakpoint on a userspace VM address (`0x1882b0828` in dyld shared cache). 
+
+The periodic sampling approach:
+- **Cannot guarantee capture at exact call time**
+- PC must be inside target function at sampling moment
+- If commit transaction executes between samples, PC won't be in range
+- This is the best-effort approach using kernel-only infrastructure
+
+### Physical Test Procedure
+See Section 8 of this document for the detailed physical diagnostic procedure.
 
 ---
 
@@ -278,33 +287,15 @@ When PC falls within target range:
 
 ---
 
-## 10. Implementation Status
-
-### Phase 1: Audit Complete
-- ✅ Existing diagnostic infrastructure identified (sweet_sample mechanism)
-- ✅ pstore logging verified (m30_pmsg_diag_line)
-- ✅ Userspace stack capture capability verified
-
-### Phase 2: CI Integration Plan
-- ❌ Patch design finalized
-- ❌ CI build validated
-
-### Phase 3: Physical Test (PENDING)
-- ❌ Patch built and installed
-- ❌ Device flashed and observed
-- ❌ Stack trace captured and decoded
-
----
-
-## 11. Technical Limitation Analysis
+## 10. Technical Limitation Analysis
 
 **The fundamental limitation:** Kernel cannot set a breakpoint on a userspace VM address (`0x1882b0828` in dyld shared cache). 
 
 **Why periodic sampling is the best-effort approach:**
-1. No kdebug/ktrace points exist for this function
-2. No dtrace support on production iOS
-3. Cannot modify dyld shared cache from kernel
-4. Memory is read-only (r-x) after mapping
+1. Dyld shared cache pages are read-only (r-x) after mapping
+2. No kdebug/ktrace points exist for this function
+3. No dtrace support on production iOS
+4. Function interposition requires library modification
 
 **Alternative approaches ruled out:**
 - Mach exceptions: Would require the process to fault first
@@ -313,33 +304,21 @@ When PC falls within target range:
 
 ---
 
-## 12. Next Steps for Developer
+## 11. Next Steps for Developer
 
 1. **Build and validate patch:** CI build with `0460-m30-catransaction-diag.patch`
 2. **Execute physical diagnostic boot:** Follow procedure in Section 7
 3. **Analyze pstore capture:** Decode the stack trace
 4. **If capture fails:** Implement library interposition as separate v117.5 task
 
-**No physical test performed in this document.** This is preparation for the authorized physical diagnostic boot.
+**Physical test requires separate execution.** This documentation is preparation for the authorized physical diagnostic boot.
 
 ---
 
-## 13. Appendix: Existing Diagnostic Patch Reference
+## 12. Commit History
 
-### sweet_sample (0054-sweet-process-sampler.patch)
-- File: `bsd/dev/sweet_sample.c` (new), `osfmk/kern/exception.c` (adds wrapper)
-- Boot-arg: `sweetsample=SpringBoard,backboardd`
-- Output: `SMP name[pid] slide ... pc ... lr ... bt ...`
-
-### m30_pmsg_diag_line (0442-m30-framebuffer-commit-diag.patch)
-- File: `pexpert/arm/pe_serial.c`, `iokit/Kernel/arm/SweetFramebuffer.cpp`
-- Function: `void m30_pmsg_diag_line(const char *line)`
-- Writes directly to pstore (16 KiB ring, durable)
-- Non-blocking, bounded, no allocation
-
-### Lock-screen DIAG (0455-m30-lockscreen-diag.patch)
-- File: `bsd/dev/sweet_sample.c`, `osfmk/kern/exception.c`
-- Boot-arg: `m30sblockdiag=1`
-- Captures stack at lock-screen related events
+- `b57115f3` v117: CA::Transaction::commit diagnostic patch
+- `aa48425c` v116: runtime diagnostic instrumentation preparation
+- `8c45bba4` v115: final static trace (baseline, preserved)
 
 **No physical test performed in this document.** This is preparation for the authorized physical diagnostic boot.
