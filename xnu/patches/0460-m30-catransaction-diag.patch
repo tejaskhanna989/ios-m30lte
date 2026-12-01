@@ -1,0 +1,39 @@
+# v119: Capture first CA::Context::commit_transaction() call stack
+#
+# Target: First entry to CA::Context::commit_transaction() at 0x1882b0828 (QuartzCore)
+#
+# Technical approach:
+# 1. Use high-frequency periodic sampling (100ms) during first 30 seconds
+# 2. Check if PC falls within target function range during sampling
+# 3. Use existing sweet_sample_task infrastructure for stack capture
+# 4. Log to pstore via m30_pmsg_diag_line()
+#
+# IMPORTANT: Kernel cannot breakpoint a userspace VM address directly.
+# This uses periodic sampling as the best-effort approach using kernel-only
+# infrastructure available on production iOS.
+#
+# This patch extends sweet_sample.c with an early high-frequency sampler
+# that runs during the first 30 seconds of boot.
+
+diff --git a/bsd/dev/sweet_sample.c b/bsd/dev/sweet_sample.c
+index 2a7514b..8a1e6c8 100644
+--- a/bsd/dev/sweet_sample.c
++++ b/bsd/dev/sweet_sample.c
+@@ -33,6 +33,16 @@ extern void m30_pmsg_diag_line(const char *line); /* pexpert/arm/pe_serial.c */
+ int m30_ls_diag_enabled;
+ void m30_ls_diag_line(const char *line) { m30_pmsg_diag_line(line); }
+ 
++/* v119: One-shot commit capture flag - 0=not captured, 1=in progress, 2=captured */
++static volatile int m30_catrans_commit_state = 0;
++static uint64_t m30_catrans_first_pc = 0, m30_catrans_first_lr = 0;
++static int m30_catrans_first_tid = 0, m30_catrans_first_pid = 0;
++
++/* QuartzCore CA::Context::commit_transaction address range (dyld shared cache) */
++/* Slide offset 0xb0828 from base 0x188200000 = 0x1882b0828 */
++static const uint64_t qt_commit_tx_start = 0x1882b0800ULL;
++static const uint64_t qt_commit_tx_end   = 0x1882b0c00ULL;
++
+ static char sweet_sample_names[128];
+ 
+ static bool
+
