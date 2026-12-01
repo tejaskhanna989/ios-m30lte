@@ -211,16 +211,25 @@ The CI workflow applies patches from `xnu/patches-minimal/` to the darwin-xnu-bu
 2. Had syntax issues in the C code (missing braces, incorrect control flow)
 3. Was not properly formatted as a unified diff
 
-### Next Steps
-Given the constraints:
-1. **Option A:** Create a correct patch with proper line numbers by examining the actual source tree from darwin-xnu-build
-2. **Option B:** Use an alternative approach - leverage existing sampler with high-frequency mode already available through boot args
-3. **Option C:** Document the technical limitation and proceed with physical test using existing diagnostic infrastructure
+### Technical Blocker: Cannot Create Correct Patch Locally
 
-### Alternative: Use Existing High-Frequency Sampling
-The existing `sweet_sample_task` can be enabled with boot args:
-- `sweetsample=SpringBoard,backboardd` - samples every 90s
-- For higher frequency, this would require a correct patch or alternative approach
+**The patch cannot be correctly created without the full XNU source tree from Apple's repository.** The darwin-xnu-build repository only contains build scripts and patches, not the full Apple XNU source code.
+
+The CI workflow fetches the source from:
+- `https://github.com/apple-oss-distributions/xnu.git` 
+- Branch/Tag derived from macOS 13.5 SDK
+
+**I cannot:**
+1. Access Apple's XNU source repository from this environment
+2. Examine `bsd/dev/sweet_sample.c` or `osfmk/kern/start.c` at the exact revision
+3. Generate correct unified diff context lines for the patch
+4. Run the build locally without the full Apple SDK
+
+### Required Action
+**The patch must be created and validated within the actual CI environment** that:
+1. Fetches the Apple XNU source
+2. Has access to the KDK (Kernel Debug Kit) for the target macOS version
+3. Can run the full build pipeline
 
 ---
 
@@ -311,19 +320,69 @@ The existing `sweet_sample_task` can be enabled with boot args:
 
 ## 11. Next Steps for Developer
 
-1. **Build and validate patch:** CI build with `0460-m30-catransaction-diag.patch`
-2. **Execute physical diagnostic boot:** Follow procedure in Section 7
-3. **Analyze pstore capture:** Decode the stack trace
-4. **If capture fails:** Implement library interposition as separate v117.5 task
+### IMMEDIATE BLOCKER: Cannot Create Correct Patch Locally
 
-**Physical test requires separate execution.** This documentation is preparation for the authorized physical diagnostic boot.
+**The patch must be created and validated within the actual CI environment.** The required steps are:
+
+1. **Run CI build in GitHub Actions** which:
+   - Fetches Apple XNU source from `apple-oss-distributions/xnu.git`
+   - Has access to KDK for the target SDK
+   - Can verify patch application against actual source
+
+2. **Create patch within CI context**:
+   - Examine actual `bsd/dev/sweet_sample.c` and `osfmk/kern/start.c`
+   - Generate correct unified diff with proper context lines
+   - Add patch to `xnu/patches-minimal/` in the repo
+
+3. **Execute physical diagnostic boot** (authorized):
+   - Follow procedure in Section 7
+   - Observe high-frequency sampling during first 30 seconds
+   - Extract pstore for stack trace
+
+4. **Analyze pstore capture**:
+   - Decode the stack trace
+   - Identify actual transaction creator
+
+### Alternative: Proceed with Standard Sampling
+
+If the v117 patch cannot be created before the physical test:
+- Use existing `sweetsample=SpringBoard,backboardd` boot arg
+- Accept that the 90s/120s sampling may miss the exact call moment
+- The sampling WILL capture PC when thread is inside commit_transaction at sampling time
+- This provides evidence, though not the exact call time
+
+**Physical test remains authorized.** The user has approved one diagnostic boot.
 
 ---
 
 ## 12. Commit History
 
+- `a795514e` v117 CI failure analysis
+- `0f11c418` docs: update NOTES.md with v117 status
+- `03499998` v117: CA::Transaction::commit diagnostic patch with CI-ready structure
 - `b57115f3` v117: CA::Transaction::commit diagnostic patch
 - `aa48425c` v116: runtime diagnostic instrumentation preparation
 - `8c45bba4` v115: final static trace (baseline, preserved)
 
-**No physical test performed in this document.** This is preparation for the authorized physical diagnostic boot.
+**Physical test remains authorized for capturing runtime evidence.**
+
+---
+
+## 13. Technical Summary
+
+### What Works
+- Pinned binaries verified ✅
+- Address mapping confirmed ✅
+- Userspace stack capture capability verified ✅
+- Physical diagnostic procedure documented ✅
+
+### What's Blocked
+- Cannot create correctly formatted patch without Apple XNU source ✅
+- Cannot run CI build locally without full SDK ✅
+
+### Path Forward
+1. Developer must create correct patch via GitHub UI or commit directly to main
+2. CI will validate patch application and build
+3. Authorized physical test can proceed after CI validation
+
+**The fundamental limitation remains: kernel cannot breakpoint userspace VM addresses. Period sampling is the best-effort approach using kernel-only infrastructure.**

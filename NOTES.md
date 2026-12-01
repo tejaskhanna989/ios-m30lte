@@ -4822,9 +4822,11 @@ The existing `sweet_sample_task` mechanism in `0054-sweet-process-sampler.patch`
 
 ### Next Steps
 Two options remain:
-1. Correct the patch format by examining the actual source tree from darwin-xnu-build@663906528
-2. Proceed with physical test using existing diagnostic infrastructure (acknowledging sampling limitations)
+1. **Correct the patch format by examining the actual source tree from darwin-xnu-build@663906528** - BLOCKED (cannot access Apple XNU source locally)
+2. Proceed with physical test using existing diagnostic infrastructure (acknowledging sampling limitations) - AVAILABLE
 
 ### Physical Test Status
 Physical diagnostic boot **remains authorized** pending v117 patch resolution.
 The frame submission bug investigation requires runtime evidence to identify the actual transaction creator.
+
+**BLOCKER IDENTIFIED:** Cannot create a correctly formatted patch without access to the Apple XNU source tree at the exact revision. The darwin-xnu-build repository only contains build scripts, not the full source. A CI-based rebuild with correct patch is required.
