@@ -1,0 +1,30 @@
+{
+  "binary": "/home/tejas/opencode-work/v107-evidence/extracted/CoreBrightness",
+  "chained_fixups": false,
+  "match_count": 3,
+  "matches": [
+    {
+      "addr": "0x1af13b0a8",
+      "index": 7507,
+      "sect": "__TEXT,__stubs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x8"
+    },
+    {
+      "addr": "0x1d88b2ae8",
+      "index": 7507,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d88b3518",
+      "index": 7507,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x5"
+    }
+  ],
+  "nindirect": 720,
+  "nsyms": 7828
+}

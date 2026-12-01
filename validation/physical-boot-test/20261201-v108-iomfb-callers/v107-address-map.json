@@ -1,0 +1,53 @@
+{
+  "artifacts": {
+    "CoreBrightness.disasm.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "CoreBrightness.disasm.txt": "3eee89e7149335e94accbcbd71f280828c2a08af2a531371a2eadd87e08a5f87",
+    "CoreBrightness.stubs.json": "bd27eee822ecc684a970d47e46cd9a4f103a9b84967ac36900cb88ffd85b592b",
+    "IOMobileFramebuffer.disasm.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "IOMobileFramebuffer.disasm.txt": "043845cf64ab8ff76833e7d5c1cc4a6664322007b3ee921b8686238c340729ec",
+    "QuartzCore.disasm.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "QuartzCore.disasm.txt": "0f50aae4f84e37374227fc9f54b95fd8d76f8dc7cbbac6de67cf3cb77f7d9c2f",
+    "QuartzCore.stubs.json": "4a02fc8799fb25a265a3aa8b6eb32958668fdcd8985cdad010377244d98202aa",
+    "backboardd.disasm.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backboardd.disasm.txt": "7d0270c1e7d0b5be9e2b1e8f18d837ba4dfc0f304a91c691432902987d45e958",
+    "backboardd.stubs.json": "30214864920c54fd432d7f4a60dedbacddb312af76dfa0fffb90572b671ce237",
+    "extracted-binaries.sha256": "e2fa525f699852d8904e2cee019a59550b148881c6100742b8641c9e0972d6ce",
+    "libEDR.disasm.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "libEDR.disasm.txt": "7071ef8ff567f44e46b6448676b538d1d3f067c35b332fd2448e64ef53ce43c4",
+    "libEDR.stubs.json": "0fb9e695d09e20ac4d1091aaf66de2eee988d859ed231c467c43fc035a098606",
+    "pinned-binaries-SHA256SUMS.txt": "dfd7514d7d122e075e55cf5ca666112787c19f55535f10d46610789b0c53b712",
+    "provenance.txt": "f89383d7e6f029b339a3897cf393039e1617864421215f9f557efcc9aa1d763f"
+  },
+  "binary_hashes": {
+    "BackBoardServices": "2b67ea2f88b40f9fc743cdb5947cc2f242a38dbebc0a6538493922e69e99e3de",
+    "CoreBrightness": "ed93a194bacff00ae0308f34c130427dd3b4a2bd57607cb45689d64808f2fea2",
+    "IOKit": "cfd0a2780cd81f368f71904da038f36b7a4c2575213e01a4789df7b2752e3ae9",
+    "IOMobileFramebuffer": "8064962763d0c55966b2ffcc03a0baef41dd80051f2a040ab7757aae11c9ba45",
+    "QuartzCore": "b136667d82490fcd9868ec96941b3397d61b03bbe58efce23ac8ec0df6ce7d0c",
+    "SpringBoard": "6c7a48a357188fc1820cca0ef70cc1c9c65085878309dd87d1bbb3254b43f68c",
+    "backboardd": "7aa6f8bf5ea2c3634fb8c8916a4e9c3c84508de78eccf57ca65c1ae4f676267c",
+    "libEDR": "204ecbcf5615c400a91f56275a884e0824eddaa2a065f75e8872b5b6f220b963"
+  },
+  "ci_run": "46474889131",
+  "quartzcore_collect_frame_info_call": "0x1882bc74c",
+  "quartzcore_frame_info_callback": "0x1882bc6d4",
+  "root_sha256": "5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5",
+  "stubs": {
+    "CoreBrightness GetBlock stub": "0x1af13b0a8",
+    "IOMobileFramebuffer public GetBlock": "0x1af2258a0",
+    "IOMobileFramebuffer public SupportedFrameInfo": "0x1af226350",
+    "QuartzCore GetBlock stub": "0x1885518c4",
+    "QuartzCore SupportedFrameInfo stub": "0x188551a38",
+    "kern_GetBlock": "0x1af224cac",
+    "kern_SupportedFrameInfo": "0x1af227c60",
+    "libEDR GetBlock stub": "0x1bef7f844"
+  },
+  "tool": "llvm-objdump 23.1.5 --macho --symbolize-operands --demangle",
+  "uuids": {
+    "CoreBrightness": "6c7092504a87363088ef325ae48779cb",
+    "IOMobileFramebuffer": "afd11f8e008f3276bd72c0e0d96cffa6",
+    "QuartzCore": "9e40b2eb260c3af1ae45a1a551a8c1b9",
+    "backboardd": "70b72340737a39738b474e9970f4ecb9",
+    "libEDR": "dd22a6cb692d3f8b9fc0a6b7fe8c05f2"
+  }
+}
