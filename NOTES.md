@@ -4798,27 +4798,33 @@ The viable approach is periodic high-frequency sampling using the existing `swee
 
 ---
 
-## 2026-12-01 — v117: CA::Transaction::commit diagnostic patch — IN PROGRESS
+## 2026-12-01 — v117: CA::Transaction::commit diagnostic — FAILED CI
 
-Report: xnu/patches-minimal/0460-m30-catransaction-diag.patch
+**CI Run 46692242193**: Build FAILURE at patch application step.
 
-### Technical Limitation Documented
-The v116 analysis documented that periodic sampling is the best-effort approach using kernel-only infrastructure. This is because:
-1. Dyld shared cache pages are read-only (r-x) after mapping
-2. No kdebug/ktrace points exist for this function
-3. No dtrace support on production iOS
-4. Function interposition requires library modification
+**Error:** `ERROR: patch failed to apply and is not allow-listed: 0460-m30-catransaction-diag.patch`
 
-### Patch Design
-- `0460-m30-catransaction-diag.patch` extends sweet_sample with high-frequency mode
-- One-shot atomic capture of PC, LR, SP when inside target range
-- Backtrace capture using `vm_map_read_user()`
+**Root Cause:** The patch format had incorrect line numbers and context that didn't match the actual source files. The patch was removed from the patch queue.
+
+### Blocker: Patch Creation Complexity
+The v117 patch cannot be correctly created without:
+1. Access to the actual darwin-xnu-build source tree at the exact revision
+2. Proper patch context matching for `bsd/dev/sweet_sample.c` and `osfmk/kern/start.c`
+3. Correct handling of the process list iteration APIs (which differ by XNU version)
+
+### Alternative Approach: Existing Infrastructure
+The existing `sweet_sample_task` mechanism in `0054-sweet-process-sampler.patch` already provides:
+- Userspace PC/LR/SP capture capability
+- Stack backtrace via `vm_map_read_user()`
 - Pstore logging via `m30_pmsg_diag_line()`
 
-### Pending
-- CI build validation
-- Physical diagnostic boot (authorized)
-- Stack trace capture and analysis
+**However:** It samples every 90s + 120s, not high-frequency. The technical limitation of kernel cannot breakpoint userspace VM addresses remains.
 
-### Handoff
-Next: CI build validation for v117 patch.
+### Next Steps
+Two options remain:
+1. Correct the patch format by examining the actual source tree from darwin-xnu-build@663906528
+2. Proceed with physical test using existing diagnostic infrastructure (acknowledging sampling limitations)
+
+### Physical Test Status
+Physical diagnostic boot **remains authorized** pending v117 patch resolution.
+The frame submission bug investigation requires runtime evidence to identify the actual transaction creator.

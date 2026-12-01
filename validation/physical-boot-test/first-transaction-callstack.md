@@ -197,25 +197,30 @@ When PC falls within target range:
 
 ## 6. CI Validation Status
 
-### Patch Inspection Completed
-The patch `0460-m30-catransaction-diag.patch` was designed to:
-- Extend `sweet_sample_task()` with address range checking
-- Add high-frequency sampling mode (100ms intervals for 30 seconds)
-- Use `OSCompareAndSwap` for atomic one-shot capture
-- Capture PC, LR, SP and backtrace when inside target range
-- Log all to pstore via `m30_pmsg_diag_line()`
+### CI Build Attempted
+- **Run ID:** 46692242193
+- **Status:** FAILURE
+- **Build Log Error:** `ERROR: patch failed to apply and is not allow-listed: 0460-m30-catransaction-diag.patch`
 
-### Technical Limitations Documented
-**Critical technical limitation:** The kernel cannot set a breakpoint on a userspace VM address (`0x1882b0828` in dyld shared cache). 
+### Patch Defect Analysis
+The patch `0460-m30-catransaction-diag.patch` was removed from the patch queue due to format issues. The patch structure had incorrect line numbers and context that didn't match the actual source files.
 
-The periodic sampling approach:
-- **Cannot guarantee capture at exact call time**
-- PC must be inside target function at sampling moment
-- If commit transaction executes between samples, PC won't be in range
-- This is the best-effort approach using kernel-only infrastructure
+### Root Cause
+The CI workflow applies patches from `xnu/patches-minimal/` to the darwin-xnu-build source tree. The patch:
+1. Used incorrect line numbers for context matching
+2. Had syntax issues in the C code (missing braces, incorrect control flow)
+3. Was not properly formatted as a unified diff
 
-### Physical Test Procedure
-See Section 8 of this document for the detailed physical diagnostic procedure.
+### Next Steps
+Given the constraints:
+1. **Option A:** Create a correct patch with proper line numbers by examining the actual source tree from darwin-xnu-build
+2. **Option B:** Use an alternative approach - leverage existing sampler with high-frequency mode already available through boot args
+3. **Option C:** Document the technical limitation and proceed with physical test using existing diagnostic infrastructure
+
+### Alternative: Use Existing High-Frequency Sampling
+The existing `sweet_sample_task` can be enabled with boot args:
+- `sweetsample=SpringBoard,backboardd` - samples every 90s
+- For higher frequency, this would require a correct patch or alternative approach
 
 ---
 
