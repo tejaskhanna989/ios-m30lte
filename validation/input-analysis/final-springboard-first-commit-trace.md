@@ -140,11 +140,12 @@ Reason: The first commit is triggered by an **implicit transaction** created in 
 
 ## 9. Project State
 
-- **Commits:** `7ff442f3` (v111), `6fcea35f` (v112), `6fcea35f` (v113), `2b27fba5` (v114), **this report**
+- **Commits:** `7ff442f3` (v111), `6fcea35f` (v112), `6fcea35f` (v113), `2b27fba5` (v114), `8c45bba4` (v115), **this report**
 - **All evidence preserved:** `validation/input-analysis/`, `validation/physical-boot-test/`
 - **Original BOOT backup, pristine USERDATA, SYSTEM/RECOVERY untouched**
 - **No candidate BOOT built since v110**
 - **No physical test until runtime diagnostic above is performed**
+- **v116 instrumentation preparation complete** (see `validation/physical-boot-test/first-transaction-callstack.md`)
 
 ---
 
@@ -152,11 +153,19 @@ Reason: The first commit is triggered by an **implicit transaction** created in 
 
 **Static analysis complete. No targeted fix can be implemented without the runtime diagnostic.**
 
-Next step (requires physical device, **not authorized in this scope**):
-1. Authorize one physical boot with pstore capture at `CA::Context::commit_transaction` entry.
-2. Resolve call stack → identify exact creator of premature implicit transaction.
-3. If UIKitCore → patch UIKitCore to defer implicit transaction until after UIWindow creation.
-4. If SpringBoard → patch SpringBoard to ensure layer creation before first commit.
-5. If Backboardd → patch display server handshake ordering.
+### v116 Runtime Diagnostic (In Progress)
 
-**No automatic new investigation milestone. No lockscreen claim.**
+**Physical diagnostic boot authorized** for one test. The approach is to use the existing `sweet_sample_task` mechanism to capture the userspace call stack at the first `CATransaction commit`.
+
+**Key technical challenge:** Kernel cannot directly breakpoint a userspace VM address (`0x1882b0828` in dyld shared cache). The solution is to trigger the existing stack capture mechanism at a point that correlates with the first transaction commit.
+
+Next steps:
+1. Implement `0460-m30-catransaction-diag.patch` to trigger `sweet_sample_task` on first commit.
+2. Build CI candidate with the patch.
+3. Execute physical diagnostic boot (authorized).
+4. Resolve call stack → identify exact creator of premature implicit transaction.
+5. If UIKitCore → patch UIKitCore to defer implicit transaction until after UIWindow creation.
+6. If SpringBoard → patch SpringBoard to ensure layer creation before first commit.
+7. If Backboardd → patch display server handshake ordering.
+
+**No lockscreen claim.**

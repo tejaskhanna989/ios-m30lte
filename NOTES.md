@@ -4776,3 +4776,49 @@ Best supported route: reproduce accepted v68 BOOT 629843b5... + complete origina
 USERDATA 5f2e2aa6... as one fresh restore and one boot; if it still stops at 4
 presents, narrow USERDATA first-boot-marker correction (needs authorization).
 No physical action, no kernel build, no candidate.
+
+## 2026-12-01 — v116: runtime diagnostic instrumentation preparation — COMPLETE
+
+Report: validation/physical-boot-test/first-transaction-callstack.md.
+
+### Status: Host/CI preparation complete
+
+### Completed
+- ✅ Audit of existing diagnostic infrastructure (0054-sweet-process-sampler, 0442-m30-framebuffer-commit-diag, 0455-m30-lockscreen-diag)
+- ✅ Pinned binary hashes verified (SpringBoard, QuartzCore, backboardd)
+- ✅ QuartzCore `CA::Context::commit_transaction` at `0x1882b0828` verified
+- ✅ `CA::Transaction::commit` entry at `0x188366a18` analyzed
+- ✅ Userspace stack capture mechanism (`sweet_sample_task`) documented
+- ✅ CI integration path identified (xnu/patches-minimal/)
+- ✅ Physical diagnostic procedure documented
+
+### Key Technical Finding
+**Kernel cannot directly breakpoint a userspace VM address** (0x1882b0828 in dyld shared cache). 
+The viable approach is periodic high-frequency sampling using the existing `sweet_sample_task` mechanism.
+
+---
+
+## 2026-12-01 — v117: CA::Transaction::commit diagnostic patch — IN PROGRESS
+
+Report: xnu/patches-minimal/0460-m30-catransaction-diag.patch
+
+### Technical Limitation Documented
+The v116 analysis documented that periodic sampling is the best-effort approach using kernel-only infrastructure. This is because:
+1. Dyld shared cache pages are read-only (r-x) after mapping
+2. No kdebug/ktrace points exist for this function
+3. No dtrace support on production iOS
+4. Function interposition requires library modification
+
+### Patch Design
+- `0460-m30-catransaction-diag.patch` extends sweet_sample with high-frequency mode
+- One-shot atomic capture of PC, LR, SP when inside target range
+- Backtrace capture using `vm_map_read_user()`
+- Pstore logging via `m30_pmsg_diag_line()`
+
+### Pending
+- CI build validation
+- Physical diagnostic boot (authorized)
+- Stack trace capture and analysis
+
+### Handoff
+Next: CI build validation for v117 patch.
