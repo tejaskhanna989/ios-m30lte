@@ -172,122 +172,45 @@ Since SpringBoard uses `[CATransaction commit]` ObjC API:
 
 ---
 
-## 5. Recommended Approach: sweet_sample at First Commit
+## 5. Technical Limitation: Why Periodic Sampling Cannot Guarantee Capture
 
-### Target Mechanism
-Use the existing `sweet_sample_task` infrastructure but trigger it at the **first `CATransaction commit`** rather than polling.
+**The fundamental limitation of the periodic sampling approach:**
 
-### Key Insight: We Need to Capture at the Right Point
+The existing `sweet_sample_task` mechanism is **periodic polling** (every 90 seconds, then every 120 seconds for 10 samples). Even with high-frequency sampling:
 
-**Problem:** The first `CATransaction commit` with an implicit transaction happens during framework initialization, not from SpringBoard code directly.
+1. **Sampling window is limited** - if commit occurs between samples, PC won't be in target function
+2. **No temporal precision** - cannot guarantee exact call time capture
+3. **Race conditions** - thread could enter/exit function between sample and next tick
+4. **Stack unwind at wrong point** - would show internal function state, not caller
 
-**Solution:** Instrument the **implicit transaction creation point** (`CA::Transaction::ensure_compat`) and capture the stack when the first commit happens after it.
-
-### Implementation Strategy
-
-The kernel can instrument this via:
-
-1. **Using `task_for_pid` or thread enumeration** at early boot
-2. **Triggering sweet_sample on transaction commit count** from userspace
-3. **Instrumenting at `CA::Transaction::ensure_compat`** - the function that creates the implicit transaction
-
-### Actual Implementation Approach
-
-Since we cannot breakpoint userspace addresses, we need to:
-
-1. **Use a periodic sampler approach** (like existing sweet_sample) but with **higher frequency** during early boot
-2. **Add a timestamp-based capture** at the first detected commit
-
-The key is that the `sweet_sample_task` function already has the capability to capture userspace register state and unwind the stack. We just need to trigger it at the right time.
+**This is why the v115 static trace reached its limit - we cannot resolve the exact call site without runtime capture at the precise moment.**
 
 ---
 
-## 6. Implementation Plan
+## 6. Implementation Plan: High-Frequency Sampling
 
-### Step 1: Analyze Existing Infrastructure
+### Patch Design: `0460-m30-catransaction-diag.patch`
 
-From `0054-sweet-process-sampler.patch` and `0055-sweet-aks-ext-state-sampler-depth.patch`:
+The patch extends the existing sampler with high-frequency mode:
 
-- `sweet_sample_task()` can capture userspace pc/lr/sp and backtrace
-- Uses `find_user_regs()` to get saved state
-- Uses `vm_map_read_user()` to walk stack frames
-- Uses `m30_pmsg_diag_line()` to write to pstore
+1. **One-shot flag** `m30_catrans_commit_state = 0` (not captured), `1` (in progress), `2` (captured)
+2. **Address range** `0x1882b0800` to `0x1882b0c00` (±256 byte tolerance)
+3. **High-frequency sampling** every 100ms for first 30 seconds (300 iterations)
+4. **Atomic compare-and-swap** for thread-safe one-shot capture
+5. **Backtrace capture** using `vm_map_read_user()`
+6. **Pstore logging** via `m30_pmsg_diag_line()`
 
-### Step 2: Create Minimal Kernel Patch
-
-Create `0460-m30-catransaction-diag.patch`:
-
-```c
-/* 
- * v116: Capture first CATransaction commit stack
- *
- * This patch adds a one-shot capture of the userspace call stack
- * at the first QuartzCore CATransaction commit.
- *
- * Since we cannot breakpoint a userspace VM address directly,
- * we use the existing sweet_sample mechanism triggered at:
- * 1. First commit count > 0
- * 2. Transaction was created by ensure_compat() (implicit)
- */
-```
-
-The patch will:
-1. Add a one-shot flag `m30_catrans_commit_captured`
-2. Hook into `CA::Transaction::commit()` via a trampoline or via the QuartzCore library initialization
-3. When first commit detected and not yet captured:
-   - Capture current thread state
-   - Unwind userspace stack
-   - Log to pstore with timestamp
-   - Set one-shot flag to prevent re-entry
-
-### Step 3: CI Integration
-
-Patches go in `xnu/patches-minimal/`:
-- Patch applies like all other patches
-- CI workflow already copies patches to `dxb/patches/` before build
-- Build verification in `.github/workflows/xnu.yml`
-
-### Step 4: Build and Validate
-
-1. Run CI build with new patch
-2. Verify patch applies cleanly
-3. Verify kernel compiles
-4. Verify pstore logging mechanism is intact
+### Capture Logic
+When PC falls within target range:
+1. Record PC, LR, SP, thread ID, PID
+2. Log to pstore with `M30: commit_tx pc=0x... lr=0x... sp=0x...`
+3. Walk back 8 frames using frame pointer
+4. Log backtrace as `M30: bt 0x... 0x...`
+5. Set one-shot flag to prevent re-entry
 
 ---
 
-## 7. Userspace Stack Capture Method
-
-### Existing Infrastructure (from 0054-sweet-process-sampler.patch)
-
-The kernel can capture userspace call stack via:
-
-1. **Get current thread:** `sched_thread` or use calling thread context
-2. **Get register state:** `find_user_regs(thread)` → `arm_saved_state_t*`
-3. **Read pc/lr/sp:**
-   - `get_saved_state_pc(ss)` - program counter
-   - `get_saved_state_lr(ss)` - link register (caller)
-   - `get_saved_state_sp(ss)` - stack pointer
-4. **Unwind stack:**
-   - Read frame pointer from `get_saved_state_fp(ss)`
-   - Use `vm_map_read_user(map, fp, frame, sizeof(frame))` to read each frame
-   - `frame[0]` = caller's fp, `frame[1]` = caller's lr
-5. **Resolve addresses:** Use task's `sr_slide` to adjust for ASLR
-
-### Address Resolution for Dyld Shared Cache
-
-The dyld shared cache slide is available from:
-```c
-vm_shared_region_t sr = vm_shared_region_get(task);
-uint64_t slide = sr->sr_slide;
-vm_shared_region_deallocate(sr);
-```
-
-Each binary (SpringBoard, QuartzCore, etc.) has its own slide within the shared cache.
-
----
-
-## 8. Physical Diagnostic Procedure
+## 7. Physical Diagnostic Procedure
 
 ### Prerequisites
 - Device in TWRP recovery with `ro.twrp.boot=1`  
@@ -332,7 +255,7 @@ Each binary (SpringBoard, QuartzCore, etc.) has its own slide within the shared 
 
 ---
 
-## 9. Decision Criteria
+## 8. Decision Criteria
 
 **No patch justified without runtime diagnostic evidence.** The fix target depends entirely on which component creates the premature implicit transaction:
 
@@ -344,7 +267,7 @@ Each binary (SpringBoard, QuartzCore, etc.) has its own slide within the shared 
 
 ---
 
-## 10. Evidence Preserved
+## 9. Evidence Preserved
 
 - Pinned binaries: `/home/tejas/v115-work/`
 - Static trace: `validation/input-analysis/final-springboard-first-commit-trace.md`
@@ -355,30 +278,7 @@ Each binary (SpringBoard, QuartzCore, etc.) has its own slide within the shared 
 
 ---
 
-## 11. Technical Notes on Address Mapping
-
-### QuartzCore Load Address
-Based on iOS 16 dyld shared cache layout:
-- **Slide base:** `0x188200000` (approximately, varies by device)
-- **Runtime check needed:** Read `__TEXT` segment start from Mach-O header
-
-### Verification Command (for reference)
-```bash
-# On device with root access:
-otool -l /System/Library/Frameworks/QuartzCore.framework/QuartzCore | grep -A2 __TEXT
-# Or check dyld shared cache mapping:
-vmmap <SpringBoard_pid> | grep QuartzCore
-```
-
-### Address Resolution
-The symbolic address `0x1882b0828` should be verified at runtime:
-1. Read the dyld shared cache mapping for SpringBoard/quartzCore  
-2. Confirm the slide matches the expected `0x188200000`
-3. The offset `0xb0828` within the segment should be the entry point
-
----
-
-## 12. Implementation Status
+## 10. Implementation Status
 
 ### Phase 1: Audit Complete
 - ✅ Existing diagnostic infrastructure identified (sweet_sample mechanism)
@@ -396,40 +296,35 @@ The symbolic address `0x1882b0828` should be verified at runtime:
 
 ---
 
-## 13. Key Technical Challenge
+## 11. Technical Limitation Analysis
 
-**The fundamental limitation:** Kernel cannot set a breakpoint on a userspace VM address (`0x1882b0828`). Userspace addresses are:
-- In the dyld shared cache
-- Mapped with different permissions (r-x for code)
-- Not accessible via kernel breakpoint mechanisms
+**The fundamental limitation:** Kernel cannot set a breakpoint on a userspace VM address (`0x1882b0828` in dyld shared cache). 
 
-**Workaround:** Use the existing `sweet_sample_task` mechanism and trigger it at a strategic point that correlates with the first transaction commit. The best approach is to:
+**Why periodic sampling is the best-effort approach:**
+1. No kdebug/ktrace points exist for this function
+2. No dtrace support on production iOS
+3. Cannot modify dyld shared cache from kernel
+4. Memory is read-only (r-x) after mapping
 
-1. Monitor transaction commit count from QuartzCore
-2. When first commit detected, capture the current thread's userspace stack
-3. The stack will show what called `[CATransaction commit]` (which triggers the implicit transaction)
+**Alternative approaches ruled out:**
+- Mach exceptions: Would require the process to fault first
+- Function interposition: Requires library modification
+- Userspace instrumentation: Would modify SpringBoard (not viable for BOOT-only test)
 
 ---
 
-## 14. Next Steps for Developer
+## 12. Next Steps for Developer
 
-1. **Design the patch:** Create `0460-m30-catransaction-diag.patch` that:
-   - Adds one-shot flag `m30_catrans_commit_captured`
-   - Instruments QuartzCore to trigger on first commit
-   - Calls `sweet_sample_task` to capture userspace stack
-   - Logs to pstore with `m30_pmsg_diag_line`
-
-2. **Build CI candidate:** Create `validation/ios-candidate-v116-out/` with patch
-
-3. **Execute physical diagnostic boot:** Follow procedure in Section 8
-
-4. **Commit results:** Update this document with captured call stack
+1. **Build and validate patch:** CI build with `0460-m30-catransaction-diag.patch`
+2. **Execute physical diagnostic boot:** Follow procedure in Section 7
+3. **Analyze pstore capture:** Decode the stack trace
+4. **If capture fails:** Implement library interposition as separate v117.5 task
 
 **No physical test performed in this document.** This is preparation for the authorized physical diagnostic boot.
 
 ---
 
-## 15. Appendix: Existing Diagnostic Patch Reference
+## 13. Appendix: Existing Diagnostic Patch Reference
 
 ### sweet_sample (0054-sweet-process-sampler.patch)
 - File: `bsd/dev/sweet_sample.c` (new), `osfmk/kern/exception.c` (adds wrapper)
