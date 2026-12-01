@@ -42,7 +42,22 @@ SpringBoard
 
 **No direct call to `CA::Context::commit_transaction` or `CA::Transaction::commit` in SpringBoard `__TEXT`** — the transaction is committed through the public ObjC API `+[CATransaction commit]`.
 
-## 2. SpringBoard first transaction call site
+## 3. SpringBoard first transaction call site
+
+### 3.1 CA::Context::commit_transaction callers in SpringBoard
+
+Pinned SpringBoard binary (SHA `6c7a48a3…b43f68c`, UUID `6c7a48a3…b43f68c`) examined via full disassembly.
+
+**No direct call to `CA::Context::commit_transaction` (QuartzCore `0x1882b0828`) found in SpringBoard `__TEXT` section.**
+
+SpringBoard drives the render pipeline through the Objective-C API `+[CATransaction commit]`, not by directly calling `CA::Context::commit_transaction`. The transaction is committed through the public API:
+
+```
+SpringBoard
+  → [CATransaction commit] (ObjC class method)
+    → CA::Transaction::commit() (QuartzCore `0x1882ddb3c`)
+      → CA::Context::commit_transaction() (QuartzCore `0x1882b0828`)
+```
 
 **Verified SpringBoard call sites (from disassembly):**
 | call site | symbol | action |
@@ -55,9 +70,7 @@ SpringBoard
 
 **No direct call to `CA::Transaction::commit()` or `CA::Context::commit_transaction()` in SpringBoard `__TEXT`** — the transaction is committed through the public ObjC API `+[CATransaction commit]`.
 
-The first `CATransaction::commit()` is invoked implicitly when the runloop drains or when `[CATransaction commit]` is explicitly called. In SpringBoard's startup, the first commit likely occurs during `UIApplicationMain` or during the initial window/scene creation.
-
-## 3. SpringBoard initialization sequence (static reconstruction)
+### 3.2 SpringBoard initialization sequence (static reconstruction)
 
 From pinned SpringBoard binary (SHA `6c7a48a3…b43f68c`, UUID `6c7a48a3…b43f68c`):
 
@@ -66,12 +79,6 @@ From pinned SpringBoard binary (SHA `6c7a48a3…b43f68c`, UUID `6c7a48a3…b43f6
 3. **`[UIWindow makeKeyAndVisible]`** → window creation
 4. **`[UIScene _sceneDidActivate]`** → scene activation
 5. **`[CATransaction commit]`** → first transaction commit
-
-**Exact call sites (from disassembly):**
-- `-[UIApplication _run]` → run loop setup
-- `-[UIWindow makeKeyAndVisible]` → window creation
-- `-[UIScene _sceneDidActivate]` → scene activation
-- `+[CATransaction commit]` → first transaction commit (implicit or explicit)
 
 **Exact call sites for window/scene creation (from disassembly):**
 | function | address | action |
@@ -87,12 +94,12 @@ From QuartzCore and UIKitCore binaries:
 1. **`UIWindow` creation** → creates `CALayer` for window
 2. **`UIScene` activation** → creates `CALayer` for scene
 3. **Root view controller** → creates layer hierarchy
-3. **Layer properties set** → layers marked dirty
-4. **`CATransaction::commit()`** → layers committed, `SwapEnd` submitted
+4. **Layer properties set** → layers marked dirty
+5. **`CATransaction::commit()`** → layers committed, `SwapEnd` submitted
 
 **Verified from v111:** The first `CA::Context::commit_transaction` finds **no dirty layers** (`dirty=0` throughout, `sw=0`, `pr=0`, `copied=0`).
 
-## 5. Why the layer tree was empty at first commit
+## 6. Why the layer tree was empty at first commit
 
 **Candidate causes (ranked by evidence):**
 
@@ -106,7 +113,7 @@ From QuartzCore and UIKitCore binaries:
 
 **Strongest inference:** SpringBoard's first `CATransaction::commit()` occurs **before** the initial `UIWindow`/`UIScene` layers are created and marked dirty. The transaction commits an empty layer tree.
 
-## 5. Earliest divergence from v102 (accepted boot)
+## 6. Earliest divergence from v102 (accepted boot)
 
 | event | v102 (lockscreen) | v110 (stalled) |
 |---|---|---|
@@ -118,7 +125,7 @@ From QuartzCore and UIKitCore binaries:
 
 The divergence occurs **before the first `CA::Layer::layout_and_display_if_needed` call** — i.e., at the first `CA::Context::commit_transaction` with an empty layer tree.
 
-## 6. Verified vs inferred
+## 7. Verified vs inferred
 
 | statement | status |
 |---|---|
@@ -129,11 +136,11 @@ The divergence occurs **before the first `CA::Layer::layout_and_display_if_neede
 | `GetLayerDefaultSurface` returns empty | **unproven** |
 | `lsd` entitlement issues cause stall | **unproven** (lsd alive, no SpringBoard block proven) |
 
-## 6. Decision
+## 7. Decision
 
 **No fix implemented.** The exact SpringBoard code path that leaves the layer tree empty at first commit is not in the preserved evidence. The v110 physical boot confirmed the failure is at the **producer's first transaction** — the compositor never receives a frame.
 
-## 6. Next smallest experiment (host/CI only)
+## 8. Next smallest experiment (host/CI only)
 
 1. **Static trace:** In SpringBoard, trace the exact caller of the first `[CATransaction commit]` and the layer tree state at that point.
 2. **Static trace:** In UIKitCore, trace `UIWindow`/`UIScene` creation and layer attachment relative to the first `CATransaction::commit()`.
