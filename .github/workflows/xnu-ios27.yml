@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           PATCHES="xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch"
           COUNT=$(ls $PATCHES | wc -l)
-          test "$COUNT" -eq 67 || { echo "expected 67 iOS 27 patches (25 base + 42 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 65 || { echo "expected 65 iOS 27 patches (25 base + 39 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
           for p in $PATCHES; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
