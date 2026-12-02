@@ -45,7 +45,7 @@ jobs:
       XNU_TARGET: iphoneos
       DXB_REPO: https://github.com/blacktop/darwin-xnu-build
       DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
-      MACOS_VERSION: 15.0.0
+      MACOS_VERSION: 13.5.0
     steps:
     - uses: actions/checkout@v4
 
@@ -115,7 +115,7 @@ jobs:
         xcodebuild -version
         xcrun --find iig
       env:
-        MACOS_VERSION: 15.0.0
+        MACOS_VERSION: 13.5.0
 
     - name: Build XNU kernel
       working-directory: dxb
