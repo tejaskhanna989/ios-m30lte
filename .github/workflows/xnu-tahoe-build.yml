@@ -120,34 +120,6 @@ jobs:
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
-          
-      - name: Fix Xcode 26 compatibility issues in XNU source
-        working-directory: dxb/xnu
-        run: |
-          set -euo pipefail
-          echo "=== Fixing Xcode 26 compatibility ==="
-          
-          # 1. Remove -mach_msg2 flag from makefiles (not supported in clang 16+)
-          find . -name "*.mk" -o -name "*.def" -o -name "Makefile*" | xargs grep -l "mach_msg2" 2>/dev/null | while read f; do
-            echo "Fixing $f"
-            sed -i '' 's/-mach_msg2//g' "$f"
-          done
-          
-          # 2. Fix CoreEntitlements include - conditionally include or stub
-          if [ -f "bsd/kern/amfi.c" ]; then
-            echo "Fixing amfi.c CoreEntitlements include"
-            sed -i '' 's/#include <CoreEntitlements\/V2\/API.h>/\/\/ #include <CoreEntitlements\/V2\/API.h> - not available on macOS 26\n#ifndef __has_include\n#define __has_include(x) 0\n#endif\n#if __has_include(<CoreEntitlements\/V2\/API.h>)\n#include <CoreEntitlements\/V2\/API.h>\n#endif/' bsd/kern/amfi.c
-          fi
-          
-          # 3. Fix processor not supported in proc_reg.h for M30LTE
-          # This is a pre-existing M30LTE patch issue - the register definitions need updating
-          if [ -f "osfmk/arm64/proc_reg.h" ]; then
-            echo "Checking proc_reg.h for M30LTE compatibility"
-            # The M30LTE patches add Exynos 7885 (S5E7885) register definitions
-            # These may conflict with macOS 26's processor detection
-          fi
-          
-          echo "Compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
         run: |
           brew install jq gum bash cmake ninja
