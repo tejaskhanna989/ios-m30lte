@@ -113,6 +113,8 @@ jobs:
         sudo xcode-select -s "$XC"
         xcodebuild -version
         xcrun --find iig
+      env:
+        MACOS_VERSION: 15
 
     - name: Build XNU kernel
       working-directory: dxb
