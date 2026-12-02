@@ -1,0 +1,92 @@
+name: M30LTE iOS 27 XNU source integration
+
+'on':
+  workflow_dispatch:
+    inputs:
+      xnu_tag:
+        description: Pinned apple-oss-distributions XNU tag for the iOS 27 baseline
+        default: 'xnu-12377.121.6'
+      xnu_commit:
+        description: Expected git commit SHA of the pinned XNU tag
+        default: 'ac9718fb1af618d5ce8678d0dc6e8a58f252216f'
+      xnu_tarball_sha256:
+        description: Expected SHA-256 of the downloaded source tarball
+        default: '3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xnu-ios27-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TAG: ${{ inputs.xnu_tag }}
+      COMMIT: ${{ inputs.xnu_commit }}
+      TAR_SHA: ${{ inputs.xnu_tarball_sha256 }}
+      WORK: /home/runner/work/ios27
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and verify pinned iOS 27 XNU source
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK"
+          URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
+          echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
+          curl -fL --retry 3 -o "$WORK/xnu.tar.gz" "$URL"
+          GOT=$(sha256sum "$WORK/xnu.tar.gz" | cut -d' ' -f1)
+          echo "tarball_sha256=$GOT"
+          test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
+          mkdir -p "$WORK/src"
+          tar xzf "$WORK/xnu.tar.gz" -C "$WORK/src" --strip-components=1
+          echo "source_files=$(find "$WORK/src" -type f | wc -l)"
+          printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "$WORK/provenance.txt"
+
+      - name: Classify the full v64 patch queue against iOS 27 source
+        run: |
+          set -euo pipefail
+          python3 tools/ios27_port_check.py \
+            --source "$WORK/src" \
+            --patch-dir xnu/patches-minimal \
+            --output "$WORK/patch-compat-full.json" \
+            --xnu-tag "$TAG" --xnu-sha "$COMMIT"
+          cp "$WORK/patch-compat-full.json" patch-compat-full.json
+
+      - name: Apply the reused M30 platform patch set (iOS 27 compatible subset)
+        run: |
+          set -euo pipefail
+          PATCHES=xnu/patches-ios27/*.patch
+          COUNT=$(ls $PATCHES | wc -l)
+          test "$COUNT" -eq 24 || { echo "expected 24 reusable patches, got $COUNT" >&2; exit 1; }
+          for p in $PATCHES; do
+            echo "APPLY $(basename "$p")"
+            git -C "$WORK/src" apply --check "$p" || { echo "patch no longer applies: $p" >&2; exit 1; }
+            git -C "$WORK/src" apply "$p"
+          done
+          echo "applied_patches=$COUNT" | tee "$WORK/applied.txt"
+
+      - name: Verify reused M30 platform identity is present
+        run: |
+          set -euo pipefail
+          grep -Rqs 'M30LTE' "$WORK/src/config" || { echo "M30LTE config marker absent" >&2; exit 1; }
+          grep -Rqs 'm30lte' "$WORK/src"/bsd/dev 2>/dev/null || true
+          echo "PASS: M30LTE marker present in iOS 27 source tree"
+          (cd "$WORK/src" && find . -type f -printf '%P %s\n' | sort | sha256sum) > "$WORK/source-tree.sha256"
+
+      - name: Upload integration evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios27-integration-evidence
+          path: |
+            ${{ env.WORK }}/provenance.txt
+            ${{ env.WORK }}/patch-compat-full.json
+            ${{ env.WORK }}/applied.txt
+            ${{ env.WORK }}/source-tree.sha256
+            patch-compat-full.json
+          if-no-files-found: error
+          retention-days: 1
