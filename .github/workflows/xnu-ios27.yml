@@ -64,7 +64,7 @@ jobs:
           BASE_PATCHES=$(ls xnu/patches-ios27/*.patch | wc -l)
           REBASED_PATCHES=$(ls xnu/patches-ios27-rebased/*.patch | wc -l)
           COUNT=$((BASE_PATCHES + REBASED_PATCHES))
-          test "$COUNT" -eq 63 || { echo "expected 63 iOS 27 patches (25 base + 38 rebased + 0004 M30LTE config + 0003 fbcon + 0061/0124), got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 61 || { echo "expected 61 iOS 27 patches (25 base + 36 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
           for p in xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
