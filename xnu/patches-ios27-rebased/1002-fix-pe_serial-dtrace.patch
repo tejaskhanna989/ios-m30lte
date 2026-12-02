@@ -1,0 +1,18 @@
+diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
+index c4f149c..032d9e0 100644
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -775,11 +775,6 @@ void(*const setup)(const DeviceTreeNode * const devicetree_node);
+ #define MAC_CHECK_CALL(check, mpc)/Users/runner/work/ios-m30lte/ios-m30lte/dxb/xnu/pexpert/arm/pe_serial.c:775:11: error: expected expression
+ #define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *,
+ 
+-/*
+- * MAC_CHECK_CALL macro for DTrace MAC framework probes
+- * check: probe name suffix (e.g., "enter", "exit", "error")
+- * mpc: policy check function pointer
+- */
+-#define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *, mpc, void *, void *)
+-
+ #endif /* KERNEL_PRIVATE */
+ 
+ /*****************************************************************************/
