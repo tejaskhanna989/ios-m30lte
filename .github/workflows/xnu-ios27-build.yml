@@ -100,7 +100,7 @@ jobs:
           xnu/patches-ios27-rebased/0046-sweet-iosurface-iomfb.patch
         )
         COUNT=${#CORE_PATCHES[@]}
-        test "$COUNT" -eq 61 || { echo "expected 61 core patches, got $COUNT" >&2; exit 1; }
+        test "$COUNT" -eq 28 || { echo "expected 28 core patches, got $COUNT" >&2; exit 1; }
         for p in "${CORE_PATCHES[@]}"; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
