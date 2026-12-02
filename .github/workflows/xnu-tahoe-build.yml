@@ -91,14 +91,12 @@ jobs:
             xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
             xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
             xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
-            xnu/patches-ios27-rebased/1004-fix-proc_reg-m30lte-dedup.patch
-            xnu/patches-ios27-rebased/1005-fix-start-s-m30lte.patch
             xnu/patches-ios27-rebased/1001-fix-amfi-coreentitlements.patch
             xnu/patches-ios27-rebased/1002-fix-pe_serial-dtrace.patch
             xnu/patches-ios27-rebased/1003-fix-mach_msg2.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 32 || { echo "expected 32 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 29 || { echo "expected 29 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
@@ -125,6 +123,23 @@ jobs:
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
+          
+      - name: Fix M30LTE clang 16 compatibility in patched source
+        working-directory: ${{ runner.temp }}/ios16/src
+        run: |
+          set -euo pipefail
+          echo "=== Fixing M30LTE clang 16 compatibility ==="
+          
+          # Fix 1: Remove duplicate M30LTE block in proc_reg.h (added by 0004)
+          # The 0004 patch adds two identical M30LTE blocks - keep only the first
+          sed -i '' '/#elif defined (M30LTE) \/\* Exynos 7904: Cortex-A73 + Cortex-A53 \*\//,/#elif defined (VMAPPLE)/{
+            /#elif defined (M30LTE) \/\* Exynos 7904: Cortex-A73 + Cortex-A53 \*\//{n;N;N;N;N;N;N;d}
+          }' osfmk/arm64/proc_reg.h
+          
+          # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
+          sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
+          
+          echo "Clang 16 compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
         run: |
           brew install jq gum bash cmake ninja
