@@ -147,25 +147,25 @@ jobs:
             echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
           exit 0
-      - name: Build XNU kernel (iOS SDK direct)
+      - name: Build XNU kernel (macOS SDK build tools, iOS target)
         working-directory: ${{ runner.temp }}/ios16/src
         env:
           MAKEFLAGS: -k
-          SDKROOT: iphoneos
+          SDKROOT: macosx
           ARCH_CONFIGS: ARM64
           KERNEL_CONFIGS: DEVELOPMENT
           TARGET: DEVELOPMENT
           RC_DARWIN_KERNEL_VERSION: 22.6.0
         run: |
           set -o pipefail
-          echo "=== Building XNU for iOS arm64 ==="
+          echo "=== Building XNU for iOS arm64 (using macOS SDK for build tools) ==="
           echo "SDKROOT=$SDKROOT"
           echo "ARCH_CONFIGS=$ARCH_CONFIGS"
           echo "KERNEL_CONFIGS=$KERNEL_CONFIGS"
           echo "TARGET=$TARGET"
           echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
-          xcrun --sdk iphoneos --show-sdk-path
-          make SDKROOT=iphoneos ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEVELOPMENT TARGET=DEVELOPMENT install 2>&1 | tee ../../build.log
+          xcrun --sdk macosx --show-sdk-path
+          make SDKROOT=macosx ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEVELOPMENT TARGET=DEVELOPMENT install 2>&1 | tee ../../build.log
       - name: Verify libfirehose_kernel is iOS arm64
         working-directory: ${{ runner.temp }}/ios16/src
         run: |
