@@ -4,34 +4,30 @@ name: M30LTE iOS 16 XNU Kernel Build (Tahoe 26)
     inputs:
       xnu_tag:
         description: Pinned apple-oss-distributions XNU tag for the iOS 16 baseline
-        default: 'xnu-12377.121.6'
+        default: xnu-12377.121.6
       xnu_commit:
         description: Expected git commit SHA of the pinned XNU tag
-        default: 'fa911aa399d4ed27f86f7649fac506a02f6897c7'
+        default: fa911aa399d4ed27f86f7649fac506a02f6897c7
       xnu_tarball_sha256:
         description: Expected SHA-256 of the downloaded source tarball
-        default: '3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c'
+        default: 3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c
       kernel_config:
         description: RELEASE / DEVELOPMENT / DEBUG
         default: DEVELOPMENT
       keep_going:
         description: make -k (collect all compile errors in one run)
         default: 'true'
-
 permissions:
   contents: read
-
 concurrency:
   group: xnu-ios16-tahoe-${{ github.ref }}
   cancel-in-progress: true
-
 env:
   DXB_REPO: https://github.com/blacktop/darwin-xnu-build
   DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
   KERNEL_CONFIG: DEVELOPMENT
   MACHINE_CONFIG: M30LTE
   XNU_TARGET: iphoneos
-
 jobs:
   build:
     runs-on: macos-26
@@ -45,220 +41,125 @@ jobs:
       XNU_TARGET: iphoneos
       DXB_REPO: https://github.com/blacktop/darwin-xnu-build
       DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
-      MACOS_VERSION: 13.5
+      MACOS_VERSION: '13.5'
     steps:
     - uses: actions/checkout@v4
-
     - name: Fetch and verify pinned iOS 16 XNU source
-      run: |
-        set -euo pipefail
+      run: 'set -euo pipefail
+
         WORK="${{ runner.temp }}/ios16"
+
         mkdir -p "${{ runner.temp }}/ios16"
+
         URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
+
         echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
+
         curl -fL --retry 3 -o "${{ runner.temp }}/ios16/xnu.tar.gz" "$URL"
-        GOT=$(sha256sum "${{ runner.temp }}/ios16/xnu.tar.gz" | cut -d' ' -f1)
+
+        GOT=$(sha256sum "${{ runner.temp }}/ios16/xnu.tar.gz" | cut -d'' '' -f1)
+
         echo "tarball_sha256=$GOT"
+
         test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
+
         mkdir -p "${{ runner.temp }}/ios16/src"
+
         tar xzf "${{ runner.temp }}/ios16/xnu.tar.gz" -C "${{ runner.temp }}/ios16/src" --strip-components=1
+
         echo "source_files=$(find "${{ runner.temp }}/ios16/src" -type f | wc -l)"
-        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios16/provenance.txt"
 
+        printf ''%s\n'' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios16/provenance.txt"'
     - name: Apply core M30LTE patch set (minimal working set)
-      run: |
-        set -euo pipefail
-        WORK="${{ runner.temp }}/ios16"
-        CORE_PATCHES=(
-          xnu/patches-ios27/0006-sweet-master-config-open-source-asm-pmap.patch
-          xnu/patches-ios27/0019-sweet-builtin-pthread.patch
-          xnu/patches-ios27/0020-sweet-portable-aes-cbc.patch
-          xnu/patches-ios27/0022-sweet-ramdisk-root-without-iomedia.patch
-          xnu/patches-ios27/0023-sweet-builtin-sha256-for-libkern.patch
-          xnu/patches-ios27/0024-sweet-mockfs-virtual-ramdisk-io.patch
-          xnu/patches-ios27/0025-sweet-builtin-amfi-no-entitlements.patch
-          xnu/patches-ios27/0028-sweet-ufs-root-device.patch
-          xnu/patches-ios27/0029-sweet-unsealed-root-volume.patch
-          xnu/patches-ios27/0042-sweet-short-exec-log.patch
-          xnu/patches-ios27/0048-sweet-devnull-tee.patch
-          xnu/patches-ios27/0049-sweet-iokit-trace.patch
-          xnu/patches-ios27/0052-sweet-hfs-rename-swap.patch
-          xnu/patches-ios27/0084-a5xelte-4k-user-va.patch
-          xnu/patches-ios27/0096-a5xelte-commpage-llsc.patch
-          xnu/patches-ios27/0099-a5xelte-architected-timer.patch
-          xnu/patches-ios27/0404-ios-memorystatus-swap-decl.patch
-          xnu/patches-ios27/0405-ios-m30lte-ubsan.patch
-          xnu/patches-ios27/0408-m30-ml-wait-max-cpus.patch
-          xnu/patches-ios27/0413-m30-accept-16k-code-directory.patch
-          xnu/patches-ios27/0414-m30-align-16k-cs-page-offset.patch
-          xnu/patches-ios27/0422-m30-loader-16k-initial-page.patch
-          xnu/patches-ios27/9000-ios27-m30lte-config.patch
-          xnu/patches-ios27/9998b-m30-adt-restore.patch
-          xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
-          xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
-          xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
-        )
-        COUNT=${#CORE_PATCHES[@]}
-        test "$COUNT" -eq 27 || { echo "expected 27 core patches, got $COUNT" >&2; exit 1; }
-        for p in "${CORE_PATCHES[@]}"; do
-          ABS="$(realpath "$p")"
-          echo "APPLY $(basename "$p")"
-          git -C "${{ runner.temp }}/ios16/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
-          git -C "${{ runner.temp }}/ios16/src" apply "$ABS"
-        done
-        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
-
+      run: "set -euo pipefail\nWORK=\"${{ runner.temp }}/ios16\"\nCORE_PATCHES=(\n  xnu/patches-ios27/0006-sweet-master-config-open-source-asm-pmap.patch\n  xnu/patches-ios27/0019-sweet-builtin-pthread.patch\n  xnu/patches-ios27/0020-sweet-portable-aes-cbc.patch\n  xnu/patches-ios27/0022-sweet-ramdisk-root-without-iomedia.patch\n  xnu/patches-ios27/0023-sweet-builtin-sha256-for-libkern.patch\n  xnu/patches-ios27/0024-sweet-mockfs-virtual-ramdisk-io.patch\n  xnu/patches-ios27/0025-sweet-builtin-amfi-no-entitlements.patch\n  xnu/patches-ios27/0028-sweet-ufs-root-device.patch\n  xnu/patches-ios27/0029-sweet-unsealed-root-volume.patch\n  xnu/patches-ios27/0042-sweet-short-exec-log.patch\n  xnu/patches-ios27/0048-sweet-devnull-tee.patch\n  xnu/patches-ios27/0049-sweet-iokit-trace.patch\n  xnu/patches-ios27/0052-sweet-hfs-rename-swap.patch\n  xnu/patches-ios27/0084-a5xelte-4k-user-va.patch\n  xnu/patches-ios27/0096-a5xelte-commpage-llsc.patch\n  xnu/patches-ios27/0099-a5xelte-architected-timer.patch\n\
+        \  xnu/patches-ios27/0404-ios-memorystatus-swap-decl.patch\n  xnu/patches-ios27/0405-ios-m30lte-ubsan.patch\n  xnu/patches-ios27/0408-m30-ml-wait-max-cpus.patch\n  xnu/patches-ios27/0413-m30-accept-16k-code-directory.patch\n  xnu/patches-ios27/0414-m30-align-16k-cs-page-offset.patch\n  xnu/patches-ios27/0422-m30-loader-16k-initial-page.patch\n  xnu/patches-ios27/9000-ios27-m30lte-config.patch\n  xnu/patches-ios27/9998b-m30-adt-restore.patch\n  xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch\n  xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch\n  xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch\n)\nCOUNT=${#CORE_PATCHES[@]}\ntest \"$COUNT\" -eq 27 || { echo \"expected 27 core patches, got $COUNT\" >&2; exit 1; }\nfor p in \"${CORE_PATCHES[@]}\"; do\n  ABS=\"$(realpath \"$p\")\"\n  echo \"APPLY $(basename \"$p\")\"\n  git -C \"${{ runner.temp }}/ios16/src\" apply --check \"$ABS\" || { echo \"patch no longer applies: $p\" >&2; exit 1; }\n  git -C \"${{\
+        \ runner.temp }}/ios16/src\" apply \"$ABS\"\ndone\necho \"applied_patches=$COUNT\" | tee \"${{ runner.temp }}/ios16/applied.txt\""
     - name: Verify M30LTE platform identity in patched source
-      run: |
-        set -euo pipefail
+      run: 'set -euo pipefail
+
         WORK="${{ runner.temp }}/ios16"
-        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
-        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+
+        grep -q ''SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE'' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+
+        grep -q ''MACHINE_FLAGS_ARM64_M30LTE'' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+
         test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
-        echo "PASS: M30LTE target config and machine flags present in iOS 16 source tree"
 
+        echo "PASS: M30LTE target config and machine flags present in iOS 16 source tree"'
     - name: Fetch and setup darwin-xnu-build
-      run: |
-        git init -q dxb
+      run: 'git init -q dxb
+
         git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
+
         git -C dxb checkout -q FETCH_HEAD
+
         # Copy our M30LTE patches to dxb/patches
+
         cp xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch dxb/patches/ 2>/dev/null || true
+
         cp xnu/patches-ios27/*.sh dxb/patches/ 2>/dev/null || true
+
         python3 tools/patch_build_sh.py dxb/build.sh M30LTE
+
         python3 tools/patch_build_sh_ios.py dxb/build.sh
-        echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
 
+        echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"'
     - name: Deps
-      run: |
-        brew install jq gum bash cmake ninja
-        printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
+      run: 'brew install jq gum bash cmake ninja
+
+        printf ''#!/bin/sh\nexit 0\n'' | sudo tee /usr/local/bin/xcodes >/dev/null
+
         sudo chmod +x /usr/local/bin/xcodes
+
         sw_vers
+
         ls -d /Applications/Xcode*.app
+
         XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+
         [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+
         echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
+
         sudo xcode-select -s "$XC"
+
         xcodebuild -version
-        xcrun --find iig
-      env:
-        MACOS_VERSION: 13.5
 
-    - name: Preflight: Verify SDK and PrivateHeaders availability
-      run: |
-        set -euo pipefail
-        SDK=$(xcrun --sdk macosx --show-sdk-path)
-        echo "SDK path: $SDK"
-        PLATFORM_HEADERS="$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform"
-        if [ ! -d "$PLATFORM_HEADERS" ]; then
-          echo "ERROR: PrivateHeaders/platform not found at $PLATFORM_HEADERS"
-          echo "Available Kernel.framework headers:"
-          find "$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/Kernel.framework/Versions/A" -name "*.h" -o -name "*.tbd" 2>/dev/null | head -20
-          exit 1
-        fi
-        echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
-
+        xcrun --find iig'
+    - name: 'Preflight: Verify SDK and PrivateHeaders availability'
+      run: "set -euo pipefail\nSDK=$(xcrun --sdk macosx --show-sdk-path)\necho \"SDK path: $SDK\"\nPLATFORM_HEADERS=\"$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform\"\nif [ ! -d \"$PLATFORM_HEADERS\" ]; then\n  echo \"ERROR: PrivateHeaders/platform not found at $PLATFORM_HEADERS\"\n  echo \"Available Kernel.framework headers:\"\n  find \"$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/Kernel.framework/Versions/A\" -name \"*.h\" -o -name \"*.tbd\" 2>/dev/null | head -20\n  exit 1\nfi\necho \"PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS\""
     - name: Build XNU kernel
       working-directory: dxb
       env:
         MAKEFLAGS: -k
-        MACOS_VERSION: 13.5
-      run: |
-        set -o pipefail
-        export MACOS_VERSION=13.5
-        bash build.sh 2>&1 | tee ../build.log
+        MACOS_VERSION: '13.5'
+      run: 'set -o pipefail
 
+        export MACOS_VERSION=13.5
+
+        bash build.sh 2>&1 | tee ../build.log'
     - name: Verify libfirehose_kernel is iOS arm64
       working-directory: dxb
-      run: |
-        echo "=== libfirehose_kernel.a object platforms ==="
-        for obj in $(find build/libfirehose_kernel.obj -name '*.o' | head -5); do
-          echo "-- $obj"
-          xcrun llvm-lipo -archs "$obj" 2>/dev/null || true
-          otool -l "$obj" 2>/dev/null | grep -A2 LC_BUILD_VERSION | head -4 || true
-        done
-        echo "=== archive presence ==="
-        ls -la fakeroot/usr/local/lib/kernel/libfirehose_kernel.a
-
+      run: "echo \"=== libfirehose_kernel.a object platforms ===\"\nfor obj in $(find build/libfirehose_kernel.obj -name '*.o' | head -5); do\n  echo \"-- $obj\"\n  xcrun llvm-lipo -archs \"$obj\" 2>/dev/null || true\n  otool -l \"$obj\" 2>/dev/null | grep -A2 LC_BUILD_VERSION | head -4 || true\ndone\necho \"=== archive presence ===\"\nls -la fakeroot/usr/local/lib/kernel/libfirehose_kernel.a"
     - name: Verify MakeInc.def has M30LTE
-      run: |
-        echo "=== SUPPORTED_ARM64_MACHINE_CONFIGS ==="
+      run: 'echo "=== SUPPORTED_ARM64_MACHINE_CONFIGS ==="
+
         grep "SUPPORTED_ARM64_MACHINE_CONFIGS" dxb/xnu/makedefs/MakeInc.def
+
         echo "=== MACHINE_FLAGS_ARM64_M30LTE ==="
-        grep "MACHINE_FLAGS_ARM64_M30LTE" dxb/xnu/makedefs/MakeInc.def
 
+        grep "MACHINE_FLAGS_ARM64_M30LTE" dxb/xnu/makedefs/MakeInc.def'
     - name: Verify XNU target (iOS vs OSX)
-      run: |
-        echo "=== XNU_TARGET=iphoneos ==="
-        echo "=== SDKROOT in build.sh kernel make ==="
-        grep -n "make install -j8 VERBOSE=YES" dxb/build.sh
-        echo "=== target defines observed in build log ==="
-        if grep -q -- "-DXNU_TARGET_OS_IOS" build.log; then echo "FOUND -DXNU_TARGET_OS_IOS"; fi
-        if grep -q -- "-DXNU_TARGET_OS_OSX" build.log; then echo "FOUND -DXNU_TARGET_OS_OSX"; fi
-        python3 - <<'PY'
-        import os, sys
-        target = os.environ.get("XNU_TARGET", "iphoneos")
-        log = open("build.log", errors="replace").read()
-        ios = "-DXNU_TARGET_OS_IOS" in log or "-DXNU_PLATFORM_iPhoneOS" in log
-        osx = "-DXNU_TARGET_OS_OSX" in log
-        print(f"ios_define_present={ios} osx_define_present={osx} target={target}")
-        if target == "iphoneos":
-            if not ios and "SDKROOT=iphoneos" not in open("dxb/build.sh").read():
-                print("ERROR: iOS target requested but no iOS evidence in build"); sys.exit(1)
-            if osx and not ios:
-                print("ERROR: iOS target requested but OSX define present"); sys.exit(1)
-            print("PASS: iOS target selected (SDKROOT=iphoneos, XNU_TARGET_OS_IOS)")
-        else:
-            print("PASS: legacy macosx reference target")
-        PY
-
+      run: "echo \"=== XNU_TARGET=iphoneos ===\"\necho \"=== SDKROOT in build.sh kernel make ===\"\ngrep -n \"make install -j8 VERBOSE=YES\" dxb/build.sh\necho \"=== target defines observed in build log ===\"\nif grep -q -- \"-DXNU_TARGET_OS_IOS\" build.log; then echo \"FOUND -DXNU_TARGET_OS_IOS\"; fi\nif grep -q -- \"-DXNU_TARGET_OS_OSX\" build.log; then echo \"FOUND -DXNU_TARGET_OS_OSX\"; fi\npython3 - <<'PY'\nimport os, sys\ntarget = os.environ.get(\"XNU_TARGET\", \"iphoneos\")\nlog = open(\"build.log\", errors=\"replace\").read()\nios = \"-DXNU_TARGET_OS_IOS\" in log or \"-DXNU_PLATFORM_iPhoneOS\" in log\nosx = \"-DXNU_TARGET_OS_OSX\" in log\nprint(f\"ios_define_present={ios} osx_define_present={osx} target={target}\")\nif target == \"iphoneos\":\n    if not ios and \"SDKROOT=iphoneos\" not in open(\"dxb/build.sh\").read():\n        print(\"ERROR: iOS target requested but no iOS evidence in build\"); sys.exit(1)\n    if osx and not ios:\n        print(\"ERROR: iOS target requested but\
+        \ OSX define present\"); sys.exit(1)\n    print(\"PASS: iOS target selected (SDKROOT=iphoneos, XNU_TARGET_OS_IOS)\")\nelse:\n    print(\"PASS: legacy macosx reference target\")\nPY"
     - name: Verify exact M30 kernel binary
-      run: |
-        kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
-        kernel="dxb/fakeroot/mach.${kc}.m30lte"
-        echo "kernel path: $kernel"
-        test -f "$kernel" || { echo "ERROR: kernel binary not found"; exit 1; }
-        python3 tools/verify_m30_kernel.py \
-          --kernel "$kernel" \
-          --objdump "xcrun llvm-objdump" \
-          --nm "xcrun llvm-nm" | tee m30-kernel-verification.json
-
+      run: "kc=$(echo \"$KERNEL_CONFIG\" | tr A-Z a-z)\nkernel=\"dxb/fakeroot/mach.${kc}.m30lte\"\necho \"kernel path: $kernel\"\ntest -f \"$kernel\" || { echo \"ERROR: kernel binary not found\"; exit 1; }\npython3 tools/verify_m30_kernel.py \\\n  --kernel \"$kernel\" \\\n  --objdump \"xcrun llvm-objdump\" \\\n  --nm \"xcrun llvm-nm\" | tee m30-kernel-verification.json"
     - name: Report build errors as annotations
       if: always()
-      run: |
-        test -f build.log || exit 0
-        python3 - build.log <<'PYEOF'
-        import re, sys
-        lines = open(sys.argv[1], errors='replace').read().splitlines()
-        clean = [re.sub(r'\x1b\[[0-9;]*m', '', l) for l in lines]
-        cc = re.compile(r'(:\d+:\d+: (fatal )?error:|^ld: (?!warning)|Undefined symbols|clang: error|^make.*Error)')
-        hits = [l for l in clean if cc.search(l)]
-        for i, l in enumerate(clean):
-            if re.search(r':\d+:\d+: (fatal )?error:', l) and len(hits) < 40:
-                hits.append('CONTEXT ' + ''.join(x[:200] for x in clean[i:i + 4]))
-        pat = re.compile(r'(error:|fatal error|Error \d|\*\*\* |FAILED|No such file|panic)', re.I)
-        hits += [l for l in clean if pat.search(l) and l not in hits]
-        esc = lambda s: s.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
-        for l in hits[:9]:
-            print('::error title=build::' + esc(l[:900]))
-        tail = '\n'.join(l[:300] for l in clean[-60:])
-        print('::error title=build log tail::' + esc(tail[-30000:]))
-        PYEOF
-        exit 1
-
+      run: "test -f build.log || exit 0\npython3 - build.log <<'PYEOF'\nimport re, sys\nlines = open(sys.argv[1], errors='replace').read().splitlines()\nclean = [re.sub(r'\\x1b\\[[0-9;]*m', '', l) for l in lines]\ncc = re.compile(r'(:\\d+:\\d+: (fatal )?error:|^ld: (?!warning)|Undefined symbols|clang: error|^make.*Error)')\nhits = [l for l in clean if cc.search(l)]\nfor i, l in enumerate(clean):\n    if re.search(r':\\d+:\\d+: (fatal )?error:', l) and len(hits) < 40:\n        hits.append('CONTEXT ' + ''.join(x[:200] for x in clean[i:i + 4]))\npat = re.compile(r'(error:|fatal error|Error \\d|\\*\\*\\* |FAILED|No such file|panic)', re.I)\nhits += [l for l in clean if pat.search(l) and l not in hits]\nesc = lambda s: s.replace('%', '%25').replace('\\r', '').replace('\\n', '%0A')\nfor l in hits[:9]:\n    print('::error title=build::' + esc(l[:900]))\ntail = '\\n'.join(l[:300] for l in clean[-60:])\nprint('::error title=build log tail::' + esc(tail[-30000:]))\nPYEOF\nexit 1"
     - name: Package build tree for local compiles
       if: always()
-      run: |
-        SDK=$(xcrun --sdk macosx --show-sdk-path)
-        mkdir -p sdk-kernel-platform
-        cp -R "$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform" sdk-kernel-platform/ || true
-        tar czf buildtree.tgz \
-          --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \
-          --exclude='kernel.development.*' --exclude='.git' \
-          -C dxb build/xnu.obj fakeroot/usr/local/include xnu \
-          -C .. sdk-kernel-platform
-        ls -la buildtree.tgz
+      run: "SDK=$(xcrun --sdk macosx --show-sdk-path)\nmkdir -p sdk-kernel-platform\ncp -R \"$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform\" sdk-kernel-platform/ || true\ntar czf buildtree.tgz \\\n  --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \\\n  --exclude='kernel.development.*' --exclude='.git' \\\n  -C dxb build/xnu.obj fakeroot/usr/local/include xnu \\\n  -C .. sdk-kernel-platform\nls -la buildtree.tgz"
     - uses: actions/upload-artifact@v4
       if: always()
       with:
@@ -267,11 +168,13 @@ jobs:
         retention-days: 1
     - name: Collect
       if: always()
-      run: |
-        echo "=== Collecting build artifacts ==="
-        find dxb -name 'kernel*' -o -name 'mach*' -o -name '*.log' | head -20
+      run: 'echo "=== Collecting build artifacts ==="
+
+        find dxb -name ''kernel*'' -o -name ''mach*'' -o -name ''*.log'' | head -20
+
         ls -la dxb/fakeroot/mach.* 2>/dev/null || true
-        ls -la dxb/fakeroot/System/Library/Kernels/ 2>/dev/null || true
+
+        ls -la dxb/fakeroot/System/Library/Kernels/ 2>/dev/null || true'
     - uses: actions/upload-artifact@v4
       if: always()
       with:
