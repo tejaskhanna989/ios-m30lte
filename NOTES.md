@@ -4252,3 +4252,11 @@ authorization for a BOOT-only test of candidate v6.
 - Device state: left booted in iOS after the second boot (no ADB gadget). Any
   further physical step requires the user to return it to TWRP and to authorize
   a targeted diagnostic; no further write is authorized by this handoff.
+
+## 2026-12-02 — Phase 1 reconstruction COMPLETE (v64 baseline restored)
+
+- Reconstruction commit: `73ee7383a7262a78a89e5c55c93041a9a1ecca85` on `main`.
+- Restored `.github/`, `tools/`, `xnu/` to exact v64 commit `49e8e046fe72fa827d2101ad0bf2635b1c393505` via a new commit; no history rewrite.
+- Verification PASS: source tree diff vs v64 empty; `xnu/patches-minimal/` = 166 files (163 `.patch` + 3 `.sh` helper scripts); evidence hash baseline `8f86ceeb...eecd16d64b` unchanged; v64 and all later evidence commits remain ancestors of HEAD (1,352 commits total).
+- Correction to phase1-report.md wording: "166 patches" means 166 patch-directory files (163 patches + 3 shell helpers).
+- No device operations. Phase 2 begins from this exact v64 source baseline.
