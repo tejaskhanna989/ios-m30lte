@@ -51,18 +51,18 @@ jobs:
     - name: Fetch and verify pinned iOS 27 XNU source
       run: |
         set -euo pipefail
-        WORK="/home/runner/work/ios27"
-        mkdir -p "$WORK"
+        WORK="${{ runner.temp }}/ios27"
+        mkdir -p "${{ runner.temp }}/ios27"
         URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
         echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
-        curl -fL --retry 3 -o "$WORK/xnu.tar.gz" "$URL"
-        GOT=$(sha256sum "$WORK/xnu.tar.gz" | cut -d' ' -f1)
+        curl -fL --retry 3 -o "${{ runner.temp }}/ios27/xnu.tar.gz" "$URL"
+        GOT=$(sha256sum "${{ runner.temp }}/ios27/xnu.tar.gz" | cut -d' ' -f1)
         echo "tarball_sha256=$GOT"
         test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
-        mkdir -p "$WORK/src"
-        tar xzf "$WORK/xnu.tar.gz" -C "$WORK/src" --strip-components=1
-        echo "source_files=$(find "$WORK/src" -type f | wc -l)"
-        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "$WORK/provenance.txt"
+        mkdir -p "${{ runner.temp }}/ios27/src"
+        tar xzf "${{ runner.temp }}/ios27/xnu.tar.gz" -C "${{ runner.temp }}/ios27/src" --strip-components=1
+        echo "source_files=$(find "${{ runner.temp }}/ios27/src" -type f | wc -l)"
+        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios27/provenance.txt"
 
     - name: Apply M30LTE patch set (iOS 27 compatible subset)
       run: |
@@ -74,18 +74,18 @@ jobs:
         for p in xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
-          git -C "$WORK/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
-          git -C "$WORK/src" apply "$ABS"
+          git -C "${{ runner.temp }}/ios27/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
+          git -C "${{ runner.temp }}/ios27/src" apply "$ABS"
         done
-        echo "applied_patches=$COUNT" | tee "$WORK/applied.txt"
+        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios27/applied.txt"
 
     - name: Verify M30LTE platform identity in patched source
       run: |
         set -euo pipefail
-        WORK="/home/runner/work/ios27"
-        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
-        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
-        test -f "$WORK/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+        WORK="${{ runner.temp }}/ios27"
+        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios27/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios27/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+        test -f "${{ runner.temp }}/ios27/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
         echo "PASS: M30LTE target config and machine flags present in iOS 27 source tree"
 
     - name: Fetch and setup darwin-xnu-build
