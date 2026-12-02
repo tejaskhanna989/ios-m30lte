@@ -51,6 +51,7 @@ jobs:
     - name: Fetch and verify pinned iOS 27 XNU source
       run: |
         set -euo pipefail
+        WORK="/home/runner/work/ios27"
         mkdir -p "$WORK"
         URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
         echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
@@ -81,6 +82,7 @@ jobs:
     - name: Verify M30LTE platform identity in patched source
       run: |
         set -euo pipefail
+        WORK="/home/runner/work/ios27"
         grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
         grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
         test -f "$WORK/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
