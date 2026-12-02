@@ -102,6 +102,9 @@ jobs:
             '/System/Library/Frameworks/QuartzCore.framework/QuartzCore' \
             '/System/Library/PrivateFrameworks/IOMobileFramebuffer.framework/IOMobileFramebuffer' \
             '/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit' \
+            '/System/Library/PrivateFrameworks/LaunchServices.framework/LaunchServices' \
+            '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/LaunchServices' \
+            '/usr/libexec/lsd' \
             '/usr/libexec/backboardd'; do
             echo "### $IMAGE" >> "$WORK/out/image-closures.txt"
             "$WORK/bin/ipsw" dyld image "$DSC" "$IMAGE" >> "$WORK/out/image-closures.txt" 2>&1 || true
@@ -116,7 +119,9 @@ jobs:
             BoardServices \
             QuartzCore \
             IOMobileFramebuffer=/System/Library/PrivateFrameworks/IOMobileFramebuffer.framework/IOMobileFramebuffer \
-            IOKit=/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit; do
+            IOKit=/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit \
+            LaunchServices=/System/Library/PrivateFrameworks/LaunchServices.framework/LaunchServices \
+            LaunchServicesCS=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/LaunchServices; do
             NAME="${SPEC%%=*}"
             IMAGE="${SPEC#*=}"
             if [ "$IMAGE" = "$SPEC" ]; then IMAGE="$NAME"; fi
@@ -126,10 +131,12 @@ jobs:
               > "$WORK/out/${NAME}-macho.txt" 2>&1 || true
           done
 
-          if sudo test -f "$WORK/mnt/usr/libexec/backboardd"; then
-            sudo cp "$WORK/mnt/usr/libexec/backboardd" "$WORK/out/extracted/backboardd"
-            sudo chown "$(id -u):$(id -g)" "$WORK/out/extracted/backboardd"
-          fi
+          for BIN in backboardd lsd; do
+            if sudo test -f "$WORK/mnt/usr/libexec/$BIN"; then
+              sudo cp "$WORK/mnt/usr/libexec/$BIN" "$WORK/out/extracted/$BIN"
+              sudo chown "$(id -u):$(id -g)" "$WORK/out/extracted/$BIN"
+            fi
+          done
 
           python3 - <<'PY' > "$WORK/out/symbol-patterns.json"
           import json
@@ -143,6 +150,9 @@ jobs:
             "SBWindowScene", "SBWindowSceneManager", "SBMainScreen", "SBBacklightController",
             "BKSApplication", "BKSDisplayBook", "BKSClient", "BKSTransaction",
             "CA::Context::commit_transaction", "CATransaction", "CA::Transaction::commit",
+            "LSServerHasDoneFirstBootWork", "LSNoteFirstBootForRestrictions",
+            "LSDatabaseGetSeedingGroup", "LSDServiceStartAllServices",
+            "LSServerCleanEphemeralMobileContainersForFirstBoot",
           ]
           print(json.dumps([{"pattern": n} for n in names], indent=2))
           PY
@@ -167,6 +177,14 @@ jobs:
 
           grep -n -i -E 'LockScreen|CoverSheet|WindowScene|commit_transaction|BKSTransaction|IOMobileFramebuffer|GetBlock' \
             "$WORK"/out/disass-*.txt > "$WORK/out/lockscreen-key-refs.txt" 2>&1 || true
+
+          # Search genuine LaunchServices/lsd data for the first-boot marker name/encoding.
+          for F in "$WORK/out/extracted/lsd" "$WORK/out/extracted/LaunchServices" "$WORK/out/extracted/LaunchServicesCS"; do
+            test -f "$F" || continue
+            TAG=$(basename "$F")
+            strings -a "$F" | grep -iE 'first.?boot|firstboot|hasdone|seeding|restriction' \
+              > "$WORK/out/${TAG}-firstboot-strings.txt" 2>&1 || true
+          done
 
           sudo umount "$WORK/mnt"
           find "$WORK/out" -type f -printf '%P %s bytes\n' | sort | tee "$WORK/out/manifest-files.txt"
