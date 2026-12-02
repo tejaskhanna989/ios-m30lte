@@ -64,9 +64,10 @@ jobs:
           COUNT=$(ls $PATCHES | wc -l)
           test "$COUNT" -eq 24 || { echo "expected 24 reusable patches, got $COUNT" >&2; exit 1; }
           for p in $PATCHES; do
+            ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
-            git -C "$WORK/src" apply --check "$p" || { echo "patch no longer applies: $p" >&2; exit 1; }
-            git -C "$WORK/src" apply "$p"
+            git -C "$WORK/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
+            git -C "$WORK/src" apply "$ABS"
           done
           echo "applied_patches=$COUNT" | tee "$WORK/applied.txt"
 
