@@ -91,12 +91,14 @@ jobs:
             xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
             xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
             xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
+            xnu/patches-ios27-rebased/1004-fix-proc_reg-m30lte-dedup.patch
+            xnu/patches-ios27-rebased/1005-fix-start-s-m30lte.patch
             xnu/patches-ios27-rebased/1001-fix-amfi-coreentitlements.patch
             xnu/patches-ios27-rebased/1002-fix-pe_serial-dtrace.patch
             xnu/patches-ios27-rebased/1003-fix-mach_msg2.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 30 || { echo "expected 30 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 31 || { echo "expected 31 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
