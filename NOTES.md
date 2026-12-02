@@ -4117,3 +4117,64 @@ authorization for a BOOT-only test of candidate v6.
 - Next: Run physical diagnostic boot using the validated kernel with high-frequency sampling
 - Extract pstore logs and analyze captured call stack
 - Identify actual transaction creator (SpringBoard/backboardd/UIKitCore)
+
+## 2026-12-02 - v119 physical boot FAILED: no CA data captured (MAIN only)
+
+### What actually happened
+- BOOT-only flash of `v119-diagnostic-boot/ios-boot.img` SHA
+  `f777545e6b6754970d7393edee03d782eaa4cb9206f29e620ee562f93bccf7f1`,
+  device booted and then HUNG for 8+ hours. No USERDATA/SYSTEM/RECOVERY write,
+  no Fastboot. Device was later recovered to TWRP and pstore pulled read-only.
+- pstore `pstore_logs/pmsg-ramoops-0` SHA
+  `3079f3660f89fb353b66bbe4a5f809da068aa6c78757b305d0bd0f99bf12d64f`
+  (13,670 bytes), decoded with `tools/decode_pmsg.py`: 173/173 records,
+  `clean=True`. No ring wrap. Decoded in `/tmp/opencode/v119-decoded.txt`.
+
+### Defect 1 - boot image packaged without root-device boot args (VERIFIED)
+- `v119-diagnostic-boot/manifest.json` payload cmdline is
+  `debug=0xc serial=3 cpus=1 keepsyms=1`; the boot header cmdline is
+  `debug=0xc serial=3 keepsyms=1`. BOTH are missing the v68-proven
+  `rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1` arguments.
+- Decoded pstore proves the consequence:
+  - `[103] M30 ROOT: A5XELTE keys/emmc stage (rdBootVar='')`
+  - `[106] Waiting on <dict ... IOMedia ... Apple_HFS>`
+  - `[107] M30 ROOT: entering wait-for-root-device loop`
+  - `[113] Still waiting for root device`
+  - `[114]/[170] panic: Failed to mount root device @IOKitBSDInit.cpp:975`
+- XNU never reached userspace. Zero `M30 CA`, `SpringBoard`, `CODE SIGNING`,
+  `Early boot complete` records. The framebuffer console came up
+  (`SWEET FB: AppleCLCD 1080x2340`, `A5XELTE FB: 30 Hz`) then stalled.
+
+### Defect 2 - patch 0460 is inert dead code (VERIFIED)
+- The patch in git (`@@ -0,0 +1,50 @@`) appends functions that are never called
+  and never hooked. `strings` of the flashed kernel show NO `M30 CA: sample`
+  diagnostic string.
+- The kernel that CI actually built (from CI 46727305205, kernel SHA
+  `d9ca47ab...`, per `v119-artifacts/`) compiled a DIFFERENT sweet_sample.c:
+  grep of the buildtree shows `m30_catrans_commit_state`,
+  `m30_catrans_first_pc/lr`, `m30_catrans_first_tid/pid`, `qt_commit_tx_start/
+  end` declared at lines 37-44 but referenced nowhere; CI log reports them as
+  unused variables. No hook, no sampling, no call-stack capture was compiled.
+- Conclusion: even with a correct cmdline, this diagnostic could not have
+  captured any CA transaction data. The underlying premise is unsound: a kernel
+  timer cannot set a breakpoint on a userspace VM address, and periodic PC/LR
+  sampling cannot reliably identify a specific userspace function's caller.
+
+### Evidence-based path back to the accepted lock screen
+- v81 (commit `7a041e3b`) proved: exact v68 BOOT + CURRENT USERDATA
+  (`4f788a12...`) = Apple logo only, no lock screen, 0 CRASH/lsd/NSException.
+  BOOT is bit-identical to the accepted v68 artifact, so USERDATA is the
+  isolated differing variable.
+- The accepted v68 lock screen used USERDATA `5f2e2aa6...`. Release
+  `complete-userdata-20H392-46239350030` is a byte-exact rebuild of that image
+  (image SHA `5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5`,
+  21,474,836,480 bytes, no modifications). This is the smallest evidence-backed
+  change to restore the native lock screen.
+- NO device write has been performed. Restoring USERDATA is destructive and
+  requires EXPLICIT user authorization before any write. Device is currently
+  disconnected (no ADB device, no Heimdall download-mode device).
+- NEXT (awaiting user decision): (A) restore the complete original USERDATA
+  release and re-verify the lock screen with the known-good v68/v78 BOOT, or
+  (B) a different, sound diagnostic for the UI presentation blocker. Do not
+  reflash the v119 image. No lock-screen success claim from logs or process
+  liveness alone.
