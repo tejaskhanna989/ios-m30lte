@@ -155,6 +155,7 @@ jobs:
           ARCH_CONFIGS: ARM64
           KERNEL_CONFIGS: DEVELOPMENT
           TARGET: DEVELOPMENT
+          RC_DARWIN_KERNEL_VERSION: 22.6.0
         run: |
           set -o pipefail
           echo "=== Building XNU for iOS arm64 ==="
@@ -162,6 +163,7 @@ jobs:
           echo "ARCH_CONFIGS=$ARCH_CONFIGS"
           echo "KERNEL_CONFIGS=$KERNEL_CONFIGS"
           echo "TARGET=$TARGET"
+          echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
           xcrun --sdk iphoneos --show-sdk-path
           make SDKROOT=iphoneos ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEVELOPMENT TARGET=DEVELOPMENT install 2>&1 | tee ../../build.log
       - name: Verify libfirehose_kernel is iOS arm64
