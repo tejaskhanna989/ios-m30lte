@@ -1,13 +1,13 @@
-name: M30LTE iOS 27 XNU Kernel Build
+name: M30LTE iOS 16 XNU Kernel Build (Tahoe 26)
 'on':
   workflow_dispatch:
     inputs:
       xnu_tag:
-        description: Pinned apple-oss-distributions XNU tag for the iOS 27 baseline
+        description: Pinned apple-oss-distributions XNU tag for the iOS 16 baseline
         default: 'xnu-12377.121.6'
       xnu_commit:
         description: Expected git commit SHA of the pinned XNU tag
-        default: 'ac9718fb1af618d5ce8678d0dc6e8a58f252216f'
+        default: 'fa911aa399d4ed27f86f7649fac506a02f6897c7'
       xnu_tarball_sha256:
         description: Expected SHA-256 of the downloaded source tarball
         default: '3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c'
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: xnu-ios26-build-${{ github.ref }}
+  group: xnu-ios16-build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -34,13 +34,13 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 180
     env:
-      TAG: ${{ inputs.xnu_tag }}
+      TAG: xnu-12377.121.6
       COMMIT: fa911aa399d4ed27f86f7649fac506a02f6897c7
-      TAR_SHA: ${{ inputs.xnu_tarball_sha256 }}
-      KERNEL_CONFIG: ${{ inputs.kernel_config }}
+      TAR_SHA: 3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c
+      KERNEL_CONFIG: DEVELOPMENT
       MACHINE_CONFIG: M30LTE
       XNU_TARGET: iphoneos
       DXB_REPO: https://github.com/blacktop/darwin-xnu-build
@@ -49,26 +49,26 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Fetch and verify pinned iOS 27 XNU source
+    - name: Fetch and verify pinned iOS 16 XNU source
       run: |
         set -euo pipefail
-        WORK="${{ runner.temp }}/ios26"
-        mkdir -p "${{ runner.temp }}/ios26"
+        WORK="${{ runner.temp }}/ios16"
+        mkdir -p "${{ runner.temp }}/ios16"
         URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
         echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
-        curl -fL --retry 3 -o "${{ runner.temp }}/ios26/xnu.tar.gz" "$URL"
-        GOT=$(sha256sum "${{ runner.temp }}/ios26/xnu.tar.gz" | cut -d' ' -f1)
+        curl -fL --retry 3 -o "${{ runner.temp }}/ios16/xnu.tar.gz" "$URL"
+        GOT=$(sha256sum "${{ runner.temp }}/ios16/xnu.tar.gz" | cut -d' ' -f1)
         echo "tarball_sha256=$GOT"
         test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
-        mkdir -p "${{ runner.temp }}/ios26/src"
-        tar xzf "${{ runner.temp }}/ios26/xnu.tar.gz" -C "${{ runner.temp }}/ios26/src" --strip-components=1
-        echo "source_files=$(find "${{ runner.temp }}/ios26/src" -type f | wc -l)"
-        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios26/provenance.txt"
+        mkdir -p "${{ runner.temp }}/ios16/src"
+        tar xzf "${{ runner.temp }}/ios16/xnu.tar.gz" -C "${{ runner.temp }}/ios16/src" --strip-components=1
+        echo "source_files=$(find "${{ runner.temp }}/ios16/src" -type f | wc -l)"
+        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios16/provenance.txt"
 
     - name: Apply core M30LTE patch set (minimal working set)
       run: |
         set -euo pipefail
-        WORK="${{ runner.temp }}/ios26"
+        WORK="${{ runner.temp }}/ios16"
         CORE_PATCHES=(
           xnu/patches-ios27/0006-sweet-master-config-open-source-asm-pmap.patch
           xnu/patches-ios27/0019-sweet-builtin-pthread.patch
@@ -103,19 +103,19 @@ jobs:
         for p in "${CORE_PATCHES[@]}"; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
-          git -C "${{ runner.temp }}/ios26/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
-          git -C "${{ runner.temp }}/ios26/src" apply "$ABS"
+          git -C "${{ runner.temp }}/ios16/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
+          git -C "${{ runner.temp }}/ios16/src" apply "$ABS"
         done
-        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios26/applied.txt"
+        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
 
     - name: Verify M30LTE platform identity in patched source
       run: |
         set -euo pipefail
-        WORK="${{ runner.temp }}/ios26"
-        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+        WORK="${{ runner.temp }}/ios16"
+        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
         grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
-        test -f "${{ runner.temp }}/ios26/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
-        echo "PASS: M30LTE target config and machine flags present in iOS 27 source tree"
+        test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+        echo "PASS: M30LTE target config and machine flags present in iOS 16 source tree"
 
     - name: Fetch and setup darwin-xnu-build
       run: |
@@ -136,14 +136,28 @@ jobs:
         sudo chmod +x /usr/local/bin/xcodes
         sw_vers
         ls -d /Applications/Xcode*.app
-        XC=$(ls -d /Applications/Xcode_15*.app 2>/dev/null | sort -V | tail -1)
-        [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | head -1)
+        XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+        [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
         echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
         sudo xcode-select -s "$XC"
         xcodebuild -version
         xcrun --find iig
       env:
         MACOS_VERSION: 13.5
+
+    - name: Preflight: Verify SDK and PrivateHeaders availability
+      run: |
+        set -euo pipefail
+        SDK=$(xcrun --sdk macosx --show-sdk-path)
+        echo "SDK path: $SDK"
+        PLATFORM_HEADERS="$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform"
+        if [ ! -d "$PLATFORM_HEADERS" ]; then
+          echo "ERROR: PrivateHeaders/platform not found at $PLATFORM_HEADERS"
+          echo "Available Kernel.framework headers:"
+          find "$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/Kernel.framework/Versions/A" -name "*.h" -o -name "*.tbd" 2>/dev/null | head -20
+          exit 1
+        fi
+        echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
 
     - name: Build XNU kernel
       working-directory: dxb
@@ -248,8 +262,9 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-buildtree-ios26
+        name: xnu-buildtree-ios16
         path: buildtree.tgz
+        retention-days: 1
     - name: Collect
       if: always()
       run: |
@@ -260,20 +275,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-kernel-ios26
-        path: dxb/fakeroot/
-        if-no-files-found: warn
-    - name: Collect
-      if: always()
-      run: |
-        echo "=== Collecting build artifacts ==="
-        find dxb -name 'kernel*' -o -name 'mach*' -o -name '*.log' | head -20
-        ls -la dxb/fakeroot/mach.* 2>/dev/null || true
-        ls -la dxb/fakeroot/System/Library/Kernels/ 2>/dev/null || true
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: xnu-kernel-ios26
+        name: xnu-kernel-ios16
         path: dxb/fakeroot/
         if-no-files-found: warn
         retention-days: 1
