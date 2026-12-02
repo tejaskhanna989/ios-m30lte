@@ -4238,3 +4238,17 @@ authorization for a BOOT-only test of candidate v6.
   (identity.txt, userdata-write.log, source/readback first-64 SHA files,
   boot-flash.log, boot-resume.log, raw pstore, decoded-pmsg.txt). Commit this
   handoff before any further device operation.
+
+### Second boot — settling hypothesis DISPROVEN (2026-12-02)
+- Rebooted from TWRP at `08:32:09Z` with the SAME restored BOOT+USERDATA; no
+  writes, no flashes. User observation at ~12 min (`08:44Z`): **Apple logo
+  only**, no lock screen. The first-boot setup hypothesis is therefore rejected.
+- Decisive conclusion: byte-exact restoration of BOTH the accepted v68 BOOT and
+  the original USERDATA `5f2e2aa6...`, across two boots, does NOT reproduce the
+  accepted v68 native lock screen. The differing factor is device state
+  accumulated since v68 (NVRAM/activation/setup/persistent state) or UI commit
+  timing — not the BOOT or USERDATA bytes. No further blind restore is
+  justified. No lock-screen success claim.
+- Device state: left booted in iOS after the second boot (no ADB gadget). Any
+  further physical step requires the user to return it to TWRP and to authorize
+  a targeted diagnostic; no further write is authorized by this handoff.

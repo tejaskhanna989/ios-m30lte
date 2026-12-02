@@ -20,3 +20,9 @@ Conclusion: byte-exact restoration of BOTH accepted v68 BOOT and original
 USERDATA 5f2e2aa6... does not reproduce the lock screen. USERDATA content alone
 is insufficient; device state accumulated since v68 (NVRAM/activation/setup/
 timing) or FB commit timing differs. NO lock-screen success claim.
+
+=== SECOND BOOT (2026-12-02) ===
+reboot=2026-12-02T08:32:09Z
+observation=~12min after reboot
+result=Apple logo only, NO lock screen (user-confirmed)
+conclusion=first-boot settling hypothesis DISPROVEN; byte-exact v68 BOOT+USERDATA across 2 boots does not reproduce lock screen; differing factor is device state/timing, not disk bytes. No further blind restore justified.
