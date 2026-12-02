@@ -139,12 +139,13 @@ jobs:
           echo "SDK path: $SDK"
           PLATFORM_HEADERS="$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform"
           if [ ! -d "$PLATFORM_HEADERS" ]; then
-            echo "ERROR: PrivateHeaders/platform not found at $PLATFORM_HEADERS"
+            echo "WARNING: PrivateHeaders/platform not found at $PLATFORM_HEADERS (expected on macOS 26+)"
             echo "Available Kernel.framework headers:"
             find "$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/Kernel.framework/Versions/A" -name "*.h" -o -name "*.tbd" 2>/dev/null | head -20
-            exit 1
+            echo "Continuing with iOS SDK build..."
+          else
+            echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
-          echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
       - name: Build XNU kernel (iOS SDK direct)
         working-directory: dxb/xnu
         env:
