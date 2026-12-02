@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           PATCHES="xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch"
-          COUNT=$(bash -c "ls $PATCHES | wc -l")
+          COUNT=$(ls xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch | wc -l)
           test "$COUNT" -eq 63 || { echo "expected 63 iOS 27 patches (25 base + 38 rebased + 0004 M30LTE config + 0003 fbcon + 0061/0124), got $COUNT" >&2; exit 1; }
           for p in $PATCHES; do
             ABS="$(realpath "$p")"
