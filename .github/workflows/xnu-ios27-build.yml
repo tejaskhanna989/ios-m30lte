@@ -149,8 +149,10 @@ jobs:
       working-directory: dxb
       env:
         MAKEFLAGS: -k
+        MACOS_VERSION: 13.5
       run: |
         set -o pipefail
+        export MACOS_VERSION=13.5
         bash build.sh 2>&1 | tee ../build.log
 
     - name: Verify libfirehose_kernel is iOS arm64
