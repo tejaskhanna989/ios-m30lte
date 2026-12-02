@@ -81,7 +81,7 @@ jobs:
 
         grep -q ''SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE'' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
 
-        grep -q ''MACHINE_FLAGS_ARM64_M30LTE'' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
 
         test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
 
@@ -128,16 +128,29 @@ jobs:
         xcrun --find iig'
     - name: 'Preflight: Verify SDK and PrivateHeaders availability'
       run: "set -euo pipefail\nSDK=$(xcrun --sdk macosx --show-sdk-path)\necho \"SDK path: $SDK\"\nPLATFORM_HEADERS=\"$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/PrivateHeaders/platform\"\nif [ ! -d \"$PLATFORM_HEADERS\" ]; then\n  echo \"ERROR: PrivateHeaders/platform not found at $PLATFORM_HEADERS\"\n  echo \"Available Kernel.framework headers:\"\n  find \"$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/Kernel.framework/Versions/A\" -name \"*.h\" -o -name \"*.tbd\" 2>/dev/null | head -20\n  exit 1\nfi\necho \"PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS\""
-    - name: Build XNU kernel
-      working-directory: dxb
+    - name: Build XNU kernel (iOS SDK direct)
+      working-directory: dxb/xnu
       env:
         MAKEFLAGS: -k
-        MACOS_VERSION: '13.5'
+        SDKROOT: iphoneos
+        ARCH_CONFIGS: ARM64
+        KERNEL_CONFIGS: DEVELOPMENT
+        TARGET: DEVELOPMENT
       run: 'set -o pipefail
 
-        export MACOS_VERSION=13.5
+        echo "=== Building XNU for iOS arm64 ==="
 
-        bash build.sh 2>&1 | tee ../build.log'
+        echo "SDKROOT=$SDKROOT"
+
+        echo "ARCH_CONFIGS=$ARCH_CONFIGS"
+
+        echo "KERNEL_CONFIGS=$KERNEL_CONFIGS"
+
+        echo "TARGET=$TARGET"
+
+        xcrun --sdk iphoneos --show-sdk-path
+
+        make SDKROOT=iphoneos ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEVELOPMENT TARGET=DEVELOPMENT install 2>&1 | tee ../../build.log'
     - name: Verify libfirehose_kernel is iOS arm64
       working-directory: dxb
       run: "echo \"=== libfirehose_kernel.a object platforms ===\"\nfor obj in $(find build/libfirehose_kernel.obj -name '*.o' | head -5); do\n  echo \"-- $obj\"\n  xcrun llvm-lipo -archs \"$obj\" 2>/dev/null || true\n  otool -l \"$obj\" 2>/dev/null | grep -A2 LC_BUILD_VERSION | head -4 || true\ndone\necho \"=== archive presence ===\"\nls -la fakeroot/usr/local/lib/kernel/libfirehose_kernel.a"
