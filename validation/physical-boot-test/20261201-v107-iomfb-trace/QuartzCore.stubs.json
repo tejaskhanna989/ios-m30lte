@@ -1,0 +1,42 @@
+{
+  "binary": "/home/tejas/opencode-work/v107-evidence/extracted/QuartzCore",
+  "matches": [
+    {
+      "addr": "0x1885518c4",
+      "index": 16883,
+      "ordinal": 678,
+      "symbol": "_IOMobileFramebufferGetBlock"
+    },
+    {
+      "addr": "0x188551a38",
+      "index": 16914,
+      "ordinal": 709,
+      "symbol": "_IOMobileFramebufferSupportedFrameInfo"
+    },
+    {
+      "addr": "0x188551a50",
+      "index": 16916,
+      "ordinal": 711,
+      "symbol": "_IOMobileFramebufferSwapBegin"
+    },
+    {
+      "addr": "0x188551a80",
+      "index": 16920,
+      "ordinal": 715,
+      "symbol": "_IOMobileFramebufferSwapEnd"
+    },
+    {
+      "addr": "0x188551b10",
+      "index": 16932,
+      "ordinal": 727,
+      "symbol": "_IOMobileFramebufferSwapWait"
+    },
+    {
+      "addr": "0x18855184c",
+      "index": 16873,
+      "ordinal": 668,
+      "symbol": "_IOMobileFramebufferChangeFrameInfo"
+    }
+  ],
+  "stub_count": 1225
+}

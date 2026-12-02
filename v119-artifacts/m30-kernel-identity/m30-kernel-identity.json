@@ -1,0 +1,12 @@
+{
+  "kernel_config": "DEVELOPMENT",
+  "machine_config": "M30LTE",
+  "xnu_target": "iphoneos",
+  "macos_version": "13.5",
+  "dxb_sha": "663906528d1cd5ea8fde7de6f16de73db9511549",
+  "commit": "3f383c425f300f4eefafea02cd80c019df673698",
+  "run_id": "46727305205",
+  "kernel_path": "dxb/fakeroot/mach.development.m30lte",
+  "kernel_sha256": "d9ca47abbf3481a0f4be17d4cb03d15888f28e02f6b2d2837bff5237e774c44e",
+  "kernel_size_bytes": 16807928
+}

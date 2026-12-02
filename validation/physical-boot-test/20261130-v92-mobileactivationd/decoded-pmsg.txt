@@ -1,0 +1,125 @@
+# M30LTE pstore pmsg decode
+# input_sha256=bd86684d39343db8d4f45df66f2b812de7b3880d21c641c2e876694d377cdedc
+# input_bytes=16372 records=120 consumed=16372 clean=False
+[000] @0x000021 len= 78 XNU: M30 FB: staged #3 id=3 mask=0x1 layers=2/0/0/0 dirty=1
+[001] @0x00006f len= 81 XNU: M30 FB: present #3 copied=10108800 skip=9 last=1 mask=0x1
+[002] @0x0000c0 len= 55 XNU: M30 FB: done #3 copied=10108800
+[003] @0x0000f7 len= 54 XNU: M30 FB: notify mask=0x0 done=3
+[004] @0x00012d len=107 XNU: M30 FB: v=5400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[005] @0x000198 len=107 XNU: M30 FB: v=6000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[006] @0x000203 len= 44 XNU: M30 LS DIAG sample 1
+[007] @0x00022f len= 81 XNU: SMP lsd[98] slide 0x2d314000 mh 0x100888000 budget 16 KiB
+[008] @0x000280 len=194 XNU: SMP lsd t0 pc 0x1ef925538 lr 0x1bae6a454 sp 0x16f577650 bt 0x1bae6ae00 0x1bae59ab4 0x1bae596ec 0x1af024ea8 0x1af01e654 0x1baeac780 0x1bae4d64c 0x1af000b44 0x1d1938344 0x0
+[009] @0x000342 len=190 XNU: SMP lsd t1 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f5fe680 bt 0x1bae4cca0 0x1af01ebfc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[010] @0x000400 len=253 XNU: SMP lsd t2 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16f684fe0 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1f1f50c88 0x1f1f63a60 0x1c9cd8dc4 0x1f1f638cc 0x1de4d5e20 0x1de4d60b4 0x1de4f8bac 0x1de50c1d0 0x1de50d324 0x
+[011] @0x0004fd len=253 XNU: SMP lsd t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f716200 bt 0x1bae4cca0 0x1aefdb990 0x1aefdb8c4 0x1ae4fa940 0x1ae9d4f4c 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[012] @0x0005fa len=238 XNU: SMP lsd t4 pc 0x1aefcc688 lr 0x1aef15390 sp 0x16f7a2b00 bt 0x1aef152a4 0x1aef13ae8 0x1b4169f40 0x1b411b1c8 0x1aefc38d0 0x1bae5940c 0x1baeac780 0x1bae4e73c 0x1bae4de60 0x1bae5bab0 0x1bae5c2ac 0x1feeaeb94 0x1feeae720
+[013] @0x0006e8 len= 94 XNU: SMP lsd t5 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f8bab40 bt 0x1feeae720
+[014] @0x000746 len= 89 XNU: SMP SpringBoard[27] slide 0x2d314000 mh 0x100ef0000 budget 16 KiB
+[015] @0x00079f len=253 XNU: SMP SpringBoard t0 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16ef09960 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1ae520224 0x1ae4b9cb0 0x1ae4b86e0 0x1ae4b861c 0x1aefc4f34 0x1aef0d8d8 0x1aef9d8e4 0x1aef04bc0 0x1aef
+[016] @0x00089c len=246 XNU: SMP SpringBoard t1 pc 0x1ef925ad0 lr 0x1fee15d08 sp 0x16f0221f0 bt 0x1aef9d7b8 0x1aef04bc0 0x1aefca238 0x1aeeef7bc 0x1aef242bc 0x1cf9a68bc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[017] @0x000992 len=102 XNU: SMP SpringBoard t2 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f1c6b40 bt 0x1feeae720
+[018] @0x0009f8 len=222 XNU: SMP SpringBoard t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f252680 bt 0x1bae4c6f4 0x1bae59ad4 0x1bae596ec 0x1c9cd8980 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[019] @0x000ad6 len=102 XNU: SMP SpringBoard t4 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f2defc0 bt 0x1feeae720
+[020] @0x000b3c len= 66 XNU: SMP SpringBoard t5 pc 0x0 lr 0x0 sp 0x0 bt
+[021] @0x000b7e len=107 XNU: M30 FB: v=6600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[022] @0x000be9 len=107 XNU: M30 FB: v=7200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[023] @0x000c54 len=107 XNU: M30 FB: v=7800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[024] @0x000cbf len=107 XNU: M30 FB: v=8400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[025] @0x000d2a len=107 XNU: M30 FB: v=9000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[026] @0x000d95 len=107 XNU: M30 FB: v=9600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[027] @0x000e00 len= 44 XNU: M30 LS DIAG sample 2
+[028] @0x000e2c len= 81 XNU: SMP lsd[98] slide 0x2d314000 mh 0x100888000 budget 16 KiB
+[029] @0x000e7d len=194 XNU: SMP lsd t0 pc 0x1ef925538 lr 0x1bae6a454 sp 0x16f577650 bt 0x1bae6ae00 0x1bae59ab4 0x1bae596ec 0x1af024ea8 0x1af01e654 0x1baeac780 0x1bae4d64c 0x1af000b44 0x1d1938344 0x0
+[030] @0x000f3f len=190 XNU: SMP lsd t1 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f5fe680 bt 0x1bae4cca0 0x1af01ebfc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[031] @0x000ffd len=253 XNU: SMP lsd t2 pc 0x1ff306fc4 lr 0x1de509a10 sp 0x16f6892c0 bt 0x1de50a348 0x1de4f78ac 0x1de4f6c2c 0x1de50c1ac 0x1de50d324 0x1de4df7d0 0x1de504468 0x1de4cb828 0x1de4cad14 0x1de504388 0x1de4df514 0x1de4e03b8 0x1de50da68 0x1de4f0520 0x
+[032] @0x0010fa len=253 XNU: SMP lsd t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f716200 bt 0x1bae4cca0 0x1aefdb990 0x1aefdb8c4 0x1ae4fa940 0x1ae9d4f4c 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[033] @0x0011f7 len=253 XNU: SMP lsd t4 pc 0x1d1925888 lr 0x1d192583c sp 0x16f82dfa0 bt 0x1d1925788 0x1ad3d54b4 0x1ae9db7a4 0x1ae9db630 0x1ae9d4a38 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[034] @0x0012f4 len= 94 XNU: SMP lsd t5 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f8bafc0 bt 0x1feeae720
+[035] @0x001352 len= 94 XNU: SMP lsd t6 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f946ac0 bt 0x1feeae720
+[036] @0x0013b0 len= 94 XNU: SMP lsd t7 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f9d2fc0 bt 0x1feeae720
+[037] @0x00140e len= 89 XNU: SMP SpringBoard[27] slide 0x2d314000 mh 0x100ef0000 budget 16 KiB
+[038] @0x001467 len=253 XNU: SMP SpringBoard t0 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16ef09960 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1ae520224 0x1ae4b9cb0 0x1ae4b86e0 0x1ae4b861c 0x1aefc4f34 0x1aef0d8d8 0x1aef9d8e4 0x1aef04bc0 0x1aef
+[039] @0x001564 len=246 XNU: SMP SpringBoard t1 pc 0x1ef925ad0 lr 0x1fee15d08 sp 0x16f0221f0 bt 0x1aef9d7b8 0x1aef04bc0 0x1aefca238 0x1aeeef7bc 0x1aef242bc 0x1cf9a68bc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[040] @0x00165a len=102 XNU: SMP SpringBoard t2 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f1c6fc0 bt 0x1feeae720
+[041] @0x0016c0 len=222 XNU: SMP SpringBoard t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f252680 bt 0x1bae4c6f4 0x1bae59ad4 0x1bae596ec 0x1c9cd8980 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[042] @0x00179e len=102 XNU: SMP SpringBoard t4 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f2deb30 bt 0x1feeae720
+[043] @0x001804 len= 66 XNU: SMP SpringBoard t5 pc 0x0 lr 0x0 sp 0x0 bt
+[044] @0x001846 len=108 XNU: M30 FB: v=10200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[045] @0x0018b2 len=108 XNU: M30 FB: v=10800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[046] @0x00191e len=108 XNU: M30 FB: v=11400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[047] @0x00198a len=108 XNU: M30 FB: v=12000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[048] @0x0019f6 len=108 XNU: M30 FB: v=12600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[049] @0x001a62 len= 44 XNU: M30 LS DIAG sample 3
+[050] @0x001a8e len= 81 XNU: SMP lsd[98] slide 0x2d314000 mh 0x100888000 budget 16 KiB
+[051] @0x001adf len=194 XNU: SMP lsd t0 pc 0x1ef925538 lr 0x1bae6a454 sp 0x16f577650 bt 0x1bae6ae00 0x1bae59ab4 0x1bae596ec 0x1af024ea8 0x1af01e654 0x1baeac780 0x1bae4d64c 0x1af000b44 0x1d1938344 0x0
+[052] @0x001ba1 len=190 XNU: SMP lsd t1 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f5fe680 bt 0x1bae4cca0 0x1af01ebfc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[053] @0x001c5f len=253 XNU: SMP lsd t2 pc 0x1ae47b004 lr 0x1ae45c674 sp 0x16f6889c0 bt 0x1ae454abc 0x1b41892a8 0x1aeeed050 0x1aeef8470 0x1aef98d90 0x1aef994b4 0x1aeff2470 0x1aef1a8f0 0x1aef60290 0x1aef6f8d8 0x1baeac780 0x1bae59830 0x1aef69cd4 0x1aef6ad18 0x
+[054] @0x001d5c len=253 XNU: SMP lsd t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f716200 bt 0x1bae4cca0 0x1aefdb990 0x1aefdb8c4 0x1ae4fa940 0x1ae9d4f4c 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[055] @0x001e59 len= 94 XNU: SMP lsd t4 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f946fc0 bt 0x1feeae720
+[056] @0x001eb7 len= 94 XNU: SMP lsd t5 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f9d2fc0 bt 0x1feeae720
+[057] @0x001f15 len= 94 XNU: SMP lsd t6 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f7a2fc0 bt 0x1feeae720
+[058] @0x001f73 len= 89 XNU: SMP SpringBoard[27] slide 0x2d314000 mh 0x100ef0000 budget 16 KiB
+[059] @0x001fcc len=253 XNU: SMP SpringBoard t0 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16ef09960 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1ae520224 0x1ae4b9cb0 0x1ae4b86e0 0x1ae4b861c 0x1aefc4f34 0x1aef0d8d8 0x1aef9d8e4 0x1aef04bc0 0x1aef
+[060] @0x0020c9 len=246 XNU: SMP SpringBoard t1 pc 0x1ef925ad0 lr 0x1fee15d08 sp 0x16f0221f0 bt 0x1aef9d7b8 0x1aef04bc0 0x1aefca238 0x1aeeef7bc 0x1aef242bc 0x1cf9a68bc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[061] @0x0021bf len=222 XNU: SMP SpringBoard t2 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f252680 bt 0x1bae4c6f4 0x1bae59ad4 0x1bae596ec 0x1c9cd8980 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[062] @0x00229d len=102 XNU: SMP SpringBoard t3 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f2deb30 bt 0x1feeae720
+[063] @0x002303 len= 66 XNU: SMP SpringBoard t4 pc 0x0 lr 0x0 sp 0x0 bt
+[064] @0x002345 len=108 XNU: M30 FB: v=13200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[065] @0x0023b1 len=108 XNU: M30 FB: v=13800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[066] @0x00241d len=108 XNU: M30 FB: v=14400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[067] @0x002489 len=108 XNU: M30 FB: v=15000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[068] @0x0024f5 len=108 XNU: M30 FB: v=15600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[069] @0x002561 len=108 XNU: M30 FB: v=16200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[070] @0x0025cd len= 44 XNU: M30 LS DIAG sample 4
+[071] @0x0025f9 len= 81 XNU: SMP lsd[98] slide 0x2d314000 mh 0x100888000 budget 16 KiB
+[072] @0x00264a len=194 XNU: SMP lsd t0 pc 0x1ef925538 lr 0x1bae6a454 sp 0x16f577650 bt 0x1bae6ae00 0x1bae59ab4 0x1bae596ec 0x1af024ea8 0x1af01e654 0x1baeac780 0x1bae4d64c 0x1af000b44 0x1d1938344 0x0
+[073] @0x00270c len=190 XNU: SMP lsd t1 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f5fe680 bt 0x1bae4cca0 0x1af01ebfc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[074] @0x0027ca len=253 XNU: SMP lsd t2 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16f684ef0 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1f1f50c88 0x1f1f62a54 0x1c9cd8dc4 0x1f1f62780 0x1de4f7024 0x1de4e5e68 0x1de4e7388 0x1de4e709c 0x1de50c260 0x
+[075] @0x0028c7 len=253 XNU: SMP lsd t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f716200 bt 0x1bae4cca0 0x1aefdb990 0x1aefdb8c4 0x1ae4fa940 0x1ae9d4f4c 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[076] @0x0029c4 len= 94 XNU: SMP lsd t4 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f9d2b30 bt 0x1feeae720
+[077] @0x002a22 len= 94 XNU: SMP lsd t5 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f7a2b30 bt 0x1feeae720
+[078] @0x002a80 len= 94 XNU: SMP lsd t6 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f82efc0 bt 0x1feeae720
+[079] @0x002ade len= 89 XNU: SMP SpringBoard[27] slide 0x2d314000 mh 0x100ef0000 budget 16 KiB
+[080] @0x002b37 len=253 XNU: SMP SpringBoard t0 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16ef09960 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1ae520224 0x1ae4b9cb0 0x1ae4b86e0 0x1ae4b861c 0x1aefc4f34 0x1aef0d8d8 0x1aef9d8e4 0x1aef04bc0 0x1aef
+[081] @0x002c34 len=246 XNU: SMP SpringBoard t1 pc 0x1ef925ad0 lr 0x1fee15d08 sp 0x16f0221f0 bt 0x1aef9d7b8 0x1aef04bc0 0x1aefca238 0x1aeeef7bc 0x1aef242bc 0x1cf9a68bc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[082] @0x002d2a len=222 XNU: SMP SpringBoard t2 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f252680 bt 0x1bae4c6f4 0x1bae59ad4 0x1bae596ec 0x1c9cd8980 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[083] @0x002e08 len=102 XNU: SMP SpringBoard t3 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f2deb30 bt 0x1feeae720
+[084] @0x002e6e len= 66 XNU: SMP SpringBoard t4 pc 0x0 lr 0x0 sp 0x0 bt
+[085] @0x002eb0 len=108 XNU: M30 FB: v=16800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[086] @0x002f1c len=108 XNU: M30 FB: v=17400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[087] @0x002f88 len=108 XNU: M30 FB: v=18000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[088] @0x002ff4 len=108 XNU: M30 FB: v=18600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[089] @0x003060 len=108 XNU: M30 FB: v=19200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[090] @0x0030cc len=108 XNU: M30 FB: v=19800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[091] @0x003138 len= 44 XNU: M30 LS DIAG sample 5
+[092] @0x003164 len= 81 XNU: SMP lsd[98] slide 0x2d314000 mh 0x100888000 budget 16 KiB
+[093] @0x0031b5 len=194 XNU: SMP lsd t0 pc 0x1ef925538 lr 0x1bae6a454 sp 0x16f577650 bt 0x1bae6ae00 0x1bae59ab4 0x1bae596ec 0x1af024ea8 0x1af01e654 0x1baeac780 0x1bae4d64c 0x1af000b44 0x1d1938344 0x0
+[094] @0x003277 len=190 XNU: SMP lsd t1 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f5fe680 bt 0x1bae4cca0 0x1af01ebfc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[095] @0x003335 len=253 XNU: SMP lsd t2 pc 0x1ef9293fc lr 0x1bb7e2b2c sp 0x16f688810 bt 0x1bb7eda48 0x1bb7e9500 0x1ff306384 0x1ff308228 0x1ff307030 0x1de509a10 0x1de50a348 0x1de4f78ac 0x1de4f6c2c 0x1de50c1ac 0x1de50d324 0x1de4df7d0 0x1de504468 0x1de4cb828 0x
+[096] @0x003432 len=253 XNU: SMP lsd t3 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f716200 bt 0x1bae4cca0 0x1aefdb990 0x1aefdb8c4 0x1ae4fa940 0x1ae9d4f4c 0x1ae9d6584 0x1ae9d6084 0x1fef03788 0x1fef03b68 0x1baeac834 0x1bae642a0 0x1bae52168 0x1bae64e78 0x1bae52168 0x
+[097] @0x00352f len= 94 XNU: SMP lsd t4 pc 0x1ef9254f0 lr 0x1feeaec1c sp 0x16f7a2b40 bt 0x1feeae720
+[098] @0x00358d len= 89 XNU: SMP SpringBoard[27] slide 0x2d314000 mh 0x100ef0000 budget 16 KiB
+[099] @0x0035e6 len=253 XNU: SMP SpringBoard t0 pc 0x1ef925030 lr 0x1ef936b18 sp 0x16ef09960 bt 0x1ef936db8 0x1ef925524 0x1bae62ec4 0x1bae6325c 0x1fef020ec 0x1ae520224 0x1ae4b9cb0 0x1ae4b86e0 0x1ae4b861c 0x1aefc4f34 0x1aef0d8d8 0x1aef9d8e4 0x1aef04bc0 0x1aef
+[100] @0x0036e3 len=246 XNU: SMP SpringBoard t1 pc 0x1ef925ad0 lr 0x1fee15d08 sp 0x16f0221f0 bt 0x1aef9d7b8 0x1aef04bc0 0x1aefca238 0x1aeeef7bc 0x1aef242bc 0x1cf9a68bc 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[101] @0x0037d9 len=222 XNU: SMP SpringBoard t2 pc 0x1ef925ad0 lr 0x1bae4c908 sp 0x16f252680 bt 0x1bae4c6f4 0x1bae59ad4 0x1bae596ec 0x1c9cd8980 0x1baeab7a8 0x1baeac780 0x1bae52298 0x1bae52da0 0x1bae5cdc8 0x1feeaebd0 0x1feeae720
+[102] @0x0038b7 len= 66 XNU: SMP SpringBoard t3 pc 0x0 lr 0x0 sp 0x0 bt
+[103] @0x0038f9 len=108 XNU: M30 FB: v=20400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[104] @0x003965 len=108 XNU: M30 FB: v=21000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[105] @0x0039d1 len=108 XNU: M30 FB: v=21600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[106] @0x003a3d len=108 XNU: M30 FB: v=22200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[107] @0x003aa9 len=108 XNU: M30 FB: v=22800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[108] @0x003b15 len= 59 XNU: M30 LS DIAG stopped after 6 samples
+[109] @0x003b50 len=108 XNU: M30 FB: v=23400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[110] @0x003bbc len=108 XNU: M30 FB: v=24000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[111] @0x003c28 len=108 XNU: M30 FB: v=24600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[112] @0x003c94 len=108 XNU: M30 FB: v=25200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[113] @0x003d00 len=108 XNU: M30 FB: v=25800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[114] @0x003d6c len=108 XNU: M30 FB: v=26400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[115] @0x003dd8 len=108 XNU: M30 FB: v=27000 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[116] @0x003e44 len=108 XNU: M30 FB: v=27600 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[117] @0x003eb0 len=108 XNU: M30 FB: v=28200 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[118] @0x003f1c len=108 XNU: M30 FB: v=28800 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+[119] @0x003f88 len=108 XNU: M30 FB: v=29400 sw=3 pr=3 copied=30326400 skip=9 last=1 dirty=0 power=0 cl=1 ticks=2
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x20
+# WARNING: framing was not fully valid; output may be incomplete

@@ -1,0 +1,901 @@
+{
+  "result": "PASS",
+  "manifest": "m30-patch-manifest.tsv",
+  "patch_dir": "xnu/patches-minimal",
+  "counts": {
+    "on_disk": 170,
+    "upstream_on_disk": 178,
+    "manifest_rows": 178,
+    "applied": 173,
+    "allowed_skip": 5,
+    "failed": 0
+  },
+  "kernel_sha256": "4934121659d880bb9f835686e7896cc30782ab75230346de2e9628f362653d7e",
+  "allowlist_entries": 9,
+  "applied_patches": [
+    {
+      "order": 1,
+      "name": "0001-new-clang-drop-removed-auto-var-init-flag.patch",
+      "sha256": "c057dea49d5bcccbc7d317d60f91cc8062689fd26d3d739f709e279bddb56a1c"
+    },
+    {
+      "order": 2,
+      "name": "0002-new-clang-backport-UIO_STACKBUF.patch",
+      "sha256": "19f7571eb90608ef66f1d8cf9dee5333d4fbbccbfeee9ea244b90cb4a4240727"
+    },
+    {
+      "order": 3,
+      "name": "0003-sweet-framebuffer-serial-console.patch",
+      "sha256": "ff08f768b0e7d830efd1cab98b8cb18e66c60935c4b640e74146e5c1cbb5371c"
+    },
+    {
+      "order": 4,
+      "name": "0004-sweet-machine-config.patch",
+      "sha256": "b18a77a0b994871937a0b4138906f9f1693153c61eca6e598018271360ad5432"
+    },
+    {
+      "order": 5,
+      "name": "0005-non-pac-build-fixes.patch",
+      "sha256": "b84deb9b9e5b8426aca7b713c3c5b5829e4e22354dd86d64329f14b15704d58c"
+    },
+    {
+      "order": 6,
+      "name": "0006-sweet-master-config-open-source-asm-pmap.patch",
+      "sha256": "c7cf993c8362a689371f2b819903792be2deb5032e9ea7edc20a4abd627e233f"
+    },
+    {
+      "order": 7,
+      "name": "0007-sweet-stub-apple-internal-headers.patch",
+      "sha256": "39c526fc5a9c94d742d60e54c14ae18577e8fc57ba4ab37ff69262cc0e0cb368"
+    },
+    {
+      "order": 8,
+      "name": "0008-sweet-fill-closed-lib-gaps-kpc-stub.patch",
+      "sha256": "9788087e2441cb9c603579c322582964449bb2b66eda0ccbdbd352a9344b5eab"
+    },
+    {
+      "order": 9,
+      "name": "0009-sweet-drop-apple-soc-only-exports.patch",
+      "sha256": "926310ee2529a634a998caddb277c7b51084946cedccb3a8fd5563ec9f168e33"
+    },
+    {
+      "order": 10,
+      "name": "0010-sweet-early-framebuffer-debug.patch",
+      "sha256": "bdc940de4f8d51b0d254b89e54036dcbfd1e33baaaa13267ae2b9ad980046c5a"
+    },
+    {
+      "order": 11,
+      "name": "0011-sweet-physmap-alignment-padding.patch",
+      "sha256": "deae95171ab6615defcd45639961fb0a52ccb688d90a6478df85266ad86a981c"
+    },
+    {
+      "order": 12,
+      "name": "0012-sweet-keep-debug-console-after-ttbr0.patch",
+      "sha256": "0219586fa6aebf7eaac87fc23dbe3d60078e513c91b086ce6d3be2463f5894f2"
+    },
+    {
+      "order": 13,
+      "name": "0013-sweet-kmem-rng-without-corecrypto.patch",
+      "sha256": "0d32d1e072b7ff73e24f7e032a60417f48fa18b0efce53bbc417a2d7ab92d878"
+    },
+    {
+      "order": 14,
+      "name": "0014-sweet-kernel-hmac-prng.patch",
+      "sha256": "565c9bfcca9140a4aca16c0bc5c3da1188624ce8b9ce44ca110be188fe95dba2"
+    },
+    {
+      "order": 15,
+      "name": "0015-sweet-unavailable-trust-cache-runtime.patch",
+      "sha256": "4d1301ad45814f5ee13f7dd549fcb476357bef37151ee034332b8064b4cfced7"
+    },
+    {
+      "order": 16,
+      "name": "0016-sweet-device-tree-platform-expert.patch",
+      "sha256": "5ee09a513d21da8426b589728ca8ae99cd4974731ff7a4665ba9dcb46eee37da"
+    },
+    {
+      "order": 17,
+      "name": "0017-sweet-device-tree-virtual-timer-irq.patch",
+      "sha256": "aa2f6a288f6e1976c12a351242c2dd462a639974a8004cbf746871c8e604dc03"
+    },
+    {
+      "order": 18,
+      "name": "0018-sweet-boot-cpu-driver.patch",
+      "sha256": "a032adeda275bb0d4cf7eb568f744814f4974e52655ae27551e8a40b72730de5"
+    },
+    {
+      "order": 19,
+      "name": "0019-sweet-builtin-pthread.patch",
+      "sha256": "0d3192eeaa7d7bbafe75bf63e14423733452e4a80ca478f1d01cf9ed6e4e0b31"
+    },
+    {
+      "order": 20,
+      "name": "0020-sweet-portable-aes-cbc.patch",
+      "sha256": "ac85f51e9c6e763b159f49cabfb9f3631b228005a46f2c252ec65bffedf2c0fa"
+    },
+    {
+      "order": 21,
+      "name": "0021-sweet-mockfs-ramdisk-root.patch",
+      "sha256": "1569de03128f9a390e13b7372eda003ce0209acf30836297de8b62842faae0cd"
+    },
+    {
+      "order": 22,
+      "name": "0022-sweet-ramdisk-root-without-iomedia.patch",
+      "sha256": "7c6c6721fba7037d8c32c94982961e00aeff7928d820d9899a73d16fe1c21cd7"
+    },
+    {
+      "order": 23,
+      "name": "0023-sweet-builtin-sha256-for-libkern.patch",
+      "sha256": "cbc6e8cccfb98bb6e9e6dfece9c7ddf191b9ae59f232b469eb0f89c6f73b5747"
+    },
+    {
+      "order": 24,
+      "name": "0024-sweet-mockfs-virtual-ramdisk-io.patch",
+      "sha256": "cbfd1aaf6eaaa67875239ade90e2bba8859ec40c4688a34152dea9d53a01b54b"
+    },
+    {
+      "order": 25,
+      "name": "0025-sweet-builtin-amfi-no-entitlements.patch",
+      "sha256": "f27e48b6c5184771dfd17943c2effb408b69644c08f8aeb4a5741bab33c0dcaf"
+    },
+    {
+      "order": 26,
+      "name": "0026-sweet-builtin-hfs.patch",
+      "sha256": "6e28ced0bfff64283ad554f5bbf4dfe4c4bb91f58a1f4cd8ad57319ae5d61de3"
+    },
+    {
+      "order": 27,
+      "name": "0027-sweet-bearssl-md5.patch",
+      "sha256": "0584dfeb7e7a468e6f18fd160a84827bf5e9c569bd638733ba47dc99da0f6b70"
+    },
+    {
+      "order": 28,
+      "name": "0028-sweet-ufs-root-device.patch",
+      "sha256": "69d26f7089a9989062136d1371de58a27840421721824825f2f9952ea286bfad"
+    },
+    {
+      "order": 29,
+      "name": "0029-sweet-unsealed-root-volume.patch",
+      "sha256": "2173f3ae68706667d2657545b3d0b0b72badee50aea02dcc0ad2ce8bd2eaad47"
+    },
+    {
+      "order": 30,
+      "name": "0030-sweet-ufs-writes.patch",
+      "sha256": "ff41aca52b9d2ff27b0a03e268365581cb5da0b1f9ab20c0cb0298fdb16fbac9"
+    },
+    {
+      "order": 31,
+      "name": "0031-sweet-read-write-root.patch",
+      "sha256": "05d5b2d5e0b846c2917173da7c3fc922f0b6defd43cd0865c00c8f57d5e4f42a"
+    },
+    {
+      "order": 32,
+      "name": "0032-sweet-bearssl-sha1.patch",
+      "sha256": "94ccccb92c6f09d10fe1fa0d98e70f35f1b421b7dc57908d597eefa4d49ceb1c"
+    },
+    {
+      "order": 33,
+      "name": "0033-sweet-bearssl-sha384-sha512.patch",
+      "sha256": "54885ff0d9bf0c718f39dd505dad8bdea8d11143739dd44b241fa9faa105a112"
+    },
+    {
+      "order": 34,
+      "name": "0034-sweet-ufs-dma-above-4g.patch",
+      "sha256": "0f8d2964b12ff6fa15ff5f7e6be1d3c290b4efb30abc5b7d0ae40d08bae302df"
+    },
+    {
+      "order": 35,
+      "name": "0035-sweet-amfi-entitlements-platform-binaries.patch",
+      "sha256": "e3f08f8a8ce5fa1eb82467ef98d808e5cf436041535d8776c530b63129b7cfaf"
+    },
+    {
+      "order": 36,
+      "name": "0036-sweet-amfi-cs-signed.patch",
+      "sha256": "027beb973857c145e3033edd0b402ba6b1bd7751109281c127bb9f569852a8ae"
+    },
+    {
+      "order": 37,
+      "name": "0037-sweet-config-bindfs.patch",
+      "sha256": "52de5e467495ddae593edee2d4ac2c7eedc81e2e52302ad89352daa9627ce41f"
+    },
+    {
+      "order": 38,
+      "name": "0038-sweet-applekeystore.patch",
+      "sha256": "b24f2cad077ff4a9c4314bd36e4457d5830617260ae3c94e878d2119295f3fc5"
+    },
+    {
+      "order": 39,
+      "name": "0039-sweet-coredump-default-off.patch",
+      "sha256": "77b0461a0c2605c261e89c098e11f4d992f8d864f425d652fbd14097552722dc"
+    },
+    {
+      "order": 40,
+      "name": "0040-sweet-iowatchdog.patch",
+      "sha256": "8f0744d37f904eb8a2ece0e721e3fd2655387836e0de29a67bcfb18c98b12d4c"
+    },
+    {
+      "order": 41,
+      "name": "0041-sweet-hfs-link-notes.patch",
+      "sha256": "f3ca3937c36b587ddb7d61d50fbf8c16050b6a817e76684229f4c9f6d38d8db9"
+    },
+    {
+      "order": 42,
+      "name": "0042-sweet-short-exec-log.patch",
+      "sha256": "91e93617c2b5eb0f3e64036744d035f4d361b567b2cef2bedf572e55f589d14c"
+    },
+    {
+      "order": 43,
+      "name": "0043-sweet-console-crash-log.patch",
+      "sha256": "ccf6ae722800cec7a5c07b839dc4ccd0557ceac30807af5d61236a5d2845f722"
+    },
+    {
+      "order": 44,
+      "name": "0044-sweet-crash-log-reason.patch",
+      "sha256": "65be01762e996c7a058d09f419eae31ce6a2161e7414f5594f84b6e10ff11cde"
+    },
+    {
+      "order": 45,
+      "name": "0045-sweet-iowatchdog-pmu-primary.patch",
+      "sha256": "ff3b66eb6f1b0563394844fea56604fc5aa444b4f4b160d63579d6b27f384bb5"
+    },
+    {
+      "order": 46,
+      "name": "0046-sweet-iosurface-iomfb.patch",
+      "sha256": "95ca14fdcaf6500d8917b35c77e6d0e02b216b236feb21dc4f3a77391c085ab3"
+    },
+    {
+      "order": 47,
+      "name": "0047-sweet-persistent-console-log.patch",
+      "sha256": "e615a73f12a4e148546c5de13e8d5bdef0dbb5b869f292f7969d260dd9ccfa12"
+    },
+    {
+      "order": 48,
+      "name": "0048-sweet-devnull-tee.patch",
+      "sha256": "40dd4d9fc8221ed51c3a8ee80e9894dca154832b9bcafd21e93cdeec884cdbc0"
+    },
+    {
+      "order": 49,
+      "name": "0049-sweet-iokit-trace.patch",
+      "sha256": "1d13d31005acf68db26980fca2a131a5aaaae363da60903ff93b1f811bccc131"
+    },
+    {
+      "order": 50,
+      "name": "0050-sweet-sandbox-policy.patch",
+      "sha256": "51a089d9fd573543e583a69f56b3f400e9724b695b70191f19df82b8f7ed12c1"
+    },
+    {
+      "order": 51,
+      "name": "0051-sweet-crash-heap-strings.patch",
+      "sha256": "1c9c547f14fd1acf02fff5067328d2be0ee8f70597aa02ad157f6e1ab15270f4"
+    },
+    {
+      "order": 52,
+      "name": "0052-sweet-hfs-rename-swap.patch",
+      "sha256": "f4f12cf0000811c585029a2a8058c1f147106fef48150b63cd3c177bf42b3f5e"
+    },
+    {
+      "order": 53,
+      "name": "0053-sweet-crash-scan-springboard.patch",
+      "sha256": "eadd2c4631a7c25cb3a61559a0003694c45d52282701b82520b968d8defcc940"
+    },
+    {
+      "order": 54,
+      "name": "0054-sweet-process-sampler.patch",
+      "sha256": "7933fb517be78f58ab1d637c78bcd279bfc8bbec32d8afe50a1e2ec3e2265e1c"
+    },
+    {
+      "order": 55,
+      "name": "0055-sweet-aks-ext-state-sampler-depth.patch",
+      "sha256": "219ba2f6b7fca1bc282454ddec30f1faba0d9dbe79e8b0225f09193de4d06115"
+    },
+    {
+      "order": 56,
+      "name": "0056-sweet-fb-throttled-present.patch",
+      "sha256": "89d1aeae3b430b7cb0b04c24fad1c33af35475808b1d4a43588103826990ec43"
+    },
+    {
+      "order": 57,
+      "name": "0057-sweet-no-ext-resolver.patch",
+      "sha256": "2b3f1d61d76647acd3b4e94010d8bcb4cecf7f03116ae127cdd316af5526c114"
+    },
+    {
+      "order": 58,
+      "name": "0058-sweet-hid-event-services.patch",
+      "sha256": "5f06701d770696631436bf78eb551c56823f9eb2a3ec09c7d4e11a92a6d771ff"
+    },
+    {
+      "order": 59,
+      "name": "0059-sweet-iphone-identity.patch",
+      "sha256": "f9abafbd91620f8c4bef278fd92621d4da784850704743fd611ddaa4908d6e3a"
+    },
+    {
+      "order": 60,
+      "name": "0060-sweet-keys-touch-drivers.patch",
+      "sha256": "e16e83aa849123c417f74a7e4a7aad41d40b7a2b3f4b4f03e4aa9489251237ed"
+    },
+    {
+      "order": 61,
+      "name": "0061-sweet-iphone-x-display-size.patch",
+      "sha256": "6e7948aa15c6f03810cd63ac9589ffcacc4676a0b511dc9e520ecc6614e1361b"
+    },
+    {
+      "order": 62,
+      "name": "0062-sweet-touch-power-battery.patch",
+      "sha256": "9f20d61768c8e1ef065dc2c34b93f72cb789d41fd314aa91956fca3e36b2874e"
+    },
+    {
+      "order": 63,
+      "name": "0063-sweet-goodix-geni-packing.patch",
+      "sha256": "498fcaf55d92da9cca8d71a4d782775237283f82ac0c576171afd89d8d493ad5"
+    },
+    {
+      "order": 64,
+      "name": "0064-sweet-priv-work-interval.patch",
+      "sha256": "9cf3267614f9c9ffffd35cd478660c0c1540c9736bd7a4eaa7f77ff4ceceaa23"
+    },
+    {
+      "order": 65,
+      "name": "0065-sweet-smp-psci.patch",
+      "sha256": "2cc7f8a0d8224e60cf0c2dd0785993b1e6fd962b54550640c7ed21827365eac0"
+    },
+    {
+      "order": 66,
+      "name": "0066-sweet-crash-fault-region.patch",
+      "sha256": "d527df94638a9f3e04c377b6bdba39e1fff4f8649351cc338761418b14990ac4"
+    },
+    {
+      "order": 67,
+      "name": "0067-sweet-console-mute.patch",
+      "sha256": "66223bb310016ae9b7bb87b14e65a63c99f765087ab7f73a1d07793c8cd7a89a"
+    },
+    {
+      "order": 68,
+      "name": "0068-sweet-surface-lookup-cached.patch",
+      "sha256": "e75b0e31cd9e86a88630832a8ea23fcfadf46dce664034e70614352c5b98aec0"
+    },
+    {
+      "order": 69,
+      "name": "0069-sweet-ufs-faster.patch",
+      "sha256": "b54c9bdbda228652ce174e84eca19b581a82736f9473ee23d69429dcb85aa30f"
+    },
+    {
+      "order": 70,
+      "name": "0070-sweet-pid-hibernate.patch",
+      "sha256": "c8d519530a40f21a99b6cbf0068fa2fab8402bf07013fe755a5722ac46cd2e09"
+    },
+    {
+      "order": 71,
+      "name": "0071-sweet-touch-edge.patch",
+      "sha256": "fba6797477c93e4c668f29f21f1c65f361bfa038d5c837dd7282d4dbf24718a0"
+    },
+    {
+      "order": 72,
+      "name": "0072-sweet-usb-probe.patch",
+      "sha256": "0b17b0476220158c86eae5f66392f5a5fa7ce4018fe6caafc90c5b8847c9fb0f"
+    },
+    {
+      "order": 73,
+      "name": "0073-sweet-usb-device-ep0.patch",
+      "sha256": "97ddf291d916839a2d73adf79ec2aeb7b88b477438177d86153cc0610f78911b"
+    },
+    {
+      "order": 74,
+      "name": "0074-sweet-usb-vbus-override.patch",
+      "sha256": "61ffdb7defddcde18acd8763beaa046ae97cb926df6e64bd2fb2d039ea5b13eb"
+    },
+    {
+      "order": 75,
+      "name": "0075-sweet-usb-ecm.patch",
+      "sha256": "ee86b581a45593ee01f468dffe40a4344163beb4cee1b30d6f8c4a0f8cf84958"
+    },
+    {
+      "order": 76,
+      "name": "0076-sweet-usb-rx-mbuf.patch",
+      "sha256": "84d9ca06e766d4ec09a38c10ef74d22eed5693854758b39bd55ab992badf2ca2"
+    },
+    {
+      "order": 77,
+      "name": "0077-sweet-usb-live-log.patch",
+      "sha256": "83bdb8273080269c797efe000e02df030fc333800c319b3d5aa6f1214ad8f2a3"
+    },
+    {
+      "order": 78,
+      "name": "0078-sweet-smp-8-cores.patch",
+      "sha256": "bd9f5d074ac1abd91c977cfce93d7235a4ddf2f614e845167e45041f6e21da1c"
+    },
+    {
+      "order": 79,
+      "name": "0079-sweet-display-power.patch",
+      "sha256": "93581ba910704a5b0e147cb12aca662e2e3d303781e2de67f13868d0cb901294"
+    },
+    {
+      "order": 80,
+      "name": "0080-sweet-net-trace.patch",
+      "sha256": "d894d74de7c0bf46a67c3bf672628532e452f11fad7386173fa2144792fcc6b3"
+    },
+    {
+      "order": 81,
+      "name": "0081-sweet-usb-link-state.patch",
+      "sha256": "a8f912521a7ba643bbd4e848d9a67679692de330c746cce0619c80442a91a1e9"
+    },
+    {
+      "order": 82,
+      "name": "0082-a5xelte-4k-entry.patch",
+      "sha256": "2f367fb9ef9fd8c12dbcb3e56d7affcf409cb38fd46cf38b86a98b3c9115f95b"
+    },
+    {
+      "order": 83,
+      "name": "0083-xcode27-iig-kernel-content.patch",
+      "sha256": "1c85ac2d5fc425811b64dea9efb2814e946d68374d6fb84b7f6f55f34d260578"
+    },
+    {
+      "order": 84,
+      "name": "0084-a5xelte-4k-user-va.patch",
+      "sha256": "40a525339480c5bdfea13f8e8c90b3d02e61f9d70862790b64c2eea16bcab9cf"
+    },
+    {
+      "order": 85,
+      "name": "0085-a5xelte-board-target.patch",
+      "sha256": "31bd7246aaef4e09936f6f355cfe87630f5c24f4649aea6a4355198590b5af61"
+    },
+    {
+      "order": 86,
+      "name": "0086-a5xelte-gicv2-platform.patch",
+      "sha256": "32d5dbaded6f44312d67e41405b2c1e5e51b079aaf93bc39ebbc274659ba199f"
+    },
+    {
+      "order": 87,
+      "name": "0087-a5xelte-shared-build-providers.patch",
+      "sha256": "06ba12704d262e1946ca74a2fb8333c40d3a6199da77eebb0f4408f210aec05b"
+    },
+    {
+      "order": 88,
+      "name": "0088-a5xelte-exclude-sweet-display-sampler.patch",
+      "sha256": "c57c84bb186532517dad14fba8ced8f34d994feb264875c61569fad5a022b299"
+    },
+    {
+      "order": 89,
+      "name": "0089-a5xelte-decon-screen-checkpoints.patch",
+      "sha256": "aecf728c61fcdcd24b831f5acc0817cccdcdc3b1ce64fcf8a862c3c6c375e050"
+    },
+    {
+      "order": 90,
+      "name": "0090-a5xelte-framebuffer-console.patch",
+      "sha256": "c6f43d4de2feab25e5539b5b867a8f1ea2342ec49379eac380f66e3788faa0c0"
+    },
+    {
+      "order": 91,
+      "name": "0091-a5xelte-assembly-screen-stages.patch",
+      "sha256": "5c134ad649bc590b15268967be5efe8355aad8495a0c90b50b56b3f6b38e51a3"
+    },
+    {
+      "order": 92,
+      "name": "0092-a5xelte-xnu-early-text.patch",
+      "sha256": "8bc22868b1974f30c13b797a045b2e138badf07543ffacf73540c6039c9363c4"
+    },
+    {
+      "order": 93,
+      "name": "0093-a5xelte-39bit-kernel-va.patch",
+      "sha256": "2866513e045519c1e0683c640b7f5f728162442773480a6c43c36eb698e89972"
+    },
+    {
+      "order": 94,
+      "name": "0094-a5xelte-cortex-a53-codegen.patch",
+      "sha256": "deaf5cc60e63a3f13ba951fab24199c57b23449156c2b8d148ab60e901dd6bb3"
+    },
+    {
+      "order": 95,
+      "name": "0095-a5xelte-disable-pan.patch",
+      "sha256": "2fa08a91af9fb7066d4c8e74883f70cb3a8afa677313c73476f4142bae21a9ac"
+    },
+    {
+      "order": 96,
+      "name": "0096-a5xelte-commpage-llsc.patch",
+      "sha256": "e900794b31f03da8ce4fe3b6fb4a0dd401712b0b4ce90b999636d342f33f0274"
+    },
+    {
+      "order": 97,
+      "name": "0096-m30lte-a5xelte-h-overrides.patch",
+      "sha256": "11748e016492e0017b583403730eae8a2159175423a48ef202e1827001e2633e"
+    },
+    {
+      "order": 98,
+      "name": "0097-a5xelte-zone-va-size.patch",
+      "sha256": "a952695a45eae2342b0bfeaa31324b80a573af366a6439ff48f4fa0f274dcc1e"
+    },
+    {
+      "order": 99,
+      "name": "0098-a5xelte-portable-crypto.patch",
+      "sha256": "22fe47ba77f3e80537d3d084ca9a134b37e036ac37befa7df2ebd921aa08d198"
+    },
+    {
+      "order": 100,
+      "name": "0099-a5xelte-architected-timer.patch",
+      "sha256": "7918d232095379795bb2c6b549c03108b5977546ff6c861c0f5364fc709c1629"
+    },
+    {
+      "order": 101,
+      "name": "0100-a5xelte-counter-epoch.patch",
+      "sha256": "02337d173ec83c8f5410952c83018a8961f9b6ce711b76b4f4c21beabf69fe7d"
+    },
+    {
+      "order": 102,
+      "name": "0101-a5xelte-cpu-identity.patch",
+      "sha256": "ebaf02c65e2c12e80f7e1f75def44db13354dc5f80b9d3c4890a29662d434d7f"
+    },
+    {
+      "order": 103,
+      "name": "0102-a5xelte-builtin-pthread.patch",
+      "sha256": "b85e9f13d593ec2b47b40ced276ee4c75507c6fcfd44898b3a4db00871fb6e0d"
+    },
+    {
+      "order": 104,
+      "name": "0103-a5xelte-ramdisk-root-without-iostorage.patch",
+      "sha256": "3e2b1e48f313230e2ee6dd11d2e24cb8027fb17922d5825e9ecdf64d8e9e8743"
+    },
+    {
+      "order": 105,
+      "name": "0104-a5xelte-emmc-gpt-probe.patch",
+      "sha256": "9f1f3d5d769112cab529ad5fe169131006c3e8fcb2889a7ff70b828107965dd1"
+    },
+    {
+      "order": 106,
+      "name": "0105-a5xelte-unsealed-hfs-root.patch",
+      "sha256": "eba100456d7acbe7516c3532a0010ac0f8b63eed3058ffc934415b23b2eb8a2a"
+    },
+    {
+      "order": 107,
+      "name": "0108-a5xelte-userdata-write.patch",
+      "sha256": "a606250e30f9a6f58c4c490ee5be452e4961a56ea48f21edae7d612082140477"
+    },
+    {
+      "order": 108,
+      "name": "0109-a5xelte-decon-iosurface-bridge.patch",
+      "sha256": "10eeea4de8e1bf47811162e9470d5935fd68929329b723775b5879744a28a1d7"
+    },
+    {
+      "order": 109,
+      "name": "0110-a5xelte-system-bootlog.patch",
+      "sha256": "67b678f36a5852138096caa6eba1ae5bdfd76ea667bfdeba354179b373e2d68e"
+    },
+    {
+      "order": 110,
+      "name": "0111-a5xelte-crash-diagnostics.patch",
+      "sha256": "9f3433e9539fee0686ae1fedd7a3267be5feeb9217f676730bf9d457e6b18157"
+    },
+    {
+      "order": 111,
+      "name": "0114-a5xelte-gicv2-sgi-intid.patch",
+      "sha256": "e5b95c6277c7da11381679889955a167907d29171aa1b62622cbbfe91a953c2e"
+    },
+    {
+      "order": 112,
+      "name": "0117-a5xelte-hfs-rename-swap.patch",
+      "sha256": "898b44edf9ce9b5f263901d1f8a7d2ddc210f6b7fa98748ad203229b735f6596"
+    },
+    {
+      "order": 113,
+      "name": "0118-a5xelte-home-hid-display-probe.patch",
+      "sha256": "f99df500c515b5fc0270595e862a5f6554e364f837624e4b9e0d06336302b29e"
+    },
+    {
+      "order": 114,
+      "name": "0119-a5xelte-touch-i2c2-id-probe.patch",
+      "sha256": "2f02e48737a576220e0d66a3457bb4c49f465d05aea584c6ca4e5a0b1796828d"
+    },
+    {
+      "order": 115,
+      "name": "0120-a5xelte-early-touch-text-logger.patch",
+      "sha256": "60fcb6457d2b613078a8bf9f8cdd7d98ed8c945ccb4ff444d16bc54a88a9d896"
+    },
+    {
+      "order": 116,
+      "name": "0121-a5xelte-pmic-address-probe.patch",
+      "sha256": "d3e416d99cc40782cd2fd2226d4f521a3396c2759b4bb60801fd77390ed7972b"
+    },
+    {
+      "order": 117,
+      "name": "0122-a5xelte-pmic-linux-transfer-sequence.patch",
+      "sha256": "da99a5625e34278916bec21f330fd0a300b6bbbe1ace563463e62a2dd6116079"
+    },
+    {
+      "order": 118,
+      "name": "0123-a5xelte-complete-touch-path.patch",
+      "sha256": "cfa91498cb74307b5f124fa6ebf78cd6587e95bd05c01aa812b77a0742ee641e"
+    },
+    {
+      "order": 119,
+      "name": "0124-a5xelte-fb-pacing-metrics.patch",
+      "sha256": "3c8ffa87d774a24f861cc478627a77c63d1efc1de4c83afec05a651b79077ccd"
+    },
+    {
+      "order": 120,
+      "name": "0400-m30lte-board-target.patch",
+      "sha256": "2b5ef2ee59b9ffaa83f4668a7bfaa45217f3b3351742a5ff45a480660619ded6"
+    },
+    {
+      "order": 121,
+      "name": "0401-m30lte-hfs-link-notes.patch",
+      "sha256": "e3cc09bde6632df8907de9947f7a67ca95a04090dcc9649d1bedf783996e6b06"
+    },
+    {
+      "order": 122,
+      "name": "0402-m30lte-board-config-header.patch",
+      "sha256": "6e1606c9c7f0e91c2430a2516dd5f47eddd9c21b7d2c6e927c8d540b435329c4"
+    },
+    {
+      "order": 123,
+      "name": "0403-m30lte-hardware-overrides.patch",
+      "sha256": "e2bf4d76ad8745196760e6432a036f99a199f03683ae53241fae9ec21801fe76"
+    },
+    {
+      "order": 124,
+      "name": "0404-ios-memorystatus-swap-decl.patch",
+      "sha256": "ed7a4fb9ed9b72c16944e358278f78d515c865acc6d18fbc06b43ba9c0d57dbe"
+    },
+    {
+      "order": 125,
+      "name": "0405-ios-m30lte-ubsan.patch",
+      "sha256": "0ea7b702a918e728c37b673a55ddeffe0b10b6cb2bbb9e805b199a2a04dc589e"
+    },
+    {
+      "order": 126,
+      "name": "0406-m30-console-pmsg-mirror.patch",
+      "sha256": "808fa41fdba69c912a94980595d2073a82a6edeee235053a2239410dea9236af"
+    },
+    {
+      "order": 127,
+      "name": "0407-m30-root-stage-markers.patch",
+      "sha256": "cf77b9196898a08237b15c19a520245146d415e5d044bc90c0421f3cf631da4c"
+    },
+    {
+      "order": 128,
+      "name": "0408-m30-ml-wait-max-cpus.patch",
+      "sha256": "1ef0407cb6db309fd7ee4a9c88384abf1e75852375c9f7498ea87b7ece0f8bef"
+    },
+    {
+      "order": 129,
+      "name": "0409-m30-bsd-init-markers.patch",
+      "sha256": "a4e583b975541d94fe939671330abe3186e03ea3384e4b671b48a687051b7f9b"
+    },
+    {
+      "order": 130,
+      "name": "0410-m30-skip-iortc-wait.patch",
+      "sha256": "88811c297c645d80a37efa3a5625e79bbcbbc6208ddda91ff3990ad60949b55c"
+    },
+    {
+      "order": 131,
+      "name": "0411-m30-builtin-amfi.patch",
+      "sha256": "0af58ec9c338139929f60449917764418670c88b52d97bec5dbc7d877bf3420d"
+    },
+    {
+      "order": 132,
+      "name": "0412-m30-amfi-policy-early-register.patch",
+      "sha256": "74dcdc2556fc0299888133fcf8fb06baa9fb4835f7768930add8e32acad69eab"
+    },
+    {
+      "order": 133,
+      "name": "0413-m30-accept-16k-code-directory.patch",
+      "sha256": "236eae88e0bce5102ac7bf27afa2aff2a7084e55d099bcce57b0cba144eeb8d7"
+    },
+    {
+      "order": 134,
+      "name": "0414-m30-align-16k-cs-page-offset.patch",
+      "sha256": "3373776a5372b139b6f27202a74d9bec9c7a8fe7b12099c91e02256bba1feec6"
+    },
+    {
+      "order": 135,
+      "name": "0415-m30-amfi-ioservice-standin.patch",
+      "sha256": "487aed3b3dc02f9e9c8e54679786ec05e595f4c72ad6acaa81e12f4c98d91c35"
+    },
+    {
+      "order": 136,
+      "name": "0416-m30-skip-16k-cs-page-validate.patch",
+      "sha256": "439e0311c6eadae92f7f4fd9bd1a8a5a0e60f0a0c8f48e624f37491e148e671f"
+    },
+    {
+      "order": 137,
+      "name": "0418-m30-validate-16k-cs-block.patch",
+      "sha256": "1609b45d78deb88c2d1b788496c49ce55409de1fef83b1f0a7d1d0e6676eed1f"
+    },
+    {
+      "order": 138,
+      "name": "0419-m30-amfi-platform-binaries.patch",
+      "sha256": "2b8857e12632f063ba12d33cccc44adfa4d1ac49a6c6af5e42ce0169aba855ea"
+    },
+    {
+      "order": 139,
+      "name": "0422-m30-loader-16k-initial-page.patch",
+      "sha256": "8762b3d0c828f9cc83f0c5cd7110252b2b754aa0d7150a1e67a29f0c1c4b2a28"
+    },
+    {
+      "order": 140,
+      "name": "0424-m30-loader-fullpage-hash.patch",
+      "sha256": "d495545ade23d54c89f8a0b96ad76c8c80c64826423ca9745998af3c15e035b3"
+    },
+    {
+      "order": 141,
+      "name": "0425-m30-xctest-class-probe.patch",
+      "sha256": "7c0411465968093cc8b965852256fb317f14bc3a86cde6859864afeb7d2c7f58"
+    },
+    {
+      "order": 142,
+      "name": "0426-m30-internal-release-type.patch",
+      "sha256": "f271ad58f7dcad8b3efe264e030a97907326146265b0cb5ee89e503c696008ed"
+    },
+    {
+      "order": 143,
+      "name": "0427-m30-irt-retrigger-gate.patch",
+      "sha256": "ab5d4a928eee610453af67a9212b6f892ee54c0964eb93dc2d85ecc8394e027d"
+    },
+    {
+      "order": 144,
+      "name": "0428-m30-xctest-chunk-path.patch",
+      "sha256": "7cd463871fac3e7b0e3080ab335d9f04538bc889b901293a8db256802e62c019"
+    },
+    {
+      "order": 145,
+      "name": "0429-m30-chunk-path-no-retrigger.patch",
+      "sha256": "792e84797103016edd8c7e0fc61d1c29fa0c548cbe417301d5fe28ab5ee9f335"
+    },
+    {
+      "order": 146,
+      "name": "0430-m30-irt-early-dsc-gate.patch",
+      "sha256": "c64a5fe0f1b94e8973fc1b7e7d755d6eac31fbdb9327c939df881bfa79737c54"
+    },
+    {
+      "order": 147,
+      "name": "0431-m30-irt-retryable-early-scan.patch",
+      "sha256": "8ec418b12bb9b5a84ddc74ef521865d5ef132523fe49a5442a10ed4129656364"
+    },
+    {
+      "order": 148,
+      "name": "0432-m30-cs-16k-block-readback.patch",
+      "sha256": "028d691cb020e601041416c21ddf6c787de090f79c65bfecd2cb3b1e8e96bccf"
+    },
+    {
+      "order": 149,
+      "name": "0432-m30-ls-firstboot-cleanup.patch",
+      "sha256": "86e78e0d01bdbedf2331d2667da274f1da6d751567eed1a185586706d3babc38"
+    },
+    {
+      "order": 150,
+      "name": "0433-m30-cs-16k-nowait-pager-recheck.patch",
+      "sha256": "02d337e5e3c7e0709223c67742b4f3648b4f7872773ec76d2dc461b838c6bdcd"
+    },
+    {
+      "order": 151,
+      "name": "0434-m30-cs-16k-no-busy-upl.patch",
+      "sha256": "2fe8f86b66f1845d652b4ca4449ed44e27aebc869dc75a37e4ad39221fe95a82"
+    },
+    {
+      "order": 152,
+      "name": "0435-m30-springboard-visibility.patch",
+      "sha256": "8aa3e8f3fbcaed70f6751aefdb427dd4361954f14f0876ba4289e1ef511e0476"
+    },
+    {
+      "order": 153,
+      "name": "0436-m30-cs-busy-peer-overlay.patch",
+      "sha256": "253ffe6b7cbc47ca60b82355b1b89f867844a6df5408c48b399961e05258cd12"
+    },
+    {
+      "order": 154,
+      "name": "0437-m30-durable-crash-report.patch",
+      "sha256": "56989878caa1cff9dc47e081dddc267516ccc8880044d353927539c4061e60e2"
+    },
+    {
+      "order": 155,
+      "name": "0438-m30-string-include.patch",
+      "sha256": "9cb96e5b6eb5449db23c2a1e7c85f3d4efa9b52d1de4b23a0edc0d20233a2598"
+    },
+    {
+      "order": 156,
+      "name": "0439-m30-local-substr.patch",
+      "sha256": "0111848405a181692865000a8df8403dee959e918fe90dacbd2de25432ebf8be"
+    },
+    {
+      "order": 157,
+      "name": "0440-m30-compact-ui-state.patch",
+      "sha256": "739ad75387aecefb557f7fa527578e7268e4a9c8c61a9142cf450d9da974acb0"
+    },
+    {
+      "order": 158,
+      "name": "0441-m30-stderr-capture.patch",
+      "sha256": "e8cd877eef837b7234f66ef16dd1060bee18cdf07fc0803a2667e318dc345620"
+    },
+    {
+      "order": 159,
+      "name": "0442-m30-framebuffer-commit-diag.patch",
+      "sha256": "8d9d7475f25fb7a0f643dab4fb328706dcdc6a50114073848de35d1fbb8547a1"
+    },
+    {
+      "order": 160,
+      "name": "0443-m30-framebuffer-swapwait-handshake.patch",
+      "sha256": "d96a4695643584103d050d91f080b6ffe5d1cae96dce2bf341bbd62a4c42a2c2"
+    },
+    {
+      "order": 161,
+      "name": "0444-m30-framebuffer-notify-push.patch",
+      "sha256": "4eb37f48433aece664bd457350f41a5feb898b1cff5510ccdd7364bedb57f607"
+    },
+    {
+      "order": 162,
+      "name": "0445-m30-framebuffer-selector-trace.patch",
+      "sha256": "5c8cb8e2150e5ce9f978a7b35bdaa2d5c5e4a0ac0c5df229b5f9d3f53474e9d3"
+    },
+    {
+      "order": 163,
+      "name": "0455-m30-lockscreen-diag.patch",
+      "sha256": "1a6a29b5b03e626c066fc0d496d2845d50e24c968db97a294442f35d7f75f7e9"
+    },
+    {
+      "order": 164,
+      "name": "0456-m30-uihb-ring-budget.patch",
+      "sha256": "a3a54189a22137b78cf1ac1b06c0c7827e171c5fe9ec39aeaf2505a4b3af3886"
+    },
+    {
+      "order": 165,
+      "name": "9998b-m30-adt-restore.patch",
+      "sha256": "2aa4245811923151896b61b236de81c80211d243d045a68b2d9735524250833e"
+    },
+    {
+      "order": 166,
+      "name": "9998c-m30-adt-restore-call.patch",
+      "sha256": "d055b1090a0c4c7d8022c66775fdaf178ad70631f31f6303ed4785616d8c9c1b"
+    },
+    {
+      "order": 167,
+      "name": "9998e-m30-adt-export.patch",
+      "sha256": "6c62df2daf540bbfeaaddab7d3df02964c3383deed71c9946bdf1d6897773bad"
+    },
+    {
+      "order": 168,
+      "name": "9999c-m30-cpu-id-fallback.patch",
+      "sha256": "8eb85ef7332773cc7cbe0070e5a488c3b9db8dec2114c336b89cb18f276e7dd8"
+    },
+    {
+      "order": 170,
+      "name": "9999e-m30-platform-expert-match.patch",
+      "sha256": "14bfa1c0feaf99c1fe3c018eda966a0e5ce932afad2555a02bc49ca8cff7005d"
+    },
+    {
+      "order": 172,
+      "name": "kas_info.patch",
+      "sha256": "40016ded6e62f7dde823fc400bb8fbebf0c240dce0df5b140ee2327f06a6bc43"
+    },
+    {
+      "order": 173,
+      "name": "machine_routines.patch",
+      "sha256": "385befd2b9dc145a0a999dcb3709ed0f9546fb3ca34b0b2d683b3cd4933b36d8"
+    },
+    {
+      "order": 175,
+      "name": "skywalk_ventura.patch",
+      "sha256": "cd93aa2c0807797cd93fe97c96536cd62ef917052d602f198764bda3a485c9c6"
+    },
+    {
+      "order": 177,
+      "name": "syntax_checker_ventura.patch",
+      "sha256": "bb97217f093cb0622c5f0718c14ff5c6053135e285fc9d70e64adc135f5bc6e1"
+    }
+  ],
+  "problems": [],
+  "warnings": [
+    {
+      "code": "stale-allowlist-upstream",
+      "detail": "kas_info.patch is allow-listed ('UPSTREAM patch. Our bsd/vm/vm_unix.c patches sort first and take the same hunks, so this can never apply afterwards. Same CI run evidence. Silently skipped pre-v85.') but applied successfully"
+    },
+    {
+      "code": "stale-allowlist-upstream",
+      "detail": "machine_routines.patch is allow-listed ('UPSTREAM patch. Our osfmk/arm64/machine_routines.c patches (incl. 0008 closed-lib-gaps and 9998c ADT restore) sort first and take the same hunks. Same CI run evidence. Silently skipped pre-v85.') but applied successfully"
+    },
+    {
+      "code": "stale-allowlist-upstream",
+      "detail": "skywalk_ventura.patch is allow-listed ('UPSTREAM version-specific patch, same file set as skywalk_sonoma; see skywalk_sonoma entry for the bsd/skywalk/packet/os_packet.h:883 evidence and CI run 46060999324. The two are mutually exclusive (identical hunks against os_packet.h), so at most one can ever apply. Not touched by any of our patches. Not on the boot path. Silently skipped pre-v85.') but applied successfully"
+    },
+    {
+      "code": "stale-allowlist-upstream",
+      "detail": "syntax_checker_ventura.patch is allow-listed ('UPSTREAM developer-tooling patch, same target (tools/lldbmacros/core/syntax_checker.py) as syntax_checker_sonoma and mutually exclusive with it. LLDB script only, not part of the kernel image. Silently skipped pre-v85.') but applied successfully"
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+===== identity =====
+Samsung Galaxy M30
+m30lte
+samsung
+samsung
+M305FDDU8CVK1
+M305FDDU8CVK1
+320081735bb166a3
+320081735bb166a3
+
+16.1.0
+eng.astrak.20210730.123357
+
+unknown
+===== cmdline =====
+console=ram loglevel=4 bootmode=2 sec_debug.level=0 sec_watchdog.sec_pet=5 androidboot.debug_level=0x4f4c softdog.soft_margin=1000 softdog.soft_panic=1 androidboot.dram_info=FF,04,10,4G sec_debug.chipidfail_cnt=0 sec_debug.lpitimeout_cnt=0 sec_debug.cache_err_cnt=0 sec_debug.codediff_cnt=0 sec_debug.pcb_offset=7343872 sec_debug.smd_offset=7344896 sec_debug.lpddr4_size=4 sec_debug.sjl=1 androidboot.prototype.param.offset=7345920 androidboot.recovery_offset=7347968 androidboot.fmm_lock=48 sec_debug.fmm_lock_offset=7340680 ess_setup=0x91200000 tima_log=0x200000@0xb8000000 sec_avc_log=0x40000@0x9240a000 sec_tsp_log=0x40000@0x9244c000 sec_summary_log=0x300000@0x9248e000 sec_debug.base=0x100000@0x92790000 auto_summary_log=0x10000@0x92892000 charging_mode=0x3000 s3cfb.bootloaderfb=0xec000000 lcdtype=9461763 androidboot.carrierid.param.offset=7340608 androidboot.carrierid=INS consoleblank=0 vmalloc=384m sec_debug.reset_reason=5 sec_reset.reset_reason=5 ehci_hcd.park=3 oops=panic pmic_info=27 ccic_info=1 fg_reset=0 androidboot.emmc_checksum=3 androidboot.sales.param.offset=7340572 sales_code=INS androidboot.odin_download=1 androidboot.bootloader=M305FDDU8CVK1 androidboot.selinux=enforcing androidboot.security_mode=1526595584 androidboot.ucs_mode=0 androidboot.revision=4 androidboot.hardware=exynos7904 androidboot.wb.snapQB=CUSTOM sec_debug.bin=A androidboot.hmac_mismatch=0 androidboot.sec_atd.tty=/dev/ttySAC2 androidboot.serialno=320081735bb166a3 androidboot.ap_serial=0x40374F9AF386 snd_soc_core.pmdown_time=1000 androidboot.em.did=40374f9af386 androidboot.em.model=SM-M305F androidboot.em.status=0x0 androidboot.verifiedbootstate=orange bcm_setup=0xffffff80f8e00000 reserve-fimc=0xffffff80fa000000 firmware_class.path=/vendor/firmware ecd_setup=disable factory_mode=0 androidboot.lassen.apfuse=8 epx_activate=true kpti=n
+===== partition_list =====
+major minor  #blocks  name
+
+   1        0       8192 ram0
+   1        1       8192 ram1
+   1        2       8192 ram2
+   1        3       8192 ram3
+   1        4       8192 ram4
+   1        5       8192 ram5
+   1        6       8192 ram6
+   1        7       8192 ram7
+   1        8       8192 ram8
+   1        9       8192 ram9
+   1       10       8192 ram10
+   1       11       8192 ram11
+   1       12       8192 ram12
+   1       13       8192 ram13
+   1       14       8192 ram14
+   1       15       8192 ram15
+ 179        0   61071360 mmcblk0
+ 179        1       4096 mmcblk0p1
+ 179        2       8192 mmcblk0p2
+ 179        3      20480 mmcblk0p3
+ 179        4       8192 mmcblk0p4
+ 179        5       8192 mmcblk0p5
+ 179        6       4096 mmcblk0p6
+ 179        7       4096 mmcblk0p7
+ 259        0       4096 mmcblk0p8
+ 259        1       1024 mmcblk0p9
+ 259        2       8192 mmcblk0p10
+ 259        3       2048 mmcblk0p11
+ 259        4      32768 mmcblk0p12
+ 259        5      38912 mmcblk0p13
+ 259        6       8192 mmcblk0p14
+ 259        7       8192 mmcblk0p15
+ 259        8      46080 mmcblk0p16
+ 259        9        512 mmcblk0p17
+ 259       10       4096 mmcblk0p18
+ 259       11       5632 mmcblk0p19
+ 259       12    3899392 mmcblk0p20
+ 259       13     507904 mmcblk0p21
+ 259       14     434176 mmcblk0p22
+ 259       15     153600 mmcblk0p23
+ 259       16     102400 mmcblk0p24
+ 259       17      20480 mmcblk0p25
+ 259       18       5120 mmcblk0p26
+ 259       19      20480 mmcblk0p27
+ 259       20   55701504 mmcblk0p28
+ 179       24      16384 mmcblk0rpmb
+ 179       16       4096 mmcblk0boot1
+ 179        8       4096 mmcblk0boot0
+===== byname =====
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 BOOT -> /dev/block/mmcblk0p12
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 BOTA0 -> /dev/block/mmcblk0p1
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 BOTA1 -> /dev/block/mmcblk0p2
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 CACHE -> /dev/block/mmcblk0p23
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 CM -> /dev/block/mmcblk0p5
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 CPEFS -> /dev/block/mmcblk0p4
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 CP_DEBUG -> /dev/block/mmcblk0p26
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 DTB -> /dev/block/mmcblk0p14
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 DTBO -> /dev/block/mmcblk0p15
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 EFS -> /dev/block/mmcblk0p3
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 HIDDEN -> /dev/block/mmcblk0p24
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 MISC -> /dev/block/mmcblk0p11
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 NAD_FW -> /dev/block/mmcblk0p27
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 NAD_REFER -> /dev/block/mmcblk0p9
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 ODM -> /dev/block/mmcblk0p22
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 OMR -> /dev/block/mmcblk0p25
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 PARAM -> /dev/block/mmcblk0p10
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 PERSISTENT -> /dev/block/mmcblk0p17
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 RADIO -> /dev/block/mmcblk0p16
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 RECOVERY -> /dev/block/mmcblk0p13
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 RESERVED2 -> /dev/block/mmcblk0p19
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 STEADY -> /dev/block/mmcblk0p18
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 SYSTEM -> /dev/block/mmcblk0p20
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 USERDATA -> /dev/block/mmcblk0p28
+lrwxrwxrwx    1 root     root            21 Nov 29  2026 VENDOR -> /dev/block/mmcblk0p21
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 m9kefs1 -> /dev/block/mmcblk0p6
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 m9kefs2 -> /dev/block/mmcblk0p7
+lrwxrwxrwx    1 root     root            20 Nov 29  2026 m9kefs3 -> /dev/block/mmcblk0p8
+===== capacities =====
+BOOT -> /dev/block/mmcblk0p12 33554432
+RECOVERY -> /dev/block/mmcblk0p13 39845888
+SYSTEM -> /dev/block/mmcblk0p20 3992977408
+USERDATA -> /dev/block/mmcblk0p28 57038340096
+MISC -> /dev/block/mmcblk0p11 2097152
+===== mount_state =====
+--- proc/filesystems ---
+no HFS support in current kernel
+===== tools =====
+fsck.hfsplus: MISSING
+/sbin/e2fsck
+/sbin/blkid
+file: MISSING
+/sbin/dd
+/sbin/od
+/sbin/strings
+===== signatures =====
+--- BOOT ---
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1024: 
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1080: 
+--- RECOVERY ---
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1024: 
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1080: 
+--- SYSTEM ---
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1024: 
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+offset1080: 
+--- USERDATA ---
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+===== misc_bcb =====
+--- MISC first 512 bytes (od) ---
+od: invalid option -- A
+BusyBox v1.22.1 bionic (2021-07-30 12:34 +0200) multi-call binary.
+
+Usage: od [-aBbcDdeFfHhIiLlOovXx] [FILE]
+
+Print FILE (or stdin) unambiguously, as octal bytes by default
+
+--- strings ---
+===== pstore_list =====
+-r--r--r--    1 root     root          3000 Nov 29  2026 pmsg-ramoops-0
+===== lastkmsg =====
+-r--r--r--    1 root     root       2097152 Jul 30 10:48 /proc/last_kmsg
+===== recovery_log =====
+-rw-rw-rw-    1 root     root         36353 Jul 30 10:42 /tmp/recovery.log
+
+/cache/recovery/:
+-rw-rw-rw-    1 root     root             1 Jul 30 10:42 intent
+-rw-r-----    1 root     root        142246 Jul 30 10:38 last_log.gz
+-rw-------    1 system   system      147534 Jul 30 10:38 log.gz
+-rw-r--r--    1 root     root          2599 Jul 30 10:38 recovery.fstab
+-rw-rw-rw-    1 root     root            75 Jul 30 10:38 storage.fstab
+--- recovery.log tail ---
+Welcome to OrangeFox Recovery!
+[Platform]  : m30lte
+[Release]   : R11.1
+[Codebase]  : 28, 2021-07-16 (a2ccc06)
+[Build date]: Fri Jul 30 10:38:14 2021
+[Build type]: Beta
+
+OrangeFox websites:
+[Downloads] : https://orangefox.download/
+[Guides/FAQ]: https://wiki.orangefox.tech/guides/
+[App]       : https://app.orangefox.tech/
+I: [MIUI-specific features not enabled]
+--------------------------
+I:DEBUG: OrangeFox: the startup script has been executed.
+* Device:  m30lte
+* Custom ROM (Treble)* A40s Port V1 by Team Exynos
+* (A3051XXU4CUJ1)
+* Fingerprint: samsung/a30czt/a30c:11/RP1A.200720.012/A3051XXU4CUJ1:user/release-keys
+--------------------------
+I:ROM Status: A40s Port V1 by Team Exynos
+I:Themes version mismatch (old='0'; new='1.1')
+I:ADB & MTP disabled by maintainer
+I:Switching packages (OrangeFox)
+I:Set page: 'system_readonly'
+I:TWFunc::Set_Brightness: Setting brightness control to 5
+I:TWFunc::Set_Brightness: Setting brightness control to 0
+I:TWFunc::Set_Brightness: Setting brightness control to 162
+I:Set overlay: ''
+I:operation_start: 'Toggle System Mount'
+I:operation_end - status=0
+I:Set page: 'main'
+I:operation_start: 'Start MTP'
+I:Cannot find file /sys/class/android_usb/android0/idVendor
+I:Cannot find file /sys/class/android_usb/android0/idProduct
+I:[MTP] Starting MTP
+I:Unable to mount '/data'
+I:Actual block device: '/dev/block/platform/13500000.dwmmc0/by-name/USERDATA', current file system: 'hfsplus'
+I:operation_end - status=0
+I:Set overlay: ''
+I:operation_start: 'ADB'
+I:[MTP] created new mtpserver object
+I:Set page: 'clear_vars'
+I:Set page: 'navbar'
+I:Set page: 'filemanagerlist'
+I:operation_end - status=0
+I:Set page: 'main'
+I:Set overlay: ''
+I:Set page: 'clear_vars'
+I:Set page: 'navbar'
+I:Set page: 'filemanagerlist'
+I:PassBak: Loaded backup
+I:Switching packages (OrangeFox)
+I:Set page: 'main'
+I:Set overlay: ''
+I:Starting Adb Backup FIFO
+I:Set page: 'clear_vars'
+I:Set page: 'navbar'
+I:Set page: 'filemanagerlist'
+I:TWFunc::Set_Brightness: Setting brightness control to 5
+I:TWFunc::Set_Brightness: Setting brightness control to 0
+===== recovery_cache_logs =====
+--- /cache/recovery/last_log ---
+missing
+--- /cache/recovery/last_install ---
+missing
+--- /cache/recovery/log ---
+missing
+===== dmesg =====
+<6>[  581.652605]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_check_recharge: recharging voltage (4280)
+<6>[  581.652623]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_temperature: HLT(800) HLR(750) HT(500), HR(480), LT(0), LR(20)
+<6>[  581.652638]  [3:  kworker/u16:1:   49] sec_bat_swelling_check: swelling highblock(410), highrecov(390)
+<6>[  581.652985]  [2:  kworker/u16:1:   49] sec_bat_swelling_check: status(4), swell_mode(0:1:0), cv(4350)mV, temp(235)
+<6>[  581.653001]  [2:  kworker/u16:1:   49] sec_bat_set_current_event: current event before(0x0), after(0x0)
+<6>[  581.653013]  [2:  kworker/u16:1:   49] sec_bat_check_mix_temp: mix_limit(0), temp(235), chg_temp(359), input_current(500), charging_current(500)
+<6>[  581.653024]  [2:  kworker/u16:1:   49] sec_bat_chg_temperature_check: cable_type(4), chg_limit(0)
+<6>[  581.653035]  [2:  kworker/u16:1:   49] sec_bat_get_charging_current_by_siop: incurr(500), chgcurr(500)
+<6>[  581.653051]  [2:  kworker/u16:1:   49] sec-battery battery: sec_bat_monitor_work: HLT(800) HLR(750) HT(500), HR(480), LT(0), LR(20), lpcharge(0)
+<6>[  581.653070]  [2:  kworker/u16:1:   49] sec-battery battery: sec_bat_monitor_work: Status(Full), mode(None), Health(Good), Cable(USB, USB, 1, 0), level(100%), slate_mode(0), store_mode(0), HV(NONE), sleep_mode(0), Cycle(-1)
+<6>[  581.653092]  [2:  kworker/u16:1:   49] sec-battery battery: sec_bat_set_polling: Status:Full, Sleep:No, Charging:No, Short Poll:No
+<6>[  581.653166]  [2:  kworker/u16:1:   49] sec-battery battery: sec_bat_set_polling: Polling time 30/30 sec.
+<6>[  581.653565]  [2:    kworker/2:1: 1831] s2mu106_check_slow_charging: charger->cable_type 4, input_current 500
+<6>[  581.653592]  [2:    kworker/2:1: 1831] sec_bat_get_property cable type = 4 sleep_mode = 0
+<6>[  587.776956]  [3:  kworker/u16:1:   49] etspi_work_func_debug ldo: 0, sleep: 0, tz: 1, spi_value: 0x0, type: unknown
+<6>[  598.752978]  [3:  kworker/u16:1:   49] etspi_work_func_debug ldo: 0, sleep: 0, tz: 1, spi_value: 0x0, type: unknown
+<6>[  606.304822]  [6:    kworker/6:1:   83] mms_ts 10-0048: [sec_input] mode:0000, tc:0, noise:0,0, wet:0 wc:0, lp:0 D00000 fn:0000/0000 // v:0000 cal:NOCAL // 20 14
+<6>[  609.760976]  [3:  kworker/u16:1:   49] etspi_work_func_debug ldo: 0, sleep: 0, tz: 1, spi_value: 0x0, type: unknown
+<6>[  611.655596]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_vbat: vbat (4291)
+<6>[  611.710693]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_avgvbat: avgvbat (4291)
+<3>[  611.710727]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_ocv: soc (10000) soc_arr[TABLE_SIZE-1] (-133) ocv_arr[TABLE_SIZE-1) (32039)
+<6>[  611.710746]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_ocv: soc (10000), ocv (42847)
+<6>[  611.712491]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_current: current (-7)mA
+<6>[  611.715453]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_avgcurrent: avg current (1)mA
+<6>[  611.716780]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_vbat: vbat (4291)
+<6>[  611.717795]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_get_value_by_adc: Temp(234), Temp-ADC(2089)
+<6>[  611.718390]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_get_value_by_adc: Temp(235), Temp-ADC(2085)
+<6>[  611.720209]  [3:  kworker/u16:1:   49] s2mu106_get_temperature: temperature (359)
+<3>[  611.723037]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_rawsoc: OTP 52(f6) 53(1f), current 52(f6) 53(1f), 0x1F(00), 0x1E(03)
+<6>[  611.726670]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_avgcurrent: avg current (1)mA
+<6>[  611.780720]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_avgvbat: avgvbat (4291)
+<6>[  611.782404]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_vbat: vbat (4291)
+<6>[  611.783726]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_current: current (1)mA
+<6>[  611.785757]  [3:  kworker/u16:1:   49] s2mu106_get_comp_socr: SOCr = 0, T_SOCr = 0, I_SOCr = 0
+<6>[  611.789427]  [3:  kworker/u16:1:   49] s2mu106_temperature_compensation: saved UI SOC = 100, data[1] = 0x00, data[0] = 0x64
+<6>[  611.789453]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_rawsoc: current_soc (10000), compen_soc (10000), previous_soc (10000), FG_mode(VOLTAGE_MODE)
+<6>[  611.790364]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_get_rawsoc: UI SOC = 100, is_charging = 0, avg_vbat = 4291, float_voltage = 4332, avg_current = 1, 0x4A = 0xff
+<6>[  611.847492]  [3:  kworker/u16:1:   49] s2mu106_get_soh: original batcap = 4825, new_batcap = 4825, soh = 100
+<6>[  611.851536]  [3:  kworker/u16:1:   49] s2mu106_get_remaining_cap: fcc = 4825, remaining_cap = 4825
+<6>[  611.851562]  [3:  kworker/u16:1:   49] s2mu106_get_rawsoc: SOC_M = 10000, Chg_stat = 0, VM = 1, avbVBAT = 4291, avgCURR = 1, avgTEMP = 234, SOCni = 10000, SOC0i = 9998, SOCr = 0, SOC_R = 10000, Learning_start = 0, C1_count = 0/10, C2_count = 0/10, BATCAP_OCV_new = 0, SOH = 100, CAP_CC = 4823, FCC = 4825, RM = 4825
+<6>[  611.878779]  [3:  kworker/u16:1:   49] [FG]s2mu106_fg_test_read: 0x04:0x54, 0x05:0x89, 0x06:0xf8, 0x07:0xff, 0x08:0x00, 0x09:0x40, 0x0a:0x04, 0x0b:0x24, 0x0e:0x64, 0x0f:0x4b, 0x10:0xd9, 0x11:0x12, 0x14:0x67, 0x1a:0x10, 0x1b:0x00, 0x1e:0x03, 0x1f:0x00, 0x24:0x00, 0x25:0x54, 0x26:0x00, 0x27:0x00, 0x28:0x00, 0x29:0x00, 0x40:0x08, 0x41:0x04, 0x43:0xf0, 0x44:0x00, 0x45:0x48, 0x48:0x06, 0x4a:0xff, 0x4b:0x73, 0x50:0x83, 0x51:0x30, 0x52:0xf6, 0x53:0x1f, 0x58:0x16, 0x59:0x46, 0x5a:0xfa, 0x5b:0xcf, 0x5c:0x1a, 0x67:0x43, 
+<6>[  611.878807]  [3:  kworker/u16:1:   49] s2mu106-fuelgauge 6-003b: s2mu106_fg_get_scaled_capacity: capacity_max(990) scaled capacity(101.0), raw_soc(100.0)
+<6>[  611.878831]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_get_battery_info:Vnow(4291mV),Inow(-7mA),Imax(500mA),Ichg(500mA),SOC(100%),Tbat(234), Tusb(0), Tchg(359),Twpc(0)
+<6>[  611.879345]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_cisd_check: [CISD] iavg: 1, incur: 500, chgcur: 500,
+<6>[  611.879345]  [3:  kworker/u16:1:   49] cc_T: 0, lcd_off_T: 0, passed_T: 0, full_T: 0, chg_end_T: 37, cisd: 0x0
+<6>[  611.879372]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_check_recharge: recharging voltage (4280)
+<6>[  611.879389]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_temperature: HLT(800) HLR(750) HT(500), HR(480), LT(0), LR(20)
+<6>[  611.879405]  [3:  kworker/u16:1:   49] sec_bat_swelling_check: swelling highblock(410), highrecov(390)
+<6>[  611.879575]  [3:  kworker/u16:1:   49] sec_bat_swelling_check: status(4), swell_mode(0:1:0), cv(4350)mV, temp(234)
+<6>[  611.879592]  [3:  kworker/u16:1:   49] sec_bat_set_current_event: current event before(0x0), after(0x0)
+<6>[  611.879608]  [3:  kworker/u16:1:   49] sec_bat_check_mix_temp: mix_limit(0), temp(234), chg_temp(359), input_current(500), charging_current(500)
+<6>[  611.879622]  [3:  kworker/u16:1:   49] sec_bat_chg_temperature_check: cable_type(4), chg_limit(0)
+<6>[  611.879636]  [3:  kworker/u16:1:   49] sec_bat_get_charging_current_by_siop: incurr(500), chgcurr(500)
+<6>[  611.879653]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_monitor_work: HLT(800) HLR(750) HT(500), HR(480), LT(0), LR(20), lpcharge(0)
+<6>[  611.879675]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_monitor_work: Status(Full), mode(None), Health(Good), Cable(USB, USB, 1, 0), level(100%), slate_mode(0), store_mode(0), HV(NONE), sleep_mode(0), Cycle(-1)
+<6>[  611.879702]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_set_polling: Status:Full, Sleep:No, Charging:No, Short Poll:No
+<6>[  611.879763]  [3:  kworker/u16:1:   49] sec-battery battery: sec_bat_set_polling: Polling time 30/30 sec.
+<6>[  611.879897]  [3:    kworker/3:1: 1832] s2mu106_check_slow_charging: charger->cable_type 4, input_current 500
+<6>[  611.879919]  [3:    kworker/3:1: 1832] sec_bat_get_property cable type = 4 sleep_mode = 0
+<6>[  620.768968]  [3:  kworker/u16:1:   49] etspi_work_func_debug ldo: 0, sleep: 0, tz: 1, spi_value: 0x0, type: unknown
+===== boot_hashes =====
+26cd13626fc81bc9814128d653c6ad88e78bd0958b50e2cac9de29e4318f5442  -
+629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50  -
+===== userdata_head =====
+5f8d3ab0c86f5460b3e16812487f0ee2e561b45d7a4572b5295316d04c78f9d9  -
+c013173e700b4202348bea8bf6b1dd98f3b53a40c9eb37b5c4d4bab491191b69  -
+10.0
+===== pstore_pull =====
+f45a42e8a2028f755f1169f094eef3f62a7e6cbcbbb138c6e30a705a0cbb8815  /tmp/opencode/m30-readonly/pstore-pmsg-ramoops-0
+# M30LTE pstore pmsg decode
+# input_sha256=f45a42e8a2028f755f1169f094eef3f62a7e6cbcbbb138c6e30a705a0cbb8815
+# input_bytes=3000 records=36 consumed=3000 clean=True
+[000] @0x000000 len= 48 adbd: initializing functionfs
+[001] @0x000030 len= 70 adbd: opening control endpoint /dev/usb-ffs/adb/ep0
+[002] @0x000076 len= 60 adbd: functionfs successfully initialized
+[003] @0x0000b2 len= 50 adbd: registering usb transport
+[004] @0x0000e4 len= 88 cutils-trace: Error opening trace file: No such file or directory (2)
+===== DONE =====

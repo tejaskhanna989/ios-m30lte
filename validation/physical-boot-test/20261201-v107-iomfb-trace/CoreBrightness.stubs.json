@@ -1,0 +1,12 @@
+{
+  "binary": "/home/tejas/opencode-work/v107-evidence/extracted/CoreBrightness",
+  "matches": [
+    {
+      "addr": "0x1af13b0a8",
+      "index": 7507,
+      "ordinal": 126,
+      "symbol": "_IOMobileFramebufferGetBlock"
+    }
+  ],
+  "stub_count": 326
+}

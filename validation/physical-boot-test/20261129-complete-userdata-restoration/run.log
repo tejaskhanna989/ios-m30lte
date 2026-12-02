@@ -1,0 +1,26 @@
+=== no-backup USERDATA restore 2026-11-29T10:29:37Z ===
+source image gate
+image_size=21474836480 image_sha=5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+device preflight
+Samsung Galaxy M30
+m30lte
+M305FDDU8CVK1
+320081735bb166a3
+userdata_map=/dev/block/mmcblk0p28 capacity=57038340096
+boot_prefix=629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50
+writing USERDATA p28 only via TWRP dd 2026-11-29T10:32:16Z
+0+82319 records in
+0+82319 records out
+21474836480 bytes (20.0GB) copied, 822.915988 seconds, 24.9MB/s
+dd complete 2026-11-29T10:45:59Z
+readback verification
+readback_sha=5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
+HFSX signature
+0000000     5848    0500                                                
+0000004
+filesystem health
+fsck.hfsplus unavailable in recovery; integrity established by full readback SHA + HFSX signature
+BOOT unchanged after write
+boot_prefix_after=629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50
+VERIFICATION PASS 2026-11-29T11:07:35Z
+NO REBOOT ISSUED — awaiting operator instruction

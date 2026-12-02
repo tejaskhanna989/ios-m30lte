@@ -1,0 +1,93 @@
+{
+  "binary": "/home/tejas/opencode-work/v107-evidence/extracted/QuartzCore",
+  "chained_fixups": false,
+  "match_count": 12,
+  "matches": [
+    {
+      "addr": "0x1885518c4",
+      "index": 16883,
+      "sect": "__TEXT,__stubs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x8"
+    },
+    {
+      "addr": "0x188551a38",
+      "index": 16914,
+      "sect": "__TEXT,__stubs",
+      "symbol": "_IOMobileFramebufferSupportedFrameInfo",
+      "type": "0x8"
+    },
+    {
+      "addr": "0x188551a50",
+      "index": 16916,
+      "sect": "__TEXT,__stubs",
+      "symbol": "_IOMobileFramebufferSwapBegin",
+      "type": "0x8"
+    },
+    {
+      "addr": "0x188551a80",
+      "index": 16920,
+      "sect": "__TEXT,__stubs",
+      "symbol": "_IOMobileFramebufferSwapEnd",
+      "type": "0x8"
+    },
+    {
+      "addr": "0x1d5b727a0",
+      "index": 16883,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b72898",
+      "index": 16914,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSupportedFrameInfo",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b728a8",
+      "index": 16916,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSwapBegin",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b728c8",
+      "index": 16920,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSwapEnd",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b74e18",
+      "index": 16883,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferGetBlock",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b74f10",
+      "index": 16914,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSupportedFrameInfo",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b74f20",
+      "index": 16916,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSwapBegin",
+      "type": "0x5"
+    },
+    {
+      "addr": "0x1d5b74f40",
+      "index": 16920,
+      "sect": "__DATA_CONST,__objc_selrefs",
+      "symbol": "_IOMobileFramebufferSwapEnd",
+      "type": "0x5"
+    }
+  ],
+  "nindirect": 2658,
+  "nsyms": 17704
+}

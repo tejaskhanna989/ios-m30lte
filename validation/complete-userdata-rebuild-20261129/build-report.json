@@ -1,0 +1,218 @@
+{
+  "artifacts": {
+    "image": "complete-userdata-image (4 gzip parts, reassemble with cat | gunzip -c)",
+    "reports": "complete-userdata-reports"
+  },
+  "assembly_method": "cat 4 pinned gzip parts | gunzip -c; byte-exact, no rewrite",
+  "filesystem_validation": {
+    "all_plist_count": 20445,
+    "dyld_cache_file_count": 44,
+    "dyld_cache_files_sample": [
+      {
+        "name": "dyld_shared_cache_arm64",
+        "size": 393216
+      },
+      {
+        "name": "dyld_shared_cache_arm64.01",
+        "size": 114638848
+      },
+      {
+        "name": "dyld_shared_cache_arm64.02",
+        "size": 98304
+      },
+      {
+        "name": "dyld_shared_cache_arm64.03",
+        "size": 115769344
+      },
+      {
+        "name": "dyld_shared_cache_arm64.04",
+        "size": 180224
+      },
+      {
+        "name": "dyld_shared_cache_arm64.05",
+        "size": 114540544
+      }
+    ],
+    "dyld_cache_total_bytes": 3330359296,
+    "launchd_plist_count": 491,
+    "modifications_applied": [],
+    "note": "Filesystem was reassembled byte-exactly from the pinned release; no files were added, removed or rewritten.",
+    "optional_paths_observed": {
+      "System/Library/LaunchAgents": null,
+      "private/var/mobile/Containers": null
+    },
+    "reasons": [],
+    "required_paths": {
+      "Library/LaunchAgents": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "System/Library/Caches/com.apple.dyld": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "System/Library/CoreServices": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "System/Library/CoreServices/SpringBoard.app/SpringBoard": {
+        "gid": 0,
+        "is_dir": false,
+        "is_file": true,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": 112960,
+        "uid": 0
+      },
+      "System/Library/CoreServices/SystemVersion.plist": {
+        "gid": 0,
+        "is_dir": false,
+        "is_file": true,
+        "is_symlink": false,
+        "mode": "0o444",
+        "size": 574,
+        "uid": 0
+      },
+      "System/Library/Frameworks": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "System/Library/LaunchDaemons": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "System/Library/PrivateFrameworks": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "etc": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": true,
+        "mode": "0o777",
+        "size": null,
+        "uid": 0
+      },
+      "private/var": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "private/var/containers": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "sbin/launchd": {
+        "gid": 0,
+        "is_dir": false,
+        "is_file": true,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": 541600,
+        "uid": 0
+      },
+      "usr/bin": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "usr/lib/dyld": {
+        "gid": 0,
+        "is_dir": false,
+        "is_file": true,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": 922912,
+        "uid": 0
+      },
+      "usr/libexec": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "usr/sbin": {
+        "gid": 0,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": false,
+        "mode": "0o755",
+        "size": null,
+        "uid": 0
+      },
+      "var": {
+        "gid": 80,
+        "is_dir": true,
+        "is_file": false,
+        "is_symlink": true,
+        "mode": "0o777",
+        "size": null,
+        "uid": 0
+      }
+    },
+    "schema": "m30lte-complete-userdata-validation-v1",
+    "system_version": {
+      "ProductBuildVersion": "20H392",
+      "ProductVersion": "16.7.16"
+    },
+    "verdict": "PASS"
+  },
+  "hfsx_signature": "4858",
+  "image_size_bytes": 21474836480,
+  "modification_note": "None. The source artifact is the accepted bootable v68 userspace; no pruning, no added/removed/rewritten files.",
+  "modifications_applied": [],
+  "physical_write_authorized": false,
+  "reassembled_image_sha256": "5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5",
+  "schema": "m30lte-complete-userdata-build-v1",
+  "sha256_match": true,
+  "source_image_sha256": "5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5",
+  "source_release": "ios-root-20H392-44905109656",
+  "verdict": "PASS"
+}

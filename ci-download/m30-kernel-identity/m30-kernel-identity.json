@@ -1,0 +1,12 @@
+{
+  "kernel_config": "DEVELOPMENT",
+  "machine_config": "M30LTE",
+  "xnu_target": "iphoneos",
+  "macos_version": "13.5",
+  "dxb_sha": "663906528d1cd5ea8fde7de6f16de73db9511549",
+  "commit": "0f11c418f8c24ad9c04e03eb2676d9853dce0cde",
+  "run_id": "46692242193",
+  "kernel_path": null,
+  "kernel_sha256": null,
+  "kernel_size_bytes": null
+}

@@ -1,0 +1,12 @@
+{
+  "binary": "/home/tejas/opencode-work/v107-evidence/extracted/libEDR",
+  "matches": [
+    {
+      "addr": "0x1bef7f844",
+      "index": 51,
+      "ordinal": 15,
+      "symbol": "_IOMobileFramebufferGetBlock"
+    }
+  ],
+  "stub_count": 136
+}

@@ -1,203 +1,267 @@
-# ios-m30
+# iOS-M30LTE
 
-**Apple's iOS 16 running on a Galaxy M30.**
+**A native iOS bring-up project for the Samsung Galaxy M30 (SM-M305F).**
 
-This project ports Apple's open-source XNU kernel (xnu-8796, the iOS 16 generation) to the Samsung Galaxy M30 (`m30`, Samsung Exynos 7885 / Exynos 7885). On top of it runs the **unmodified iOS 16.7.16 (20H392) userland of the iPhone X**: launchd, the system daemons, backboardd, SpringBoard and the stock apps.
+iOS-M30LTE is an experimental project bringing Apple's XNU kernel and iOS userland to the Samsung Galaxy M30, powered by the Exynos 7904.
 
-As of **2026-10-18** the phone boots to the **iOS home screen**. You can unlock it, open Settings, pull down Control Center and the notification center, and use the touchscreen and the hardware buttons. Rendering runs entirely on the CPU; there is no GPU driver.
+The goal is to run a genuine, native iOS environment on the device — not an Android application, emulator, or simulated iOS interface.
 
-> Experimental bring-up, not a usable phone OS. Many things are missing or stubbed (see below), and Apple's security model is mostly switched off. It installs into the `userdata` partition and so **erases Android's user data**.
+> [!WARNING]
+> **This project is experimental and is not a usable daily-driver operating system.**
+>
+> Hardware support, kernel integration, and iOS services are still under development. A successful CI build does not guarantee a successful physical boot. Replacing the device's USERDATA partition is destructive and can erase existing Android data. Do not install this project on a device containing data you need.
 
-## What works
+---
 
-| Area | State |
-| --- | --- |
-| Boot | Stock Samsung bootloader → `fastboot boot` of our shim → XNU. Nothing is flashed to the boot partitions |
-| CPU | 6 of the 8 cores (the six Cortex-A55s) via PSCI, 16K pages, GICv3 interrupts, timers |
-| Memory | About 3.95 GiB of the upper DDR bank |
-| Storage | Own UFS host driver; the iOS root is a journaled HFS+ volume in `userdata`, read/write |
-| iOS userland | Real iPhone X 16.7.16 root filesystem and shared cache; launchd and the system daemons run |
-| Display | Kernel IOSurface + IOMobileFramebuffer (`AppleCLCD`) services; CoreAnimation renders in software; frames are copied into the bootloader's framebuffer. Presented to iOS as an iPhone X panel (1125×2436) |
-| GUI | backboardd, SpringBoard, lock screen, home screen, Control Center, notification center, Settings |
-| Touch | Goodix GT9896 over I²C (GENI), rail enabled through RPMh, delivered as HID digitizer events |
-| Buttons | Power, volume up/down (PMIC through SPMI) as HID consumer keys; lock/wake works |
-| Battery | IOPMPowerSource service (static 100 %, charging icon; real fuel-gauge readout prepared) |
-| Device identity | iPhone X (`iPhone10,3` / `D22AP`): no Home button, gesture UI |
-| Activation | Native "Hactivation" path of mobileactivationd, chosen through device-tree security status. No Apple servers involved |
+## Project status
 
-## What does not work (yet)
+**Development is active.**
 
-- **Navigation:** you cannot leave an app (the home gesture and AssistiveTouch Home do nothing yet).
-- **No Wi-Fi, Bluetooth, cellular, audio, camera, sensors, GPS or SEP / Face ID.** Daemons for them start and fail or keep relaunching.
-- **No GPU.** Everything is drawn by the CPU at roughly 20–30 fps. The two Cortex-A76 cores are not used yet.
-- **Few apps.** The image has only what is on the system volume. There is no App Store, no Apple ID, and some Settings pages are empty.
-- **Slow boot:** about 4 minutes on the Apple logo.
-- **Security is off:** permissive code signing (AMFI) and sandbox policies, a stub AppleKeyStore, no data protection. Do not put anything personal on it.
+The project has progressed through kernel bring-up, storage integration, and early iOS userland startup. Work is now focused on getting a genuine native iOS lockscreen running reliably on the physical Galaxy M30.
 
-## How it boots
+The immediate milestone is:
 
+1. A genuine, dynamically updating iOS lockscreen.
+2. Working touchscreen input.
+3. A successful unlock interaction.
+4. Basic native SpringBoard navigation.
+
+Applications, App Store support, and additional hardware services come later.
+
+### Current development snapshot
+
+| Component | Status |
+|---|---|
+| XNU kernel port | Active bring-up |
+| HFSX root filesystem | Built and validated in CI |
+| iOS userland | Early startup demonstrated in physical bring-up |
+| `launchd` | Reached in physical bring-up |
+| SpringBoard | Startup investigated; stable UI not yet established |
+| Dynamic lockscreen | Not yet verified |
+| Touchscreen input | Not yet verified as functional in iOS |
+| Unlock interaction | Not yet verified |
+| Basic SpringBoard navigation | Not yet verified |
+| GPU acceleration | Not yet verified |
+| Wi-Fi, Bluetooth and cellular | Not yet functional |
+| Camera, audio and sensors | Not yet functional |
+| App Store and Apple services | Future work |
+
+These statuses distinguish development progress from confirmed functionality. Starting a process does not mean its corresponding user-facing feature works.
+
+---
+
+## Latest root filesystem candidate
+
+The current development candidate is based on **iOS 16.7.16 (20H392)**.
+
+A pruned, case-sensitive HFSX root image was built and validated through GitHub Actions.
+
+| Property | Value |
+|---|---|
+| iOS version | 16.7.16 |
+| Build | 20H392 |
+| Filesystem | HFSX (case-sensitive HFS+) |
+| Image size | 20 GiB |
+| CI run | `46154340258` |
+| Handoff commit | `dfb0d09d` |
+| SHA-256 | `96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c` |
+
+The CI validation covered the required launchd dependency closure, filesystem consistency, and the presence of important userland components such as `launchd` and the dyld shared cache.
+
+Optional components were pruned to create a smaller development image while retaining the required dependencies.
+
+**Important:** this image has passed CI validation, but its physical USERDATA test has not yet been completed. It must not be described as a confirmed bootable lockscreen build.
+
+---
+
+## Platform and hardware
+
+The target device is the Samsung Galaxy M30 LTE.
+
+| Property | Hardware |
+|---|---|
+| Device | Samsung Galaxy M30 |
+| Model | SM-M305F |
+| Codename | `m30lte` |
+| SoC | Samsung Exynos 7904 |
+| SoC identifier | S5E7904 |
+| Platform | `Universal7904` |
+| CPU topology | 6× Cortex-A53 + 2× Cortex-A73 |
+| Physical display | 1080 × 2340 |
+| Bootloader | Samsung bootloader |
+| Kernel architecture | ARM64 |
+
+The iOS environment may use an iPhone X software identity for compatibility with parts of the iOS userland. This does not mean the physical device is an iPhone X.
+
+### Kernel and operating system
+
+The project uses Apple's open-source XNU kernel.
+
+| Component | Version |
+|---|---|
+| XNU baseline | `xnu-8796.141.3` |
+| Darwin generation | Darwin 22.6.0 |
+| Target operating system | iOS |
+| Userland generation | iOS 16 |
+| Current root filesystem | iOS 16.7.16 (20H392) |
+
+The project adapts the kernel and supporting components for the Galaxy M30's hardware. It is not a stock Apple kernel running without modification.
+
+---
+
+## Architecture
+
+At a high level, the project consists of:
+
+- **Boot integration:** prepares the environment required to load the ARM64 kernel on the Samsung platform.
+- **XNU:** Apple's kernel, adapted for the target hardware.
+- **Hardware integration:** platform-specific support and interfaces required by the kernel.
+- **Root filesystem:** an iOS HFSX system image containing the required operating-system files.
+- **iOS userland:** Apple's user-space components, including `launchd` and other system services.
+- **Graphics and input integration:** work required to connect iOS's display and input systems to the M30 hardware.
+
+### High-level boot flow
+
+The intended boot sequence is:
+
+```text
+Samsung bootloader
+        |
+        v
+Boot integration / loader
+        |
+        v
+XNU kernel
+        |
+        v
+Platform and storage initialization
+        |
+        v
+HFSX iOS root filesystem
+        |
+        v
+dyld shared cache and system libraries
+        |
+        v
+launchd
+        |
+        v
+iOS system services
+        |
+        v
+backboardd / SpringBoard
+        |
+        v
+Native iOS interface
 ```
-ABL (stock Samsung bootloader, unlocked)
-  -> fastboot boot shim-boot.img              (temporary; nothing is flashed to boot)
-     -> shim: own MMU setup, reads the live FDT, loads the payload from the ramdisk
-        -> XNU Mach-O + generated Apple Device Tree (ADT) + boot-args
-           -> XNU -> UFS driver -> HFS+ root in the userdata partition
-              -> dyld + shared cache -> launchd -> daemons -> backboardd + SpringBoard
-```
 
-There is no serial port (the debug UART is wired as SPI on this board). The kernel draws its console into the framebuffer that ABL leaves at `0x9c000000`, and keeps a persistent 4 MiB log ring at the end of `userdata`. You read that log from OrangeFox recovery with `tools/m30-log-pull.sh`, so you don't have to film the screen.
+This represents the intended system architecture, not a guarantee that every stage completes successfully on every candidate.
 
-## How to do it yourself
+---
 
-You need a Galaxy M30 (`m30`, global or Indian variant, SM7150) with an **unlocked bootloader**, a Linux PC, and a GitHub account for the kernel build. This is the exact path used for the screenshots above; other variants or firmware may need changes. **Everything on `userdata` is lost.** Bootloaders, recovery, modem and persist partitions are never touched.
+## Current blockers and development goals
 
-### 0. Back up the phone
+### Lock screen and SpringBoard
 
-Boot OrangeFox (or any recovery with adb root) temporarily and pull at least `persist`, `modemst1`, `modemst2`, `fsg`, `fsc` and `boot`, `dtbo`, `vbmeta`. They contain per-device calibration data. Keep them off git; `.gitignore` already excludes `backup/`, `dtb/` and `recovery/`.
+The main priority is establishing a reliable native iOS graphical session.
 
-The shim needs the stock DTB. Unpack your phone's stock `boot.img`:
+The project has investigated SpringBoard startup and related services, but a stable, dynamically updating lockscreen has not yet been confirmed on the current physical candidate.
 
-```sh
-python3 tools/unpack_bootv2.py backup/boot.img dtb/boot_unpacked   # -> dtb/boot_unpacked/dtb
-```
+A visible Apple boot logo, kernel console, or static framebuffer image is not considered proof of a working lockscreen.
 
-### 1. Build the kernel
+### Touchscreen and unlocking
 
-The kernel builds on GitHub's macOS runners with [blacktop/darwin-xnu-build](https://github.com/blacktop/darwin-xnu-build). The workflow fetches xnu-8796, applies `xnu/patches/` in order, and also stages the pinned open-source libpthread, HFS and BearSSL sources it needs. Fork the repo (public repos get free macOS minutes) and run:
+The physical touchscreen must be integrated into the iOS input stack.
 
-```sh
-gh workflow run xnu.yml -R YOU/ios-m30
-gh run download RUN_ID -R YOU/ios-m30 -n xnu-kernel -D xnu/out
-```
+The goal is to receive real digitizer input, interact with the lockscreen, and complete an unlock action. These are not considered complete until tested on the actual device.
 
-To check a patch locally before spending a CI run, `tools/xnu-cc.py` replays the compile commands of a previous CI log for single files.
+### Hardware acceleration and services
 
-### 2. Build the iOS root image
+Additional hardware integration remains future work, including:
 
-Download the iPhone X (iPhone10,3) iOS 16.7.16 (20H392) IPSW from Apple. Then, on Linux, with `apfs-fuse`, `hfsprogs` and sudo:
+- GPU acceleration
+- Wi-Fi and Bluetooth
+- Cellular connectivity and calling
+- Camera
+- Audio
+- Sensors and location services
+- Battery reporting and power management
 
-```sh
-# OS, SystemOS and AppOS disk images from the IPSW (see BuildManifest.plist for their names)
-tools/mkiosroot.sh OS.dmg SystemOS.dmg AppOS.dmg ios16-root.img 16G
-sudo fsck.hfsplus -fy ios16-root.img
-sudo mount -t hfsplus -o loop,force ios16-root.img /mnt/iosroot
-sudo python3 tools/m30-root-tweaks.py /mnt/iosroot
-sudo umount /mnt/iosroot
-img2simg ios16-root.img ios16-root.simg
-```
+### Applications and Apple services
 
-`mkiosroot.sh` copies the OS volume and both cryptexes into one case-sensitive journaled HFS+ volume. It adds the dyld cache links, the plain system keybag and the log directories the daemons expect. `m30-root-tweaks.py` applies the bring-up changes: it skips Setup, seeds the activation state, removes the baseband daemon, disables the watchdogs that kill slow apps and the crash-looping media paths, and so on. The script's header explains each change.
+App Store support, Apple ID, iCloud, and other Apple services are not current milestones. They depend on the underlying operating system and hardware integration becoming stable first.
 
-The device tree builder copies `/product` from the real iPhone X device tree, which MobileGestalt needs. Extract it once, without downloading the whole IPSW:
+---
 
-```sh
-python3 tools/remotezip.py IPSW_URL DeviceTree.d22ap.im4p research/ipsw-x/dt
-ipsw img4 im4p extract research/ipsw-x/dt/Firmware/all_flash/DeviceTree.d22ap.im4p -o research/ipsw-x/d22ap.adt
-```
+## Building and testing
 
-### 3. Build the boot image
+Development builds and large filesystem artifacts are handled through GitHub Actions wherever possible.
 
-Needs `aarch64-linux-gnu-gcc` and `mkbootimg`.
+The repository contains the kernel sources, platform integration, patches, scripts, and build workflows used by the project.
 
-```sh
-python3 tools/mkadt.py shim/out/m30.adt --highmem
-python3 tools/mkpayload.py xnu/out/kernel.development.m30 shim/out/m30.adt shim/out/payload.bin \
-    --cmdline 'debug=0xc serial=3 cpus=6 keepsyms=1 -enable_kprintf_spam -noprogress rd=ufsroot0 unentitled_ios_sim_launch=1 ignition_level=1 wdt_test=no_user_checkin ufsrw=1 rootrw=1 launchd_unsecure_cache=1 wdt=-1 m30fb_noconsole=1 m30fb_hz=30'
-shim/build.sh ../shim/out/payload.bin      # -> shim/out/shim-boot.img
-```
+Build success and physical-device success are tracked separately:
 
-What the less obvious boot-args do:
+- A successful CI build confirms that the relevant build jobs completed.
+- Filesystem validation confirms the image passed the checks performed by CI.
+- Physical boot testing is required to establish whether a candidate works on the Galaxy M30.
+- User-facing functionality requires actual interaction and runtime evidence.
 
-| Boot-arg | Effect |
-| --- | --- |
-| `rd=ufsroot0 ufsrw=1 rootrw=1` | Root on the `userdata` partition, writable |
-| `cpus=6` | Start the six A55 cores; `cpus=1` is the safe fallback |
-| `launchd_unsecure_cache=1` | launchd accepts its job cache without AMFI |
-| `wdt=-1 wdt_test=no_user_checkin` | No hardware watchdog |
-| `m30fb_noconsole=1` | Stop drawing kernel text over the GUI. It still goes to the persistent log; panics are drawn |
-| `m30fb_hz=30` | Panel refresh rate of the CPU copy |
-| `m30touch=0`, `m30keys=0` | Disable the touch or button driver |
+There is currently no supported, general-purpose installation guide. Do not follow old instructions or commands from earlier development notes without checking that they match the current workflow.
 
-### 4. Flash the root and boot
+### Physical device testing
 
-```sh
-fastboot -S 512M flash userdata ios16-root.simg   # ~7 minutes; do not unplug
-# Samsung's fastboot often hangs after a large flash: re-enter fastboot with Power + Volume down
-fastboot boot shim/out/shim-boot.img
-```
+The physical target is a Samsung Galaxy M30 SM-M305F.
 
-The first boot takes about 4–5 minutes on the Apple logo, then the lock screen appears. Swipe up to unlock. To get back to fastboot, hold Power + Volume down.
+The current Samsung device workflow uses **Download Mode and Heimdall**, not Fastboot.
 
-### 5. Read the kernel log
+The USERDATA partition is separate from BOOT, SYSTEM, and RECOVERY. Replacing USERDATA is destructive and can make its existing contents unrecoverable.
 
-```sh
-fastboot boot recovery/recovery.img        # OrangeFox, temporary
-tools/m30-log-pull.sh logs/boot.txt      # 4 MiB console ring from the end of userdata
-adb reboot bootloader
-```
+Do not assume that an image intended for USERDATA is a boot image or can be flashed to another partition.
 
-The log contains crash reports with backtraces (`CRASH name ...`), IOKit traces of backboardd and SpringBoard, and the drivers' `M30LTE ...` lines. `tools/m30-crash.py` symbolicates them against the shared cache.
+---
 
-### QEMU
+## Repository structure
 
-`tools/qemu-m30lte.py` boots the same kernel on QEMU `virt` with a test RAM-disk root. It is useful for kernel-only changes; see `NOTES.md`.
+The repository contains the project implementation and development resources, including:
 
-## Repository layout
+- XNU integration and kernel patches.
+- Platform-specific hardware support.
+- Boot integration and device-tree work.
+- iOS root filesystem build and preparation tools.
+- GitHub Actions workflows.
+- Runtime diagnostics and development notes.
 
-| Path | What |
-| --- | --- |
-| `shim/` | Bare-metal boot shim (C + asm) packed as an Android boot.img v2 |
-| `xnu/patches/` | The XNU patch series (applied in order by CI), plus staging scripts for libpthread, HFS and BearSSL |
-| `.github/workflows/xnu.yml` | Kernel CI build |
-| `tools/mkadt.py` | Generates the Apple Device Tree from m30's MMIO layout and the iPhone X identity |
-| `tools/mkpayload.py` | Packs kernel + ADT + boot-args into the shim payload |
-| `tools/mkiosroot.sh` | Builds the HFS+ iOS root from the IPSW images |
-| `tools/m30-root-tweaks.py` | Bring-up changes to the root (Setup skip, activation, daemons) |
-| `tools/m30-log-pull.sh`, `m30-log.py` | Read the persistent kernel log from recovery |
-| `tools/m30-crash.py` | Symbolicate console crash reports |
-| `tools/xnu-cc.py` | Local single-file compile check from a CI log |
-| `tools/qemu-m30lte.py` | QEMU test boots with framebuffer text decoding |
-| `tools/adt.py`, `remotezip.py`, `unpack_bootv2.py`, `sparsediff.py` | Helpers |
-| `NOTES.md` | Detailed engineering log: every boot, crash and decision, plus hardware facts |
+For implementation details, refer to the relevant source files, workflow definitions, and engineering notes in the repository. The source and CI configuration are the authoritative references for the current implementation.
 
-Not in git: partition backups, live device trees, recovery images, Apple firmware and root images, and downloaded or generated build trees. They contain device serials and calibration data, or Apple's copyrighted files.
+---
 
-## Kernel patches
+## Project philosophy
 
-| # | What |
-| --- | --- |
-| 0001–0009 | Toolchain compatibility, M30LTE machine config, non-PAC arm64, stubs for Apple-internal pieces |
-| 0010–0018 | Early framebuffer console, physmap fix, PRNG without corecrypto, device-tree platform expert, timer PPI, boot CPU driver |
-| 0019–0020 | Apple open-source libpthread kernel provider; BearSSL AES |
-| 0021–0027 | RAM-disk root, mockfs, SHA-256, minimal AMFI, Apple open-source HFS+, MD5 |
-| 0028–0034 | UFS host driver and root device, read/write root, DMA above 4 GiB |
-| 0035–0045 | Entitlements, bindfs, AppleKeyStore stub, IOWatchdog, console crash reports |
-| 0046 | IOSurface (IOCoreSurfaceRoot) and IOMobileFramebuffer (AppleCLCD) services |
-| 0047–0055 | Diagnostics: persistent log, /dev/null tee, IOKit trace, heap strings and user stack sampler on crash; permissive Sandbox policy; HFS rename-swap; AppleKeyStore selectors |
-| 0056–0057 | Throttled panel copy; no external identity resolver |
-| 0058 | HID event services. Apple's IOHIDFamily-1915.140.3 user client and event queue, matching the iOS 16.7 userland |
-| 0059 | iPhone X identity (`hw.product` / `hw.target` from the device tree) |
-| 0060 | Power and volume keys over SPMI; touch over GENI I²C |
-| 0061 | Present the display as 1125×2436 |
-| 0062 | RPMh regulator vote for the touch rail; battery power source |
-| 0063 | GENI FIFO packing fix and the Goodix GT9896 protocol |
-| 0064 | Grant PRIV_WORK_INTERVAL (UIKit's CoreAnimation work interval) |
-| 0065 | SMP: secondary A55 cores via PSCI CPU_ON |
-| 0066–0067 | Fault-region crash info; console mute |
-| 0068 | IOSurface lookup semantics for already-mapped surfaces |
-| 0069 | Batched persistent-log flushes |
+The objective is a **native iOS system**, not an imitation.
 
-## Key hardware facts
+That means the project must bring up the actual kernel, system libraries, services, and graphical environment required by iOS on the M30 hardware.
 
-- RAM: payloads use the upper bank, `0x100000000` + `0xfcc00000` (about 3.95 GiB), above Samsung's protected carve-outs.
-- GICv3 with security extensions: the timer goes through Group 1 IRQ (virtual timer INTID 19), not FIQ as on Apple silicon.
-- PSCI through `smc`, 19.2 MHz timer, ARMv8.2 without pointer authentication. MPIDR uses Aff1 for the core number.
-- Panel: 1080×2400 DSC video mode, continuous splash from ABL, no refresh kick needed.
-- Touch: Goodix GT9896 at I²C `0x5d` on QUP SE7 (`0xa84000`), powered by PM6150L LDO11 through RPMh.
-- Buttons: power and volume down on the PM6150 PON block, volume up on PM6150L GPIO2 (SPMI SID 4).
+A screenshot that resembles iOS is not enough. A process appearing in a log is not enough. A successful build is not enough.
 
-More in [`NOTES.md`](NOTES.md).
+The goal is to make the real operating system work, one verified milestone at a time.
 
-## Credits
+---
 
-Built on Apple's open-source releases (xnu, IOHIDFamily, libpthread, hfs), [BearSSL](https://bearssl.org), [blacktop/darwin-xnu-build](https://github.com/blacktop/darwin-xnu-build), [ipsw](https://github.com/blacktop/ipsw), Samsung/Samsung's published Linux kernel sources for the hardware details, and [OrangeFox Recovery](https://orangefox.download). iOS itself is Apple's and is not distributed here.
+## Credits and acknowledgements
+
+iOS-M30LTE builds upon Apple's open-source software releases, including XNU and other relevant open-source components.
+
+Thanks to the developers and maintainers of the tools, documentation, and projects that make this work possible, including:
+
+- Apple open-source releases.
+- Samsung's published platform and kernel sources.
+- The XNU and Darwin development community.
+- The maintainers of the build tools and supporting open-source utilities used by the project.
+
+iOS and Apple's proprietary software remain the property of Apple Inc. This project is an independent experimental development effort and is not affiliated with or endorsed by Apple or Samsung.
+
+---
+
+**Project:** [iOS-M30LTE](https://github.com/tejaskhanna989/ios-m30lte)  
+**Target:** Samsung Galaxy M30 (SM-M305F / `m30lte`)  
+**Status:** Experimental — active development

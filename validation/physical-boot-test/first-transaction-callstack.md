@@ -71,7 +71,7 @@ void m30_catrans_hook(void)
 - **Device**: Samsung Galaxy M30 SM-M305F
 - **Bootloader**: M305FDDU8CVK1
 - **Serial**: 320081735bb166a3
-- **Status**: CI build 46727305205 completed successfully, v119 diagnostic boot image ready (ios-boot.img SHA256: f777545e6b6754970d7393edee03d782eaa4cb9206f29e620ee562f93bccf7f1), device in Heimdall mode ready for diagnostic boot
+- **Status**: v119 diagnostic kernel flashed to BOOT partition at 2026-12-01T19:49:50Z, device rebooted, currently not accessible via ADB or Heimdall (may be in normal boot process) - waiting for device to complete boot
 
 ## Procedure
 

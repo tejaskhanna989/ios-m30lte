@@ -1,0 +1,42 @@
+{
+  "binary_sha256": {
+    "BackBoardServices": "2b67ea2f88b40f9fc743cdb5947cc2f242a38dbebc0a6538493922e69e99e3de",
+    "CoreBrightness": "ed93a194bacff00ae0308f34c130427dd3b4a2bd57607cb45689d64808f2fea2",
+    "IOKit": "cfd0a2780cd81f368f71904da038f36b7a4c2575213e01a4789df7b2752e3ae9",
+    "IOMobileFramebuffer": "8064962763d0c55966b2ffcc03a0baef41dd80051f2a040ab7757aae11c9ba45",
+    "QuartzCore": "b136667d82490fcd9868ec96941b3397d61b03bbe58efce23ac8ec0df6ce7d0c",
+    "SpringBoard": "6c7a48a357188fc1820cca0ef70cc1c9c65085878309dd87d1bbb3254b43f68c",
+    "backboardd": "7aa6f8bf5ea2c3634fb8c8916a4e9c3c84508de78eccf57ca65c1ae4f676267c",
+    "libEDR": "204ecbcf5615c400a91f56275a884e0824eddaa2a065f75e8872b5b6f220b963"
+  },
+  "binary_uuids": {
+    "BackBoardServices": "a9d6b8ce7863381fb1ab1055a11412d5",
+    "CoreBrightness": "6c7092504a87363088ef325ae48779cb",
+    "IOKit": "bcae5dd845f9387792cb44190c3bad70",
+    "IOMobileFramebuffer": "afd11f8e008f3276bd72c0e0d96cffa6",
+    "QuartzCore": "9e40b2eb260c3af1ae45a1a551a8c1b9",
+    "SpringBoard": "22034aba9a9a3b9493a5a0de02befd2e",
+    "backboardd": "70b72340737a39738b474e9970f4ecb9",
+    "libEDR": "dd22a6cb692d3f8b9fc0a6b7fe8c05f2"
+  },
+  "ci_run": "46474889131",
+  "ipsw_version": "v3.1.751",
+  "lc_build_version": {
+    "minos": "16.7",
+    "platform": "iOS (2)",
+    "sdk": "16.7.3",
+    "tools": 1
+  },
+  "reproduction_abi_records": [
+    "[088] @0x0026c0 len=103 XNU: M30 FB: ABI sel=79 name=backboardd in=2/0 s0=0x40 s1=0x0 s2=0x0 s3=0x0 out=0/40",
+    "[094] @0x002890 len=101 XNU: M30 FB: ABI sel=84 name=backboardd in=0/4 s0=0x0 s1=0x0 s2=0x0 s3=0x0 out=0/0",
+    "[096] @0x00293e len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0",
+    "[101] @0x002c0b len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x7 s1=0x0 s2=0x0 s3=0x0 out=0/0",
+    "[110] @0x002e90 len=101 XNU: M30 FB: ABI sel=68 name=backboardd in=1/8 s0=0x6 s1=0x0 s2=0x0 s3=0x0 out=0/0",
+    "[117] @0x00309a len=102 XNU: M30 FB: ABI sel=55 name=backboardd in=1/72 s0=0x9 s1=0x0 s2=0x0 s3=0x0 out=0/0",
+    "[119] @0x00314a len=105 XNU: M30 FB: ABI sel=50 name=backboardd in=2/0 s0=0x10000 s1=0x0 s2=0x0 s3=0x0 out=0/0"
+  ],
+  "reproduction_pstore_sha256": "076d7f125594c061f607b4713f94aa722e607e523a7401ef5f98a04f9cc950ca",
+  "root_sha256": "5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5",
+  "source_decoded_sha256": "21c423849d115467b2ce4c687968558db8a145e2f1a8ed5f36e273ab9a3db45c"
+}
