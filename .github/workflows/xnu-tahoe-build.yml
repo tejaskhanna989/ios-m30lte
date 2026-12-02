@@ -114,8 +114,9 @@ jobs:
           git init -q dxb
           git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
           git -C dxb checkout -q FETCH_HEAD
-          cp xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch dxb/patches/ 2>/dev/null || true
-          cp xnu/patches-ios27/*.sh dxb/patches/ 2>/dev/null || true
+          # Copy our already-patched iOS 16 XNU source to dxb/xnu
+          cp -r "${{ runner.temp }}/ios16/src" dxb/xnu
+          # Apply M30LTE-specific patches to build.sh
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
