@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: xnu-ios16-build-${{ github.ref }}
+  group: xnu-ios16-tahoe-${{ github.ref }}
   cancel-in-progress: true
 
 env:
