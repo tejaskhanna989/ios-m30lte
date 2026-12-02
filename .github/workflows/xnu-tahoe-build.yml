@@ -116,7 +116,7 @@ jobs:
           git -C dxb checkout -q FETCH_HEAD
           # Copy our already-patched iOS 16 XNU source to dxb/xnu
           cp -r "${{ runner.temp }}/ios16/src" dxb/xnu
-          # Apply M30LTE-specific patches to build.sh
+          # Apply M30LTE-specific patches to build.sh (minimal set)
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
@@ -148,13 +148,13 @@ jobs:
             echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
           exit 0
-      - name: Build XNU kernel using darwin-xnu-build
+      - name: Build XNU kernel using darwin-xnu-build (generic ARM64)
         working-directory: dxb
         env:
           MACOS_VERSION: 13.5
           KERNEL_CONFIG: DEVELOPMENT
           ARCH_CONFIG: ARM64
-          MACHINE_CONFIG: M30LTE
+          MACHINE_CONFIG: ""
           BUILDKC: 0
           BUILDLIB: 0
           JSONDB: 0
@@ -165,7 +165,7 @@ jobs:
           export MACOS_VERSION=13.5
           export KERNEL_CONFIG=DEVELOPMENT
           export ARCH_CONFIG=ARM64
-          export MACHINE_CONFIG=M30LTE
+          export MACHINE_CONFIG=""
           bash build.sh 2>&1 | tee ../build.log
       - name: Verify libfirehose_kernel is iOS arm64
         working-directory: dxb
