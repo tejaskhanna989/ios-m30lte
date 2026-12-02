@@ -1,11 +1,13 @@
 diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
-index 6220351..c94cec2 100644
+index 032d9e0..c4f149c 100644
 --- a/pexpert/arm/pe_serial.c
 +++ b/pexpert/arm/pe_serial.c
-@@ -840,6 +840,151 @@ m30_stderr_capture(const char *tag, const uint8_t *buf, int len)
- }
- #endif /* ARM64_BOARD_CONFIG_M30LTE */
+@@ -707,6 +707,156 @@ SECURITY_READ_ONLY_LATE(static struct pe_serial_functions) pl011_uart_serial_fun
+ 	.device = SERIAL_PL011_UART
+ };
  
++
++
 +/*****************************************************************************/
 +
 +/*
@@ -151,30 +153,9 @@ index 6220351..c94cec2 100644
 +	}
 +}
 +
++static void
++pl011_uart_setup(const DeviceTreeNode *const devicetree_node)
++
  static void
  pl011_uart_setup(const DeviceTreeNode *const devicetree_node)
  {
-@@ -1104,6 +1249,9 @@ serial_init(void)
- 	}
- #endif /* HIBERNATION */
- 
-+	/* Probe for framebuffer console (M30LTE) */
-+	fbcon_probe();
-+
- 	/* Complete. */
- 	uart_initted = true;
- 	return gPESF != NULL;
-diff --git a/pexpert/pexpert/arm/protos.h b/pexpert/pexpert/arm/protos.h
-index f8fcbc2..78d2e5b 100644
---- a/pexpert/pexpert/arm/protos.h
-+++ b/pexpert/pexpert/arm/protos.h
-@@ -47,7 +47,8 @@ typedef enum serial_device {
- 	SERIAL_APPLE_UART=0x1,
- 	SERIAL_DOCKCHANNEL=0x2,
- 	SERIAL_PL011_UART=0x4,
--	SERIAL_DCC_UART=0x8
-+	SERIAL_DCC_UART=0x8,
-+	SERIAL_SWEET_FBCON=0x10
- } serial_device_t;
- 
- kern_return_t serial_irq_enable(serial_device_t device);
