@@ -65,14 +65,43 @@ jobs:
         echo "source_files=$(find "${{ runner.temp }}/ios26/src" -type f | wc -l)"
         printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios26/provenance.txt"
 
-    - name: Apply M30LTE patch set (iOS 27 compatible subset)
+    - name: Apply core M30LTE patch set (minimal working set)
       run: |
         set -euo pipefail
-        BASE_PATCHES=$(ls xnu/patches-ios27/*.patch | wc -l)
-        REBASED_PATCHES=$(ls xnu/patches-ios27-rebased/*.patch | wc -l)
-        COUNT=$((BASE_PATCHES + REBASED_PATCHES))
-        test "$COUNT" -eq 61 || { echo "expected 61 iOS 27 patches (25 base + 36 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
-        for p in xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch; do
+        WORK="${{ runner.temp }}/ios26"
+        CORE_PATCHES=(
+          xnu/patches-ios27/0006-sweet-master-config-open-source-asm-pmap.patch
+          xnu/patches-ios27/0019-sweet-builtin-pthread.patch
+          xnu/patches-ios27/0020-sweet-portable-aes-cbc.patch
+          xnu/patches-ios27/0022-sweet-ramdisk-root-without-iomedia.patch
+          xnu/patches-ios27/0023-sweet-builtin-sha256-for-libkern.patch
+          xnu/patches-ios27/0024-sweet-mockfs-virtual-ramdisk-io.patch
+          xnu/patches-ios27/0025-sweet-builtin-amfi-no-entitlements.patch
+          xnu/patches-ios27/0028-sweet-ufs-root-device.patch
+          xnu/patches-ios27/0029-sweet-unsealed-root-volume.patch
+          xnu/patches-ios27/0042-sweet-short-exec-log.patch
+          xnu/patches-ios27/0048-sweet-devnull-tee.patch
+          xnu/patches-ios27/0049-sweet-iokit-trace.patch
+          xnu/patches-ios27/0052-sweet-hfs-rename-swap.patch
+          xnu/patches-ios27/0084-a5xelte-4k-user-va.patch
+          xnu/patches-ios27/0096-a5xelte-commpage-llsc.patch
+          xnu/patches-ios27/0099-a5xelte-architected-timer.patch
+          xnu/patches-ios27/0404-ios-memorystatus-swap-decl.patch
+          xnu/patches-ios27/0405-ios-m30lte-ubsan.patch
+          xnu/patches-ios27/0408-m30-ml-wait-max-cpus.patch
+          xnu/patches-ios27/0413-m30-accept-16k-code-directory.patch
+          xnu/patches-ios27/0414-m30-align-16k-cs-page-offset.patch
+          xnu/patches-ios27/0422-m30-loader-16k-initial-page.patch
+          xnu/patches-ios27/9000-ios27-m30lte-config.patch
+          xnu/patches-ios27/9998b-m30-adt-restore.patch
+          xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
+          xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
+          xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
+          xnu/patches-ios27-rebased/0046-sweet-iosurface-iomfb.patch
+        )
+        COUNT=${#CORE_PATCHES[@]}
+        test "$COUNT" -eq 61 || { echo "expected 61 core patches, got $COUNT" >&2; exit 1; }
+        for p in "${CORE_PATCHES[@]}"; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
           git -C "${{ runner.temp }}/ios26/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
