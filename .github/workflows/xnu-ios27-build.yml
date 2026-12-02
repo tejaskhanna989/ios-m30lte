@@ -99,7 +99,7 @@ jobs:
           xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
         )
         COUNT=${#CORE_PATCHES[@]}
-        test "$COUNT" -eq 26 || { echo "expected 26 core patches, got $COUNT" >&2; exit 1; }
+        test "$COUNT" -eq 27 || { echo "expected 27 core patches, got $COUNT" >&2; exit 1; }
         for p in "${CORE_PATCHES[@]}"; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
