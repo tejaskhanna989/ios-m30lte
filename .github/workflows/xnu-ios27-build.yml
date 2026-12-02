@@ -213,9 +213,8 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-buildtree-ios27-${{ matrix.runner }}
+        name: xnu-buildtree-ios27
         path: buildtree.tgz
-        retention-days: 1
     - name: Collect
       if: always()
       run: |
@@ -226,11 +225,9 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-kernel-ios27-${{ matrix.runner }}
+        name: xnu-kernel-ios27
         path: dxb/fakeroot/
         if-no-files-found: warn
-        retention-days: 1
-      retention-days: 1
     - name: Collect
       if: always()
       run: |
@@ -241,7 +238,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-kernel-ios27-${{ matrix.runner }}
+        name: xnu-kernel-ios27
         path: dxb/fakeroot/
         if-no-files-found: warn
         retention-days: 1
