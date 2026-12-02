@@ -68,11 +68,11 @@ jobs:
     - name: Apply M30LTE patch set (iOS 27 compatible subset)
       run: |
         set -euo pipefail
-        BASE_PATCHES=$(ls xnu/patches-ios26/*.patch | wc -l)
-        REBASED_PATCHES=$(ls xnu/patches-ios26-rebased/*.patch | wc -l)
+        BASE_PATCHES=$(ls xnu/patches-ios27/*.patch | wc -l)
+        REBASED_PATCHES=$(ls xnu/patches-ios27-rebased/*.patch | wc -l)
         COUNT=$((BASE_PATCHES + REBASED_PATCHES))
         test "$COUNT" -eq 61 || { echo "expected 61 iOS 27 patches (25 base + 36 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
-        for p in xnu/patches-ios26/*.patch xnu/patches-ios26-rebased/*.patch; do
+        for p in xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
           git -C "${{ runner.temp }}/ios26/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
@@ -95,8 +95,8 @@ jobs:
         git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
         git -C dxb checkout -q FETCH_HEAD
         # Copy our M30LTE patches to dxb/patches
-        cp xnu/patches-ios26/*.patch xnu/patches-ios26-rebased/*.patch dxb/patches/ 2>/dev/null || true
-        cp xnu/patches-ios26/*.sh dxb/patches/ 2>/dev/null || true
+        cp xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch dxb/patches/ 2>/dev/null || true
+        cp xnu/patches-ios27/*.sh dxb/patches/ 2>/dev/null || true
         python3 tools/patch_build_sh.py dxb/build.sh M30LTE
         python3 tools/patch_build_sh_ios.py dxb/build.sh
         echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
