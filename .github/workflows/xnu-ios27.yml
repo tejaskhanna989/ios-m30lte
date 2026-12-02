@@ -74,9 +74,10 @@ jobs:
       - name: Verify reused M30 platform identity is present
         run: |
           set -euo pipefail
-          grep -Rqs 'M30LTE' "$WORK/src/config" || { echo "M30LTE config marker absent" >&2; exit 1; }
-          grep -Rqs 'm30lte' "$WORK/src"/bsd/dev 2>/dev/null || true
-          echo "PASS: M30LTE marker present in iOS 27 source tree"
+          grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+          grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "$WORK/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+          test -f "$WORK/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+          echo "PASS: M30LTE target config and machine flags present in iOS 27 source tree"
           (cd "$WORK/src" && find . -type f -printf '%P %s\n' | sort | sha256sum) > "$WORK/source-tree.sha256"
 
       - name: Upload integration evidence
