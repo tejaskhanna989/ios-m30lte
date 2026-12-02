@@ -4260,3 +4260,12 @@ authorization for a BOOT-only test of candidate v6.
 - Verification PASS: source tree diff vs v64 empty; `xnu/patches-minimal/` = 166 files (163 `.patch` + 3 `.sh` helper scripts); evidence hash baseline `8f86ceeb...eecd16d64b` unchanged; v64 and all later evidence commits remain ancestors of HEAD (1,352 commits total).
 - Correction to phase1-report.md wording: "166 patches" means 166 patch-directory files (163 patches + 3 shell helpers).
 - No device operations. Phase 2 begins from this exact v64 source baseline.
+
+## 2026-12-02 — Phase 2 baseline report COMPLETE (v64 lockscreen presentation path)
+
+- Source baseline remains exact v64 (`git diff 49e8e046 -- .github tools xnu` = 0 lines).
+- Read-only audits committed: `phase2-kernel-audit.md` (163 kernel patches, commit `6c156dc3`) and `phase2-userspace-evidence.md` (preserved physical evidence, commit `04d1fb86`).
+- Synthesis: `validation/source-reset-v64/phase2-baseline-report.md` — reproducible v64 presentation pipeline, baseline invariants, and gaps G1-G7.
+- Kernel path at v64: AppleCLCD publishes panel-memory IOSurface (1080x2340 BGRA @0xec000000); SwapBegin(4)=id, SwapEnd(5) only stages 0x46c record into fPending/fDirty (0056); SwapWait(6) is a NO-OP (0046:438-440); vsync timer at 30 Hz calls present() which memcpy's layer pixels directly into panel physical memory; a5fb_noconsole=1 mutes fbcon on first present. No kernel CA::Context::commit_transaction() hook, no SpringBoard/backboardd launch control, no real AMFI trust cache.
+- Decisive evidence: accepted v68 and failed byte-exact restore both copied 70,761,600 bytes (~7 full frames); frame count is not the differentiator. v64 has zero frame-state telemetry (0442 is post-v64) and ring-wrapped logs, so no v64 record proves a lock-screen frame was presented.
+- No source changes, no patches, no device operations. Phase 3 must resolve gaps G1/G2/G4/G5 with one hypothesis at a time.
