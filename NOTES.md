@@ -4269,3 +4269,14 @@ authorization for a BOOT-only test of candidate v6.
 - Kernel path at v64: AppleCLCD publishes panel-memory IOSurface (1080x2340 BGRA @0xec000000); SwapBegin(4)=id, SwapEnd(5) only stages 0x46c record into fPending/fDirty (0056); SwapWait(6) is a NO-OP (0046:438-440); vsync timer at 30 Hz calls present() which memcpy's layer pixels directly into panel physical memory; a5fb_noconsole=1 mutes fbcon on first present. No kernel CA::Context::commit_transaction() hook, no SpringBoard/backboardd launch control, no real AMFI trust cache.
 - Decisive evidence: accepted v68 and failed byte-exact restore both copied 70,761,600 bytes (~7 full frames); frame count is not the differentiator. v64 has zero frame-state telemetry (0442 is post-v64) and ring-wrapped logs, so no v64 record proves a lock-screen frame was presented.
 - No source changes, no patches, no device operations. Phase 3 must resolve gaps G1/G2/G4/G5 with one hypothesis at a time.
+
+## 2026-12-02 — iOS 27 port: source integration IMPLEMENTED (host/CI only)
+
+- New direction: iOS 27 is the target. v64 (`49e8e046`) remains an untouched fallback in history; all historical commits/evidence preserved. No device operations.
+- Storage: removed regenerable iOS 16 artifacts only (21 GiB decompressed pinned root `5f2e2aa6...`, 5.9 GiB re-downloadable release parts, temp trees). Disk 8.6 GB -> 35-43 GB free. All evidence under `validation/` (1.1 GB, 1269 files) and `.git` (2.7 GB) preserved.
+- Pinned latest public XNU source: `xnu-12377.121.6` (commit `ac9718fb...`, tarball SHA `3898466e...`) as the iOS 27 baseline INPUT. This is NOT yet claimed to be the final iOS 27 kernel identity.
+- New code: `tools/ios27_port_check.py` (patch-compatibility classifier), `xnu/patches-ios27/` (24 reused v64 patches + new `9000-ios27-m30lte-config.patch`), `.github/workflows/xnu-ios27.yml` (pinned source fetch/hash verify, full queue classification, patch application, target-config verification, artifact upload).
+- Local check result: of 163 v64 patches, 24 APPLY to XNU 12377.121.6, 139 NEEDS_REBASE. Compatible set includes UFS/root, pthread, crypto, architected timer, commpage LLSC, 16K CS acceptance/loader, ADT restore, CPU fallback.
+- New target config: `config/MASTER.arm64.M30LTE` (from iOS master) + `MACHINE_FLAGS_ARM64_M30LTE = -DARM64_BOARD_CONFIG_M30LTE -march=armv8-a+crypto` (Cortex-A53/A75, no LSE). Generated as a real patch; applies clean to pristine source.
+- CI runs: 46856339077 (path bug, fixed), 46856559671 (missing target config, fixed), 46857134744 (marker check bug, fixed), **46857401313 GREEN** — source hash verified, 25 patches applied, M30LTE target config verified, evidence artifact uploaded.
+- NOT achieved yet: full iOS 27 kernel link. Next milestone: rebase the 139 platform/display/IRT patches onto XNU 12377 (starting with machine config, framebuffer, eMMC, GICv2/ADT), then run the first full kernel build in CI. No compatibility or lockscreen claim is made.
