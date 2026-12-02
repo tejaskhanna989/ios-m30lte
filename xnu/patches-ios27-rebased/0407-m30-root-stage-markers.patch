@@ -1,0 +1,102 @@
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp b/iokit/bsddev/IOKitBSDInit.cpp
+index 34a095a..f465242 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp
++++ b/iokit/bsddev/IOKitBSDInit.cpp
+@@ -706,15 +706,24 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 
+ 	int xchar, dchar;
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	IOLog("M30 ROOT: IOFindBSDRoot entered\n");
++#endif
+ 	// stall here for anyone matching on the IOBSD resource to finish (filesystems)
+ 	matching = IOService::serviceMatching(gIOResourcesKey);
+ 	assert(matching);
+ 	matching->setObject(gIOResourceMatchedKey, gIOBSDKey);
+ 
+ 	if ((service = IOService::waitForMatchingService(matching, 30ULL * kSecondScale))) {
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++		IOLog("M30 ROOT: waitForMatchingService(IOBSD) returned service\n");
++#endif
+ 		OSSafeReleaseNULL(service);
+ 	} else {
+ 		IOLog("!BSD\n");
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++		IOLog("M30 ROOT: waitForMatchingService(IOBSD) TIMEOUT\n");
++#endif
+ 	}
+ 	matching->release();
+ 	matching = NULL;
+@@ -797,6 +806,9 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 			regEntry->release();                                                            /* Toss the entry */
+ 		}
+ 	}
++#if defined(ARM64_BOARD_CONFIG_M30LTE) && defined(ARM64_BOARD_CONFIG_A5XELTE)
++	IOLog("M30 ROOT: A5XELTE keys/emmc stage (rdBootVar='%s')\n", rdBootVar);
++#endif
+ 
+ #if defined(ARM64_BOARD_CONFIG_A5XELTE)
+ 	{
+@@ -806,6 +818,9 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 		a5xelte_emmc_probe();
+ 	}
+ 	}
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	IOLog("M30 ROOT: A5XELTE keys/emmc stage done (rdBootVar='%s')\n", rdBootVar);
++#endif
+ 	if (strcmp(rdBootVar, "emmcroot0") == 0) {
+ 		extern int a5xelte_emmc_rootdev(dev_t *dev);
+ 		OSSafeReleaseNULL(matching);
+@@ -1389,6 +1404,9 @@ IOOpenPolledCoreFile(thread_call_param_t __unused, thread_call_param_t corefilen
+ 		return;
+ 	}
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	IOLog("M30 ROOT: entering wait-for-root-device loop\n");
++#endif
+ 	do {
+ 		// This file reference remains open long-term in case we need to write a core-dump
+ 		err = IOPolledFileOpen(filename, kIOPolledFileCreate, 0 /*setFileSizeMin*/, corefile_size_bytes, free_space_to_leave_bytes,
+diff --git a/iokit/bsddev/IOKitBSDInit.cpp.orig b/iokit/bsddev/IOKitBSDInit.cpp.orig
+index 833d522..34a095a 100644
+--- a/iokit/bsddev/IOKitBSDInit.cpp.orig
++++ b/iokit/bsddev/IOKitBSDInit.cpp.orig
+@@ -70,6 +70,9 @@ extern int mdevgetrange(int devid, uint64_t *base, uint64_t *size);
+ extern void di_root_ramfile(IORegistryEntry * entry);
+ extern int IODTGetDefault(const char *key, void *infoAddr, unsigned int infoSize);
+ extern boolean_t cpuid_vmm_present(void);
++#if defined(ARM64_BOARD_CONFIG_A5XELTE)
++extern void a5xelte_emmc_probe(void);
++#endif
+ 
+ #define ROUNDUP(a, b) (((a) + ((b) - 1)) & (~((b) - 1)))
+ 
+@@ -795,6 +798,28 @@ IOFindBSDRoot( char * rootName, unsigned int rootNameSize,
+ 		}
+ 	}
+ 
++#if defined(ARM64_BOARD_CONFIG_A5XELTE)
++	{
++	uint32_t emmcprobe = 0;
++	PE_parse_boot_argn("emmcprobe", &emmcprobe, sizeof(emmcprobe));
++	if (emmcprobe == 1) {
++		a5xelte_emmc_probe();
++	}
++	}
++	if (strcmp(rdBootVar, "emmcroot0") == 0) {
++		extern int a5xelte_emmc_rootdev(dev_t *dev);
++		OSSafeReleaseNULL(matching);
++		int emmc_error = a5xelte_emmc_rootdev(root);
++		if (emmc_error) {
++			panic("IOFindBSDRoot: A5XELTE eMMC root unavailable: %d", emmc_error);
++		}
++		strlcpy(rootName, rdBootVar, rootNameSize);
++		IOLog("BSD root: %s, major %d, minor %d\n", rootName, major(*root), minor(*root));
++		*oflags = 0;
++		goto iofrootx;
++	}
++#endif
++
+ #if defined(ARM64_BOARD_CONFIG_SWEET)
+ //
+ //	SWEET: root on a GPT partition of the internal UFS (bsd/dev/sweet_ufs.c)

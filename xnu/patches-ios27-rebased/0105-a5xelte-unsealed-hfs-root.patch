@@ -1,0 +1,35 @@
+diff --git a/bsd/kern/bsd_init.c b/bsd/kern/bsd_init.c
+index 2ceb9af..8d7a318 100644
+--- a/bsd/kern/bsd_init.c
++++ b/bsd/kern/bsd_init.c
+@@ -953,7 +953,12 @@ bsd_init(void)
+ 		if (require_rootauth) {
+ 			/* enforce sealedness */
+ 			int autherr = VNOP_IOCTL(rootvnode, FSIOC_KERNEL_ROOTAUTH, NULL, 0, vfs_context_kernel());
+-#if defined(ARM64_BOARD_CONFIG_SWEET)
++#if defined(ARM64_BOARD_CONFIG_A5XELTE)
++			/* The lab phone has no Image4/AMFI chain for this HFS+ root. */
++			if (autherr) {
++				printf("A5XELTE: root volume is not authenticated (error %d); continuing unsealed\n", autherr);
++			}
++#elif defined(ARM64_BOARD_CONFIG_SWEET)
+ 			/*
+ 			 * SWEET has no chain of trust to extend: the kernel itself is
+ 			 * booted unsigned and there is no Image4/AMFI, and its HFS root
+diff --git a/bsd/kern/bsd_init.c.orig b/bsd/kern/bsd_init.c.orig
+index e37486a..2ceb9af 100644
+--- a/bsd/kern/bsd_init.c.orig
++++ b/bsd/kern/bsd_init.c.orig
+@@ -691,6 +691,12 @@ bsd_init(void)
+ 	bsd_init_kprintf("calling bsd_bufferinit\n");
+ 	bsd_bufferinit();
+ 
++#if defined(ARM64_BOARD_CONFIG_SWEET)
++	/* AMFI's MAC policy is built in on SWEET (bsd/kern/sweet_amfi.c). */
++	extern void sweet_amfi_policy_register(void);
++	sweet_amfi_policy_register();
++#endif
++
+ 	/*
+ 	 * Initialize the calendar.
+ 	 */

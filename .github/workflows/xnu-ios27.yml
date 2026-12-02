@@ -60,9 +60,9 @@ jobs:
       - name: Apply the reused M30 platform patch set (iOS 27 compatible subset)
         run: |
           set -euo pipefail
-          PATCHES=xnu/patches-ios27/*.patch
+          PATCHES="xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch"
           COUNT=$(ls $PATCHES | wc -l)
-          test "$COUNT" -eq 25 || { echo "expected 25 iOS 27 patches (24 reused + target config), got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 69 || { echo "expected 69 iOS 27 patches (25 base + 44 rebased), got $COUNT" >&2; exit 1; }
           for p in $PATCHES; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"

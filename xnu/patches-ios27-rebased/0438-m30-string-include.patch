@@ -1,0 +1,41 @@
+diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
+index 8709de0..0e6415b 100644
+--- a/osfmk/kern/exception.c
++++ b/osfmk/kern/exception.c
+@@ -823,6 +823,7 @@ pac_exception_triage(
+ 	task_t task = current_task();
+ 	void *proc = get_bsdtask_info(task);
+ 	char *proc_name = (char *) "unknown";
++#include <string.h>             /* strstr() used by m30 crash reason capture */
+ 	int pid = 0;
+ 
+ #ifdef MACH_BSD
+diff --git a/osfmk/kern/exception.c.orig b/osfmk/kern/exception.c.orig
+index 92a452a..8709de0 100644
+--- a/osfmk/kern/exception.c.orig
++++ b/osfmk/kern/exception.c.orig
+@@ -835,6 +835,10 @@ pac_exception_triage(
+ 			os_log_error(OS_LOG_DEFAULT, "%s: process %s[%d] hit a pac violation\n",
+ static void sweet_crash_strings(const char *name);
+ 			    __func__, proc_name, pid);
++/* Durable copy of the first UI NS-exception reason, replayed by the v60
++ * slow heartbeat in vm_fault.c so a late pstore pull still sees it. */
++char m30_last_crash_reason[256];
++
+ 
+ 			/* Perform fatal exception logic. */
+ 			exit_with_fatal_exception_and_notify(proc, OS_REASON_PAC_EXCEPTION,
+@@ -977,6 +981,13 @@ sweet_crash_strings(const char *name)
+ 					text[m] = 0;
+ 					if (strncmp(text, last, sizeof(last) - 1) != 0) {
+ 						printf("STR %s\n", text);
++						if (m30_last_crash_reason[0] == '\0' &&
++						    (strstr(text, "Exception") != NULL ||
++						     strstr(text, "exception") != NULL ||
++						     strstr(text, "reason") != NULL)) {
++							strlcpy(m30_last_crash_reason, text,
++							    sizeof(m30_last_crash_reason));
++						}
+ 						lines++;
+ 						strlcpy(last, text, sizeof(last));
+ 					}
