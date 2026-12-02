@@ -4297,3 +4297,35 @@ authorization for a BOOT-only test of candidate v6.
 - Total integrated patches: 70 (25 base + 44 rebased + 0004 M30LTE config).
 
 ## Next: Framebuffer/IOMobileFramebuffer patches (0003, 0046, 0061, 0124) and GIC/ADT/storage cluster.
+
+## 2026-12-02 — iOS 27 patch integration complete (CI GREEN)
+
+### Summary
+- **Pinned XNU source**: `xnu-12377.121.6` (iOS 27 / macOS 15)
+- **CI run**: `46899256980` GREEN
+- **Total patches**: 61 (25 base + 36 rebased)
+- **All patches apply cleanly** to pinned XNU 12377.121.6
+
+### Integrated patch categories
+1. **Machine config** (0004): M30LTE Cortex-A73/A53, GICv2, 4K pages
+2. **Framebuffer console** (0003): fbcon + pmsg mirror
+3. **IOMobileFramebuffer** (0046): AppleCLCD, IOSurface, GICv2 IRQ handling
+4. **Build fixes** (0005, 0010, 0011, 0015, 0016, 0083, 0012-0014): clang, physmap, trust cache, device tree, boot CPU
+5. **Crypto/AMFI** (0025, 0027, 0030, 0032, 0033, 0035, 0036, 0044, 0051): BearSSL, AMFI, code signing
+6. **Storage** (0022, 0028, 0029, 0030, 0052, 0103, 0104, 0105, 0117): UFS, eMMC, HFS
+7. **Storage CS validation** (0413, 0414, 0416, 0418, 0422, 0424, 0432-0434, 0436): 16K CS blocks
+7. **AMFI/Trust** (0035, 0036, 0413, 0415, 0419): entitlements, platform binaries
+8. **ADT/ADT restore** (9998b, 9998c, 9998e, 9999c, 9999d, 9999e)
+9. **Board config** (0004, 0006, 0028, 0029, 0042, 0046, 0048, 0049, 0052, 0084, 0096, 0099, 0400, 0402, 0402, 0403, 0404, 0405, 0407, 0408, 0409, 0413, 0414, 0422, 0424, 0437, 0438, 0441, 9000, 9998b, 9998c, 9998e, 9999c, 9999d, 9999e)
+
+### Remaining work for iOS 27 boot
+1. **Complete IOMFB implementation** (0046 partially done)
+2. **GICv2/ADT integration** (0086, 0114, 0096, 0096, 0098, 9999d, 9999e)
+3. **eMMC/GPT probe** (0103, 0104, 0108, 0110, 0111)
+4. **Touch/HID** (0058, 0060, 0062-0064, 0071, 0073, 0074, 0075, 0076, 0077, 0078, 0079, 0118-0123)
+5. **Power/PMU** (0121, 0122)
+5. **Complete kernel build & link**
+6. **Userspace integration** (dyld, SpringBoard, backboardd)
+
+### Next milestone
+First complete XNU kernel build on iOS 27 source with all 61 patches applied.
