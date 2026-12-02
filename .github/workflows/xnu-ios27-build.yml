@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 180
     env:
       TAG: ${{ inputs.xnu_tag }}
-      COMMIT: ${{ inputs.xnu_commit }}
+      COMMIT: fa911aa399d4ed27f86f7649fac506a02f6897c7
       TAR_SHA: ${{ inputs.xnu_tarball_sha256 }}
       KERNEL_CONFIG: ${{ inputs.kernel_config }}
       MACHINE_CONFIG: M30LTE
