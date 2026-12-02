@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: xnu-ios27-build-${{ github.ref }}
+  group: xnu-ios26-build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -45,48 +45,48 @@ jobs:
       XNU_TARGET: iphoneos
       DXB_REPO: https://github.com/blacktop/darwin-xnu-build
       DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
-      MACOS_VERSION: 15
+      MACOS_VERSION: 15.0.0
     steps:
     - uses: actions/checkout@v4
 
     - name: Fetch and verify pinned iOS 27 XNU source
       run: |
         set -euo pipefail
-        WORK="${{ runner.temp }}/ios27"
-        mkdir -p "${{ runner.temp }}/ios27"
+        WORK="${{ runner.temp }}/ios26"
+        mkdir -p "${{ runner.temp }}/ios26"
         URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
         echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
-        curl -fL --retry 3 -o "${{ runner.temp }}/ios27/xnu.tar.gz" "$URL"
-        GOT=$(sha256sum "${{ runner.temp }}/ios27/xnu.tar.gz" | cut -d' ' -f1)
+        curl -fL --retry 3 -o "${{ runner.temp }}/ios26/xnu.tar.gz" "$URL"
+        GOT=$(sha256sum "${{ runner.temp }}/ios26/xnu.tar.gz" | cut -d' ' -f1)
         echo "tarball_sha256=$GOT"
         test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
-        mkdir -p "${{ runner.temp }}/ios27/src"
-        tar xzf "${{ runner.temp }}/ios27/xnu.tar.gz" -C "${{ runner.temp }}/ios27/src" --strip-components=1
-        echo "source_files=$(find "${{ runner.temp }}/ios27/src" -type f | wc -l)"
-        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios27/provenance.txt"
+        mkdir -p "${{ runner.temp }}/ios26/src"
+        tar xzf "${{ runner.temp }}/ios26/xnu.tar.gz" -C "${{ runner.temp }}/ios26/src" --strip-components=1
+        echo "source_files=$(find "${{ runner.temp }}/ios26/src" -type f | wc -l)"
+        printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios26/provenance.txt"
 
     - name: Apply M30LTE patch set (iOS 27 compatible subset)
       run: |
         set -euo pipefail
-        BASE_PATCHES=$(ls xnu/patches-ios27/*.patch | wc -l)
-        REBASED_PATCHES=$(ls xnu/patches-ios27-rebased/*.patch | wc -l)
+        BASE_PATCHES=$(ls xnu/patches-ios26/*.patch | wc -l)
+        REBASED_PATCHES=$(ls xnu/patches-ios26-rebased/*.patch | wc -l)
         COUNT=$((BASE_PATCHES + REBASED_PATCHES))
         test "$COUNT" -eq 61 || { echo "expected 61 iOS 27 patches (25 base + 36 rebased + 0004 M30LTE config + 0003 fbcon), got $COUNT" >&2; exit 1; }
-        for p in xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch; do
+        for p in xnu/patches-ios26/*.patch xnu/patches-ios26-rebased/*.patch; do
           ABS="$(realpath "$p")"
           echo "APPLY $(basename "$p")"
-          git -C "${{ runner.temp }}/ios27/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
-          git -C "${{ runner.temp }}/ios27/src" apply "$ABS"
+          git -C "${{ runner.temp }}/ios26/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
+          git -C "${{ runner.temp }}/ios26/src" apply "$ABS"
         done
-        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios27/applied.txt"
+        echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios26/applied.txt"
 
     - name: Verify M30LTE platform identity in patched source
       run: |
         set -euo pipefail
-        WORK="${{ runner.temp }}/ios27"
-        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios27/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
-        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios27/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
-        test -f "${{ runner.temp }}/ios27/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+        WORK="${{ runner.temp }}/ios26"
+        grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+        grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios26/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+        test -f "${{ runner.temp }}/ios26/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
         echo "PASS: M30LTE target config and machine flags present in iOS 27 source tree"
 
     - name: Fetch and setup darwin-xnu-build
@@ -95,8 +95,8 @@ jobs:
         git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
         git -C dxb checkout -q FETCH_HEAD
         # Copy our M30LTE patches to dxb/patches
-        cp xnu/patches-ios27/*.patch xnu/patches-ios27-rebased/*.patch dxb/patches/ 2>/dev/null || true
-        cp xnu/patches-ios27/*.sh dxb/patches/ 2>/dev/null || true
+        cp xnu/patches-ios26/*.patch xnu/patches-ios26-rebased/*.patch dxb/patches/ 2>/dev/null || true
+        cp xnu/patches-ios26/*.sh dxb/patches/ 2>/dev/null || true
         python3 tools/patch_build_sh.py dxb/build.sh M30LTE
         python3 tools/patch_build_sh_ios.py dxb/build.sh
         echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
@@ -115,7 +115,7 @@ jobs:
         xcodebuild -version
         xcrun --find iig
       env:
-        MACOS_VERSION: 15
+        MACOS_VERSION: 15.0.0
 
     - name: Build XNU kernel
       working-directory: dxb
@@ -218,7 +218,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-buildtree-ios27
+        name: xnu-buildtree-ios26
         path: buildtree.tgz
     - name: Collect
       if: always()
@@ -230,7 +230,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-kernel-ios27
+        name: xnu-kernel-ios26
         path: dxb/fakeroot/
         if-no-files-found: warn
     - name: Collect
@@ -243,7 +243,7 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: xnu-kernel-ios27
+        name: xnu-kernel-ios26
         path: dxb/fakeroot/
         if-no-files-found: warn
         retention-days: 1
