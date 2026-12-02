@@ -4178,3 +4178,63 @@ authorization for a BOOT-only test of candidate v6.
   (B) a different, sound diagnostic for the UI presentation blocker. Do not
   reflash the v119 image. No lock-screen success claim from logs or process
   liveness alone.
+
+## 2026-12-02 - authorized v68 USERDATA restoration: byte-exact restore, NO lock screen (MAIN only)
+
+### Authorization and gates (all PASS before any write)
+- Explicit user authorization: overwrite ONLY USERDATA p28 with byte-exact
+  original v68 image; preserve BOOT and original BOOT backup; no other
+  partition, no repartition/format/factory reset. When the installed BOOT was
+  found to be the broken v119 image, the user separately authorized a BOOT-only
+  flash of the exact v68 artifact.
+- Device identity in TWRP: `SM-M305F` / `m30lte` / `M305FDDU8CVK1` / serial
+  `320081735bb166a3`; root adb shell; USERDATA -> `mmcblk0p28`, BOOT ->
+  `mmcblk0p12`, RECOVERY -> `mmcblk0p13`, SYSTEM -> `mmcblk0p20`.
+- Source: release `complete-userdata-20H392-46239350030`, 4 gzip parts all
+  matching `parts-sha256.txt`; gzip integrity OK; full decompressed image SHA
+  `5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5` (exact
+  match), size 21,474,836,480 bytes.
+
+### Writes performed (exactly two, both authorized)
+- USERDATA p28: streamed decompressed image via `adb shell dd bs=4194304`;
+  21,474,836,480 bytes copied in 775.8 s, `dd_rc=0`, `sync_rc=0`.
+  Readback of first 64 MiB SHA `c013173e...491191b69` == source first 64 MiB
+  exactly; HFSX signature `48 58` at offset 0x400.
+- BOOT p12: `heimdall flash --no-reboot --BOOT validation/ios-candidate-v68-out/ios-boot.img`
+  SHA `629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50`,
+  `BOOT upload successful`, rc=0. Post-boot ADB readback of the first 16,314,368
+  bytes matches that SHA exactly. Original BOOT backup `469c12d2...441e78`
+  untouched. No SYSTEM/RECOVERY write, no Fastboot, no repartition.
+- Heimdall cannot read back partitions (only PIT), so BOOT was verified via ADB
+  after the boot test.
+
+### Physical result: NEGATIVE — no lock screen
+- Boot resumed `2026-12-02T07:56:43Z`. User observation at ~10 min and ~17 min:
+  **Apple logo only**, no lock screen. Device had no ADB gadget (expected iOS).
+- Forced back to TWRP; identity recheck PASS; pstore pulled read-only:
+  `validation/physical-boot-test/20261202-v68-userdata-restore/raw/pmsg-postboot.bin`
+  SHA `c92746b250a75f2536eaa844a4cb71bdbbd02b45b279bf82daaa16fc72808630`
+  (16,461 bytes; decoder 173 records, `clean=False`, 16 KiB ring wrapped).
+- Decoded evidence: `M30 IRT: patched _internal_release_type` +
+  `M30 IRT: patched (final state=3 ...)`, `csblk/csfail/csvok` counters,
+  backboardd surface `1080x2340`, 8 staged swaps / 7 presents,
+  `copied=70761600`, then frozen from `v=6000` through `v=38400` while `skip`
+  increased and `sw/pr` stayed fixed. Zero `CRASH`, `NSInternal`, `SpringBoard`,
+  `Early boot complete`, `panic`; only 6 `cs_invalid_page` (auxiliary daemons).
+  These surviving records are late-window liveness/FB telemetry; early records
+  were overwritten by the FB heartbeat ring.
+- Conclusion: byte-exact restoration of BOTH the accepted v68 BOOT and the
+  original USERDATA `5f2e2aa6...` did **not** reproduce the accepted v68 lock
+  screen. USERDATA content alone is therefore not sufficient — the difference
+  lies in device state accumulated since v68 (NVRAM/activation/setup/timing) or
+  in framebuffer commit timing. NO lock-screen success claim.
+
+### NEXT
+- Cheapest evidence-based next step: a second boot with the SAME restored
+  BOOT+USERDATA (no writes) to test whether a first-boot-after-restore setup
+  pass delayed UI presentation. If the lock screen still does not appear, a
+  targeted diagnostic (not another blind restore) is required.
+- All evidence in `validation/physical-boot-test/20261202-v68-userdata-restore/`
+  (identity.txt, userdata-write.log, source/readback first-64 SHA files,
+  boot-flash.log, boot-resume.log, raw pstore, decoded-pmsg.txt). Commit this
+  handoff before any further device operation.
