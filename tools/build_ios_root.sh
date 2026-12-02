@@ -17,10 +17,7 @@ echo "Applying M30 root tweaks ..."
 MNT=$(mktemp -d /tmp/iosroot.XXXXXX)
 sudo fsck.hfsplus -fy "$OUT" || true
 sudo mount -t hfsplus -o loop,force,rw "$OUT" "$MNT"
-# MCM_BUILD_INPUT is an explicit, device-derived build input path.  sudo drops
-# the environment by default, so forward it deliberately; never echo its data.
-sudo env MCM_BUILD_INPUT="${MCM_BUILD_INPUT:-}" M30_SETUP_DONE="${M30_SETUP_DONE:-true}" \
-  "$ROOT/tools/m30lte-root-tweaks.py" "$MNT"
+sudo "$ROOT/tools/m30lte-root-tweaks.py" "$MNT"
 sudo umount "$MNT"; rmdir "$MNT"
 echo "Validating ..."
 sudo fsck.hfsplus -n "$OUT"

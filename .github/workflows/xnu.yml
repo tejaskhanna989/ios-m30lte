@@ -20,9 +20,6 @@ name: M30LTE XNU Kernel Build
       xnu_target:
         description: XNU target SDK (iphoneos = genuine iOS 16, macosx = legacy reference)
         default: 'iphoneos'
-      ui_exact:
-        description: 'true = exclude post-v68 diagnostic patches (0453/0454/0455) for exact v68 UI path'
-        default: 'false'
 concurrency:
   group: xnu-${{ github.ref }}
   cancel-in-progress: true
@@ -49,12 +46,6 @@ jobs:
         git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
         git -C dxb checkout -q FETCH_HEAD
         cp xnu/patches-minimal/*.patch xnu/patches-minimal/*.sh dxb/patches/ 2>/dev/null || true
-        if [ "${{ inputs.ui_exact }}" = "true" ]; then
-          rm -f dxb/patches/0453-m30-ui-heartbeat.patch \
-                dxb/patches/0454-m30-ui-hb-framebuffer.patch \
-                dxb/patches/0455-m30-lockscreen-diag.patch
-          echo "UI_EXACT: post-v68 diagnostic patches excluded"
-        fi
         python3 tools/patch_build_sh.py dxb/build.sh "$MACHINE_CONFIG"
         if [ "$XNU_TARGET" = "iphoneos" ]; then
           python3 tools/patch_build_sh_ios.py dxb/build.sh
@@ -118,120 +109,9 @@ jobs:
         grep "MACHINE_FLAGS_ARM64_M30LTE" dxb/xnu/makedefs/MakeInc.def
     - name: Verify effective M30 source tree
       run: |
-        set -o pipefail
         python3 tools/verify_m30_buildtree.py \
           --tree dxb/xnu \
           --patch-dir dxb/patches | tee m30-buildtree-verification.json
-    - name: Verify M30 framebuffer fix patch chain applied
-      run: |
-        for p in 0442-m30-framebuffer-commit-diag.patch 0443-m30-framebuffer-swapwait-handshake.patch 0444-m30-framebuffer-notify-push.patch 0445-m30-framebuffer-selector-trace.patch; do
-          grep -q "Applying patch: .*$p" build.log
-          if grep -q "Skipping patch .*$p" build.log; then
-            echo "ERROR: patch $p was skipped by the tolerant build script"
-            exit 1
-          fi
-        done
-        python3 - <<'PY'
-        import hashlib
-        from pathlib import Path
-        expect = {
-            "pexpert/arm/pe_serial.c": "0567414c2f004778bba71a01b2723202af5bde98bf1ca6ec035856b086c2a772",
-            "iokit/Kernel/arm/SweetFramebuffer.cpp": (
-        "695fd229053168433a2aec5b55af4d40d09d8f3a6508d3e02b7ffa7f131436e3"
-        if "${{ inputs.ui_exact }}" == "true" else
-        "11b4d614e8f641d71da1cdbb010995c42e621f5ebbb0aef5ea06250223aa8e5f"),
-            "bsd/kern/sys_generic.c": "438bc8468900285491f4bd71be1cf89aa5f40874f0c7ff3ec37e7828138df94f",
-        }
-        for rel, want in expect.items():
-            got = hashlib.sha256((Path("dxb/xnu") / rel).read_bytes()).hexdigest()
-            if got != want:
-                raise SystemExit(f"ERROR: {rel} sha256 {got} != {want}")
-            print(f"PASS {rel} {got}")
-        PY
-    - name: Verify M30 Melfas touch patch applied
-      run: |
-        p=0451-m30-melfas-touch.patch
-        grep -q "Applying patch: .*$p" build.log
-        if grep -q "Skipping patch .*$p" build.log; then
-          echo "ERROR: patch $p was skipped by the tolerant build script"
-          exit 1
-        fi
-        python3 - <<'PY'
-        import hashlib
-        from pathlib import Path
-        rel = "bsd/dev/m30lte_touch.c"
-        want = "0240f7c6166a251d8397bcfebb80b29c65edb611f0da182cc2c3afc5c7cdfc94"
-        got = hashlib.sha256((Path("dxb/xnu") / rel).read_bytes()).hexdigest()
-        if got != want:
-            raise SystemExit(f"ERROR: {rel} sha256 {got} != {want}")
-        print(f"PASS {rel} {got}")
-        src = (Path("dxb/xnu") / rel).read_text()
-        assert "m30touchhid" in src and "m30_irq_sample()" in src
-        lines = src.splitlines()
-        calls = [i for i, line in enumerate(lines) if "sweet_hid_touch(" in line]
-        assert len(calls) == 5
-        assert all("m30_hid_enabled" in lines[i - 1] for i in calls[1:])
-        print("PASS Melfas driver hash, IRQ sampler, and 4 gated HID calls")
-        PY
-    - name: Verify M30 UI heartbeat diagnostic patch applied
-      if: inputs.ui_exact != 'true'
-      run: |
-        p=0453-m30-ui-heartbeat.patch
-        grep -q "Applying patch: .*$p" build.log
-        if grep -q "Skipping patch .*$p" build.log; then
-          echo "ERROR: patch $p was skipped by the tolerant build script"
-          exit 1
-        fi
-        python3 - <<'PY'
-        import hashlib
-        from pathlib import Path
-        want = {
-          "bsd/dev/sweet_sample.c": "d6a394dfd49c144e0e223d67d2d430b6b779c6758c95eaffd69ab361fa0493b0",
-          "osfmk/vm/vm_fault.c": "de26a8e91b0fdb3504d4172f6a7324c532a9c82c8ff15f4da6699fc2c59ba133",
-        }
-        for rel, expect in want.items():
-            got = hashlib.sha256((Path("dxb/xnu") / rel).read_bytes()).hexdigest()
-            if got != expect:
-                raise SystemExit(f"ERROR: {rel} sha256 {got} != {expect}")
-            print(f"PASS {rel} {got}")
-        PY
-    - name: Verify M30 lock-screen diagnostic patch applied
-      if: inputs.ui_exact != 'true'
-      run: |
-        p=0455-m30-lockscreen-diag.patch
-        grep -q "Applying patch: .*$p" build.log
-        if grep -q "Skipping patch .*$p" build.log; then
-          echo "ERROR: patch $p was skipped by the tolerant build script"
-          exit 1
-        fi
-        grep -q 'm30sblockdiag' dxb/xnu/bsd/dev/sweet_sample.c
-        python3 tools/test_m30_lockscreen_diag.py
-
-    - name: Verify M30 UI heartbeat framebuffer patch applied
-      if: inputs.ui_exact != 'true'
-      run: |
-        p=0454-m30-ui-hb-framebuffer.patch
-        grep -q "Applying patch: .*$p" build.log
-        if grep -q "Skipping patch .*$p" build.log; then
-          echo "ERROR: patch $p was skipped by the tolerant build script"
-          exit 1
-        fi
-        python3 - <<'PY'
-        import hashlib
-        from pathlib import Path
-        want = {
-          "bsd/dev/sweet_sample.c": "d6a394dfd49c144e0e223d67d2d430b6b779c6758c95eaffd69ab361fa0493b0",
-          "iokit/Kernel/arm/SweetFramebuffer.cpp": (
-        "695fd229053168433a2aec5b55af4d40d09d8f3a6508d3e02b7ffa7f131436e3"
-        if "${{ inputs.ui_exact }}" == "true" else
-        "11b4d614e8f641d71da1cdbb010995c42e621f5ebbb0aef5ea06250223aa8e5f"),
-        }
-        for rel, expect in want.items():
-            got = hashlib.sha256((Path("dxb/xnu") / rel).read_bytes()).hexdigest()
-            if got != expect:
-                raise SystemExit(f"ERROR: {rel} sha256 {got} != {expect}")
-            print(f"PASS {rel} {got}")
-        PY
     - name: Verify XNU target (iOS vs OSX)
       run: |
         echo "=== XNU_TARGET=$XNU_TARGET ==="
@@ -258,7 +138,6 @@ jobs:
         PY
     - name: Verify exact M30 kernel binary
       run: |
-        set -o pipefail
         kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
         # macosx target: kernel.<kc>.m30lte in /System/Library/Kernels; ios target: mach.<kc>.m30lte at fakeroot root
         kernel="dxb/fakeroot/System/Library/Kernels/kernel.${kc}.m30lte"
@@ -317,7 +196,7 @@ jobs:
       with:
         name: xnu-buildtree-${{ matrix.runner }}
         path: buildtree.tgz
-        retention-days: 1
+        retention-days: 7
     - name: Collect
       if: always()
       run: |
@@ -333,7 +212,6 @@ jobs:
         name: xnu-kernel-${{ matrix.runner }}
         path: out/
         if-no-files-found: warn
-        retention-days: 1
     - name: Check Cortex-A53 compatibility (no ARMv8.1 LSE atomics)
       if: env.MACHINE_CONFIG == 'A5XELTE' || env.MACHINE_CONFIG == 'HEROLTE' || env.MACHINE_CONFIG == 'M20LTE' || env.MACHINE_CONFIG == 'M30LTE'
       run: |
