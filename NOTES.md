@@ -4280,3 +4280,20 @@ authorization for a BOOT-only test of candidate v6.
 - New target config: `config/MASTER.arm64.M30LTE` (from iOS master) + `MACHINE_FLAGS_ARM64_M30LTE = -DARM64_BOARD_CONFIG_M30LTE -march=armv8-a+crypto` (Cortex-A53/A75, no LSE). Generated as a real patch; applies clean to pristine source.
 - CI runs: 46856339077 (path bug, fixed), 46856559671 (missing target config, fixed), 46857134744 (marker check bug, fixed), **46857401313 GREEN** — source hash verified, 25 patches applied, M30LTE target config verified, evidence artifact uploaded.
 - NOT achieved yet: full iOS 27 kernel link. Next milestone: rebase the 139 platform/display/IRT patches onto XNU 12377 (starting with machine config, framebuffer, eMMC, GICv2/ADT), then run the first full kernel build in CI. No compatibility or lockscreen claim is made.
+
+## 2026-12-02 — iOS 27 port: M30LTE machine config patch integrated (CI GREEN)
+
+- New patch `xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch` (106 lines) created and verified against the clean 70-patch baseline.
+- Applies cleanly to pinned XNU source `xnu-12377.121.6` on top of the 70-patch baseline (25 base + 44 rebased).
+- Adds missing M30LTE-specific pieces:
+  - `osfmk/arm64/proc_reg.h`: Cortex-A73/A53 cache line definitions (MMU_I_CLINE=6, MMU_CLINE=6)
+  - `osfmk/arm64/start.s`: Fix duplicate M30LTE condition in VMAPPLE exclusion
+  - `osfmk/arm64/sleh.c`: Add M30LTE IRQ handler for GICv2 (PPI 27 timer, PPI 1-15 IPI), add `machine_cpu.h` include
+  - `pexpert/pexpert/arm64/M30LTE.h`: New board config header (Cortex-A73/A53, GICv2, 4K pages, PPI 27/16)
+  - `pexpert/pexpert/arm64/board_config.h`: M30LTE constants (MAX_CPUS=8, MAX_L2_CLINE=6)
+  - `pexpert/pexpert/arm64/Makefile`: Include M30LTE.h in private kernel files
+  - `pexpert/arm/pe_fiq.c`: Already had M30LTE GICv2 FIQ init from base patches
+- CI run `46874787538` GREEN — patch verified against pinned XNU 12377.121.6.
+- Total integrated patches: 70 (25 base + 44 rebased + 0004 M30LTE config).
+
+## Next: Framebuffer/IOMobileFramebuffer patches (0003, 0046, 0061, 0124) and GIC/ADT/storage cluster.
