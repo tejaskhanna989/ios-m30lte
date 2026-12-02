@@ -147,46 +147,46 @@ jobs:
             echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
           exit 0
-      - name: Build XNU kernel (macOS SDK build tools, iOS target)
-        working-directory: ${{ runner.temp }}/ios16/src
+      - name: Build XNU kernel using darwin-xnu-build
+        working-directory: dxb
         env:
-          MAKEFLAGS: -k
-          SDKROOT: macosx
-          ARCH_CONFIGS: ARM64
-          KERNEL_CONFIGS: DEVELOPMENT
-          TARGET: DEVELOPMENT
-          RC_DARWIN_KERNEL_VERSION: 22.6.0
+          MACOS_VERSION: 13.5
+          KERNEL_CONFIG: DEVELOPMENT
+          ARCH_CONFIG: ARM64
+          MACHINE_CONFIG: M30LTE
+          BUILDKC: 0
+          BUILDLIB: 0
+          JSONDB: 0
+          CODEQL: 0
+          KC_FILTER: 'com.apple.driver.SEPHibernation|com.apple.driver.ExclavesAudioKext|com.apple.driver.AppleH11ANEInterface|com.apple.driver.AppleFirmwareKit|com.apple.driver.AppleARMWatchdogTimer'
         run: |
           set -o pipefail
-          echo "=== Building XNU for iOS arm64 (using macOS SDK for build tools) ==="
-          echo "SDKROOT=$SDKROOT"
-          echo "ARCH_CONFIGS=$ARCH_CONFIGS"
-          echo "KERNEL_CONFIGS=$KERNEL_CONFIGS"
-          echo "TARGET=$TARGET"
-          echo "RC_DARWIN_KERNEL_VERSION=$RC_DARWIN_KERNEL_VERSION"
-          xcrun --sdk macosx --show-sdk-path
-          make SDKROOT=macosx ARCH_CONFIGS=ARM64 KERNEL_CONFIGS=DEVELOPMENT TARGET=DEVELOPMENT install 2>&1 | tee ../../build.log
+          export MACOS_VERSION=13.5
+          export KERNEL_CONFIG=DEVELOPMENT
+          export ARCH_CONFIG=ARM64
+          export MACHINE_CONFIG=M30LTE
+          bash build.sh 2>&1 | tee ../build.log
       - name: Verify libfirehose_kernel is iOS arm64
-        working-directory: ${{ runner.temp }}/ios16/src
+        working-directory: dxb
         run: |
           echo "=== libfirehose_kernel.a object platforms ==="
-          for obj in $(find BUILD/libfirehose_kernel.obj -name '*.o' 2>/dev/null | head -5); do
+          for obj in $(find build/libfirehose_kernel.obj -name '*.o' 2>/dev/null | head -5); do
             echo "-- $obj"
             xcrun llvm-lipo -archs "$obj" 2>/dev/null || true
             otool -l "$obj" 2>/dev/null | grep -A2 LC_BUILD_VERSION | head -4 || true
           done
           echo "=== archive presence ==="
-          ls -la BUILD/*.a 2>/dev/null || echo "No .a files found in BUILD/"
-          ls -la BUILD/*.{dmg,img,kernel,mach}* 2>/dev/null || echo "No kernel binaries found in BUILD/"
+          ls -la fakeroot/usr/local/lib/kernel/libfirehose_kernel.a 2>/dev/null || echo "libfirehose_kernel.a not found"
+          ls -la fakeroot/mach.* 2>/dev/null || echo "No mach.* kernel binaries found"
       - name: Verify MakeInc.def has M30LTE
-        working-directory: ${{ runner.temp }}/ios16/src
+        working-directory: dxb
         run: |
           echo "=== SUPPORTED_ARM64_MACHINE_CONFIGS ==="
-          grep "SUPPORTED_ARM64_MACHINE_CONFIGS" makedefs/MakeInc.def
+          grep "SUPPORTED_ARM64_MACHINE_CONFIGS" xnu/makedefs/MakeInc.def
           echo "=== MACHINE_FLAGS_ARM64_M30LTE ==="
-          grep "MACHINE_FLAGS_ARM64_M30LTE" makedefs/MakeInc.def
+          grep "MACHINE_FLAGS_ARM64_M30LTE" xnu/makedefs/MakeInc.def
       - name: Verify XNU target (iOS vs OSX)
-        working-directory: ${{ runner.temp }}/ios16
+        working-directory: dxb
         run: |
           echo "=== XNU_TARGET=iphoneos ==="
           echo "=== target defines observed in build log ==="
@@ -204,19 +204,18 @@ jobs:
                   print("ERROR: iOS target requested but no iOS evidence in build"); sys.exit(1)
               if osx and not ios:
                   print("ERROR: iOS target requested but OSX define present"); sys.exit(1)
-              print("PASS: iOS target selected (SDKROOT=iphoneos, XNU_TARGET_OS_IOS)")
+              print("PASS: iOS target selected (SDKROOT=macosx with ARM64 target, XNU_TARGET_OS_IOS)")
           else:
               print("PASS: legacy macosx reference target")
           PY
       - name: Verify exact M30 kernel binary
-        working-directory: ${{ runner.temp }}/ios16
+        working-directory: dxb
         run: |
           kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
-          # XNU build outputs to BUILD/ directory
-          kernel=$(find src/BUILD -name "mach.${kc}.m30lte" -o -name "kernel.${kc}.m30lte" 2>/dev/null | head -1)
+          kernel="fakeroot/mach.${kc}.m30lte"
           echo "kernel path: $kernel"
-          test -f "$kernel" || { echo "ERROR: kernel binary not found"; find src/BUILD -type f 2>/dev/null | head -20; exit 1; }
-          python3 ../../tools/verify_m30_kernel.py \
+          test -f "$kernel" || { echo "ERROR: kernel binary not found"; ls -la fakeroot/ 2>/dev/null; exit 1; }
+          python3 ../tools/verify_m30_kernel.py \
             --kernel "$kernel" \
             --objdump "xcrun llvm-objdump" \
             --nm "xcrun llvm-nm" | tee m30-kernel-verification.json
@@ -244,7 +243,7 @@ jobs:
           exit 1
       - name: Package build tree for local compiles
         if: always()
-        working-directory: ${{ runner.temp }}/ios16
+        working-directory: dxb
         run: |
           SDK=$(xcrun --sdk macosx --show-sdk-path)
           mkdir -p sdk-kernel-platform
@@ -252,7 +251,7 @@ jobs:
           tar czf buildtree.tgz \
             --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' --exclude='*.unstripped' \
             --exclude='kernel.development.*' --exclude='.git' \
-            -C src BUILD \
+            -C . build/xnu.obj fakeroot/usr/local/include xnu \
             -C .. sdk-kernel-platform
           ls -la buildtree.tgz
       - uses: actions/upload-artifact@v4
@@ -263,16 +262,16 @@ jobs:
           retention-days: 1
       - name: Collect
         if: always()
-        working-directory: ${{ runner.temp }}/ios16
+        working-directory: dxb
         run: |
           echo "=== Collecting build artifacts ==="
-          find src/BUILD -name 'kernel*' -o -name 'mach*' -o -name '*.log' 2>/dev/null | head -20
-          ls -la src/BUILD/mach.* 2>/dev/null || true
-          ls -la src/BUILD/*.dmg src/BUILD/*.img 2>/dev/null || true
+          find . -name 'kernel*' -o -name 'mach*' -o -name '*.log' 2>/dev/null | head -20
+          ls -la fakeroot/mach.* 2>/dev/null || true
+          ls -la fakeroot/*.dmg fakeroot/*.img 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: xnu-kernel-ios16
-          path: ${{ runner.temp }}/ios16/src/BUILD/
+          path: dxb/fakeroot/
           if-no-files-found: warn
           retention-days: 1
