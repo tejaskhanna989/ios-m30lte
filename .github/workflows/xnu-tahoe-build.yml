@@ -154,25 +154,7 @@ jobs:
           sed -i '' 's/MAC_CHECK_CALL([a-zA-Z_][a-zA-Z0-9_]*, [^)]*)/MAC_CHECK_CALL_FIXED/g' pexpert/arm/pe_serial.c
           
           # Fix 6: Conditionally include TrustCache headers (not available on macOS 26)
-          cat > fix6_trustcache.py << 'EOF'
-with open('osfmk/vm/pmap_cs.h', 'r') as f:
-    content = f.read()
-
-old = '#include <TrustCache/API.h>'
-new = '''// #include <TrustCache/API.h> - not available on macOS 26+
-#if __has_include(<TrustCache/API.h>)
-#include <TrustCache/API.h>
-#else
-// TrustCache not available on macOS 26+ SDK
-#define TRUSTCACHE_NOT_AVAILABLE 1
-#endif'''
-content = content.replace(old, new)
-
-with open('osfmk/vm/pmap_cs.h', 'w') as f:
-    f.write(content)
-print("Fixed TrustCache includes in pmap_cs.h")
-EOF
-          python3 fix6_trustcache.py
+          python3 ${{ github.workspace }}/tools/fix6_trustcache.py
           
           echo "Clang 16 compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
