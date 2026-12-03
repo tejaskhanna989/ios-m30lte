@@ -154,6 +154,9 @@ jobs:
           # Fix 6: Conditionally include TrustCache headers (not available on macOS 26)
           python3 ${{ github.workspace }}/tools/fix6_trustcache.py
           
+          # Fix 7: Add stub CoreEntitlements headers for TrustCache compatibility
+          python3 ${{ github.workspace }}/tools/fix7_coreentitlements_stubs.py
+          
           echo "Clang 16 compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
         run: |
