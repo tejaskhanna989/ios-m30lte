@@ -46,7 +46,7 @@ jobs:
       RC_DARWIN_KERNEL_VERSION: 25.5.0
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch and verify pinned iOS 16 XNU source
+      - name: Fetch and verify pinned iOS 26.5 XNU source
         run: |
           set -euo pipefail
           WORK="${{ runner.temp }}/ios16"
@@ -110,7 +110,7 @@ jobs:
           grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
           grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
           test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
-          echo "PASS: M30LTE target config and machine flags present in iOS 16 source tree"
+          echo "PASS: M30LTE target config and machine flags present in iOS 26.5 XNU source tree"
       - name: Fetch and setup darwin-xnu-build
         run: |
           git init -q dxb
