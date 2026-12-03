@@ -12,12 +12,13 @@ disable_macro = '\n// Disable MAC_CHECK_CALL for clang 16+ compatibility\n#defin
 lines = content.split('\n')
 insert_idx = 0
 for i, line in enumerate(lines):
-    if line.strip().startswith('#include'):
+    stripped = line.strip()
+    if stripped.startswith('#include'):
         insert_idx = i + 1
-    elif line.strip() == '' or line.strip().startswith('//') or line.strip().startswith('/*'):
+    elif stripped == '' or stripped.startswith('//') or stripped.startswith('/*'):
         continue
     else:
-        # First non-include, non-comment line
+        # First non-include, non-comment, non-empty line
         break
 
 lines.insert(insert_idx, disable_macro.rstrip())
