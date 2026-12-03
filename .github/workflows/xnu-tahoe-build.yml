@@ -149,9 +149,7 @@ jobs:
           fi
           
           # Fix 5: Fix DTrace MAC_CHECK_CALL macro in pe_serial.c
-          sed -i '' 's/#define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *,/\/\/ #define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *, - removed for clang 16/' pexpert/arm/pe_serial.c
-          # Also fix the malformed macro that causes "expected expression" error
-          sed -i '' 's/MAC_CHECK_CALL([a-zA-Z_][a-zA-Z0-9_]*, [^)]*)/MAC_CHECK_CALL_FIXED/g' pexpert/arm/pe_serial.c
+          python3 ${{ github.workspace }}/tools/fix5_dtrace.py
           
           # Fix 6: Conditionally include TrustCache headers (not available on macOS 26)
           python3 ${{ github.workspace }}/tools/fix6_trustcache.py
