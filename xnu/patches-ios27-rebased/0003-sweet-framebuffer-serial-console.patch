@@ -2,7 +2,7 @@ diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
 index 032d9e0..c4f149c 100644
 --- a/pexpert/arm/pe_serial.c
 +++ b/pexpert/arm/pe_serial.c
-@@ -707,6 +707,156 @@ SECURITY_READ_ONLY_LATE(static struct pe_serial_functions) pl011_uart_serial_fun
+@@ -707,6 +707,154 @@ SECURITY_READ_ONLY_LATE(static struct pe_serial_functions) pl011_uart_serial_fun
  	.device = SERIAL_PL011_UART
  };
  
@@ -71,13 +71,11 @@ index 032d9e0..c4f149c 100644
 +static void
 +fbcon_transmit_data(uint8_t c)
 +{
-+	if (c == '
-+') {
++	if (c == '\r') {
 +		fbcon_col = 0;
 +		return;
 +	}
-+	if (c == '
-+') {
++	if (c == '\n') {
 +		fbcon_newline();
 +		return;
 +	}
