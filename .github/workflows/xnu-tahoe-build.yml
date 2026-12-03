@@ -1,13 +1,13 @@
-name: M30LTE iOS 16 XNU Kernel Build (Tahoe 26)
+name: M30LTE iOS 26.5 XNU Kernel Build (Tahoe 26)
 "on":
   workflow_dispatch:
     inputs:
       xnu_tag:
-        description: Pinned apple-oss-distributions XNU tag for the iOS 16 baseline
+        description: Pinned apple-oss-distributions XNU tag for the iOS 26.5 baseline
         default: 'xnu-12377.121.6'
       xnu_commit:
         description: Expected git commit SHA of the pinned XNU tag
-        default: 'fa911aa399d4ed27f86f7649fac506a02f6897c7'
+        default: 'ac9718fb1af618d5ce8678d0dc6e8a58f252216f'
       xnu_tarball_sha256:
         description: Expected SHA-256 of the downloaded source tarball
         default: '3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c'
@@ -28,20 +28,22 @@ env:
   KERNEL_CONFIG: DEVELOPMENT
   MACHINE_CONFIG: M30LTE
   XNU_TARGET: iphoneos
+  DARWIN_VERSION: 25.5.0
 jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 180
     env:
       TAG: xnu-12377.121.6
-      COMMIT: fa911aa399d4ed27f86f7649fac506a02f6897c7
+      COMMIT: ac9718fb1af618d5ce8678d0dc6e8a58f252216f
       TAR_SHA: 3898466e5f4ba16c6e2ea291987e097792349a0b34dda89191c4b5e8da29118c
       KERNEL_CONFIG: DEVELOPMENT
       MACHINE_CONFIG: M30LTE
       XNU_TARGET: iphoneos
       DXB_REPO: https://github.com/blacktop/darwin-xnu-build
       DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
-      MACOS_VERSION: 13.5
+      MACOS_VERSION: 26.5
+      RC_DARWIN_KERNEL_VERSION: 25.5.0
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and verify pinned iOS 16 XNU source
@@ -118,43 +120,20 @@ jobs:
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
-      - name: Fix M30LTE source for Xcode 15
-        working-directory: dxb/xnu
-        run: |
-          set -euo pipefail
-          echo "=== Applying minimal fixes for Xcode 15 ==="
-          
-          # Fix 1: Remove duplicate M30LTE block in proc_reg.h (added by 0004)
-          python3 ${{ github.workspace }}/tools/fix1_proc_reg.py
-          
-          # Fix 2: Remove !defined(M30LTE) from start.s
-          sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
-          
-          # Fix 3: Remove -mach_msg2 flag from MakeInc.def
-          sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
-          
-          echo "Xcode 15 compatibility fixes applied"
-      - name: Deps - Install Xcode 15.4 for iOS 16 XNU compatibility
+      - name: Deps - Verify Xcode 26.6 (Tahoe) toolchain
         run: |
           brew install jq gum bash cmake ninja
           printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
           sudo chmod +x /usr/local/bin/xcodes
           sw_vers
           ls -d /Applications/Xcode*.app
-          
-          # Install Xcode 15.4 if not present
-          if ! ls /Applications/Xcode_15*.app 2>/dev/null; then
-            echo "Installing Xcode 15.4..."
-            sudo xcodes install 15.4 --latest --experimental-unxip || true
-          fi
-          
-          ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode_15*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
           sudo xcode-select -s "$XC"
           xcodebuild -version
           xcrun --find iig
+          echo "=== XNU source: xnu-12377.121.6 (iOS 26.5 / Darwin 25.5.0) ==="
       - name: Preflight Verify SDK and PrivateHeaders availability
         run: |
           set -euo pipefail
@@ -170,10 +149,11 @@ jobs:
             echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
           exit 0
-      - name: Build XNU kernel using darwin-xnu-build (generic ARM64)
+      - name: Build XNU kernel using darwin-xnu-build (iOS 26.5 / Darwin 25.5.0)
         working-directory: dxb
         env:
-          MACOS_VERSION: 13.5
+          MACOS_VERSION: 26.5
+          RC_DARWIN_KERNEL_VERSION: 25.5.0
           KERNEL_CONFIG: DEVELOPMENT
           ARCH_CONFIG: ARM64
           MACHINE_CONFIG: ""
@@ -184,7 +164,10 @@ jobs:
           KC_FILTER: 'com.apple.driver.SEPHibernation|com.apple.driver.ExclavesAudioKext|com.apple.driver.AppleH11ANEInterface|com.apple.driver.AppleFirmwareKit|com.apple.driver.AppleARMWatchdogTimer'
         run: |
           set -o pipefail
-          export MACOS_VERSION=13.5
+          echo "=== Building XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) ==="
+          echo "MACOS_VERSION=26.5 selects KDK_26.5_25F71.kdk"
+          export MACOS_VERSION=26.5
+          export RC_DARWIN_KERNEL_VERSION=25.5.0
           export KERNEL_CONFIG=DEVELOPMENT
           export ARCH_CONFIG=ARM64
           export MACHINE_CONFIG=""
