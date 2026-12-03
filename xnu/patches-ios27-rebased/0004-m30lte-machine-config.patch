@@ -29,7 +29,7 @@ diff --git a/pexpert/pexpert/arm64/board_config.h b/pexpert/pexpert/arm64/board_
 +#define MAX_L2_CLINE                   6
 +#define MAX_CPUS                       8
 +#define MAX_CPU_CLUSTERS               2
-+#define CPMU_PMC_COUNT                 6
++#define CPMU_PMC_COUNT                 10
 +#define CPMU_64BIT_PMCS                0
 +/* Apple ARM64 compat defines (unused on Exynos, needed for header parsing) */
 +#define MPIDR_CORETYPE_SHIFT           16
