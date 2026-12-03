@@ -5,20 +5,20 @@ with open('pexpert/arm/pe_serial.c', 'r') as f:
     content = f.read()
 
 # Fix 1: Add a #define to disable MAC_CHECK_CALL before any usage
-# Insert at the top of the file after includes
-disable_macro = '''// Disable MAC_CHECK_CALL for clang 16+ compatibility
-#define MAC_CHECK_CALL(check, mpc) ((void)0)
+# Insert after all #include statements
+disable_macro = '\n// Disable MAC_CHECK_CALL for clang 16+ compatibility\n#define MAC_CHECK_CALL(check, mpc) ((void)0)\n'
 
-'''
-
-# Find the first non-comment, non-include line to insert our disable macro
+# Find the last #include line to insert our disable macro after includes
 lines = content.split('\n')
 insert_idx = 0
 for i, line in enumerate(lines):
-    if line.startswith('#include') or line.startswith('//') or line.startswith('/*') or line.strip() == '':
+    if line.strip().startswith('#include'):
+        insert_idx = i + 1
+    elif line.strip() == '' or line.strip().startswith('//') or line.strip().startswith('/*'):
         continue
-    insert_idx = i
-    break
+    else:
+        # First non-include, non-comment line
+        break
 
 lines.insert(insert_idx, disable_macro.rstrip())
 content = '\n'.join(lines)
