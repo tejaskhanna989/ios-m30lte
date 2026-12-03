@@ -129,15 +129,50 @@ jobs:
           
           # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
           sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
+          # Verify
+          if grep -q '!defined(M30LTE)' osfmk/arm64/start.s; then
+            echo "WARNING: !defined(M30LTE) still present in start.s"
+          else
+            echo "OK: !defined(M30LTE) removed from start.s"
+          fi
           
           # Fix 3: Conditionally include CoreEntitlements in amfi.h (not available on macOS 26)
           python3 ${{ github.workspace }}/tools/fix3_amfi.py
           
           # Fix 4: Remove -mach_msg2 flag from MakeInc.def (not supported in clang 16+)
           sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
+          # Verify
+          if grep -q 'mach_msg2' makedefs/MakeInc.def; then
+            echo "WARNING: -mach_msg2 still present in MakeInc.def"
+          else
+            echo "OK: -mach_msg2 removed from MakeInc.def"
+          fi
           
           # Fix 5: Fix DTrace MAC_CHECK_CALL macro in pe_serial.c
           sed -i '' 's/#define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *,/\/\/ #define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *, - removed for clang 16/' pexpert/arm/pe_serial.c
+          # Also fix the malformed macro that causes "expected expression" error
+          sed -i '' 's/MAC_CHECK_CALL([a-zA-Z_][a-zA-Z0-9_]*, [^)]*)/MAC_CHECK_CALL_FIXED/g' pexpert/arm/pe_serial.c
+          
+          # Fix 6: Conditionally include TrustCache headers (not available on macOS 26)
+          cat > fix6_trustcache.py << 'EOF'
+with open('osfmk/vm/pmap_cs.h', 'r') as f:
+    content = f.read()
+
+old = '#include <TrustCache/API.h>'
+new = '''// #include <TrustCache/API.h> - not available on macOS 26+
+#if __has_include(<TrustCache/API.h>)
+#include <TrustCache/API.h>
+#else
+// TrustCache not available on macOS 26+ SDK
+#define TRUSTCACHE_NOT_AVAILABLE 1
+#endif'''
+content = content.replace(old, new)
+
+with open('osfmk/vm/pmap_cs.h', 'w') as f:
+    f.write(content)
+print("Fixed TrustCache includes in pmap_cs.h")
+EOF
+          python3 fix6_trustcache.py
           
           echo "Clang 16 compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
