@@ -125,13 +125,13 @@ jobs:
           echo "=== Fixing M30LTE clang 16 compatibility ==="
           
           # Fix 1: Remove duplicate M30LTE block in proc_reg.h (added by 0004)
-          python3 tools/fix1_proc_reg.py
+          python3 ${{ github.workspace }}/tools/fix1_proc_reg.py
           
           # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
           sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
           
           # Fix 3: Conditionally include CoreEntitlements in amfi.h (not available on macOS 26)
-          python3 tools/fix3_amfi.py
+          python3 ${{ github.workspace }}/tools/fix3_amfi.py
           
           # Fix 4: Remove -mach_msg2 flag from MakeInc.def (not supported in clang 16+)
           sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
