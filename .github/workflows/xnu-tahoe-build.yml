@@ -118,8 +118,8 @@ jobs:
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
-      - name: Fix M30LTE clang 16 compatibility in patched source
-        working-directory: ${{ runner.temp }}/ios16/src
+      - name: Fix M30LTE clang 16 compatibility in dxb/xnu
+        working-directory: dxb/xnu
         run: |
           set -euo pipefail
           echo "=== Fixing M30LTE clang 16 compatibility ==="
