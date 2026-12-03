@@ -18,13 +18,14 @@ new1 = '''// #include <CoreEntitlements/V2/API.h> - not available on macOS 26+
 #define KERN_AMFI_SUPPORTS_MTE 0
 
 // Stub type definitions for when CoreEntitlements is not available
+#ifndef __CORE_ENTITLEMENTS_TYPES__
+#define __CORE_ENTITLEMENTS_TYPES__
 typedef int CEError_t;
 typedef int CEQuery_t;
 typedef void* CEQueryContext_t;
 typedef void* CEKernelAPI_t;
 typedef void* coreentitlements_t;
 typedef int CEContext_t;
-typedef int CEQuery_t;
 #define CEErrorNone 0
 #define CEErrorInvalid -1
 #define CEQueryTypeVersion 1
@@ -32,6 +33,7 @@ typedef int CEQuery_t;
 #define KERN_AMFI_SUPPORTS_OSENTITLEMENTS_API 0
 #define KERN_AMFI_SUPPORTS_TRUST_CACHE_API 0
 #define KERN_AMFI_SUPPORTS_MTE 0
+#endif // __CORE_ENTITLEMENTS_TYPES__
 #endif'''
 content = content.replace(old1, new1)
 
