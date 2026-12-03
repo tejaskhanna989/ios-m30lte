@@ -93,9 +93,10 @@ jobs:
             xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
             xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
             xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
+            xnu/patches-ios27-rebased/1008-skip-m30lte-force-load.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 27 || { echo "expected 27 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 28 || { echo "expected 28 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
