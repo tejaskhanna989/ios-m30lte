@@ -1,5 +1,5 @@
 name: M30LTE iOS 16 XNU Kernel Build (Tahoe 26)
-on:
+"on":
   workflow_dispatch:
     inputs:
       xnu_tag:
@@ -125,53 +125,13 @@ jobs:
           echo "=== Fixing M30LTE clang 16 compatibility ==="
           
           # Fix 1: Remove duplicate M30LTE block in proc_reg.h (added by 0004)
-          python3 << 'PYEOF'
-          import re
-          with open('osfmk/arm64/proc_reg.h', 'r') as f:
-              content = f.read()
-          pattern = r'(#elif defined \(M30LTE\) /\* Exynos 7904: Cortex-A73 \+ Cortex-A53 \*/\n\n/\* I-Cache \.\*/\n#define MMU_I_CLINE 6\n\n/\* D-Cache \.\*/\n#define MMU_CLINE   6\n\n)(?=#elif defined \(M30LTE\) /\* Exynos 7904: Cortex-A73 \+ Cortex-A53 \*/)'
-          content = re.sub(pattern, '', content, count=1)
-          with open('osfmk/arm64/proc_reg.h', 'w') as f:
-              f.write(content)
-          print("Removed duplicate M30LTE block from proc_reg.h")
-          PYEOF
+          python3 tools/fix1_proc_reg.py
           
           # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
           sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
           
           # Fix 3: Conditionally include CoreEntitlements in amfi.h (not available on macOS 26)
-          python3 << 'PYEOF'
-          with open('libkern/libkern/amfi/amfi.h', 'r') as f:
-              content = f.read()
-          
-          old1 = '#include <CoreEntitlements/V2/API.h>\n#include <CoreEntitlements/V2/Kernel.h>'
-          new1 = '''// #include <CoreEntitlements/V2/API.h> - not available on macOS 26+
-#ifndef __has_include
-#define __has_include(x) 0
-#endif
-#if __has_include(<CoreEntitlements/V2/API.h>)
-#include <CoreEntitlements/V2/API.h>
-#include <CoreEntitlements/V2/Kernel.h>
-#else
-// CoreEntitlements not available on macOS 26+ SDK
-#define KERN_AMFI_SUPPORTS_CORE_ENTITLEMENTS_V2 0
-#define KERN_AMFI_SUPPORTS_OSENTITLEMENTS_API 0
-#define KERN_AMFI_SUPPORTS_TRUST_CACHE_API 0
-#define KERN_AMFI_SUPPORTS_MTE 0
-#endif'''
-          content = content.replace(old1, new1)
-          
-          old2 = '#include <CoreEntitlements/CoreEntitlementsPriv.h>'
-          new2 = '''// #include <CoreEntitlements/CoreEntitlementsPriv.h> - not available on macOS 26+
-#if __has_include(<CoreEntitlements/CoreEntitlementsPriv.h>)
-#include <CoreEntitlements/CoreEntitlementsPriv.h>
-#endif'''
-          content = content.replace(old2, new2)
-          
-          with open('libkern/libkern/amfi/amfi.h', 'w') as f:
-              f.write(content)
-          print("Fixed CoreEntitlements includes in amfi.h")
-          PYEOF
+          python3 tools/fix3_amfi.py
           
           # Fix 4: Remove -mach_msg2 flag from MakeInc.def (not supported in clang 16+)
           sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
