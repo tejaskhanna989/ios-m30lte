@@ -1,7 +1,7 @@
 diff --git a/pexpert/pexpert/arm64/board_config.h b/pexpert/pexpert/arm64/board_config.h
 --- a/pexpert/pexpert/arm64/board_config.h
 +++ b/pexpert/pexpert/arm64/board_config.h
-@@ -319,5 +319,29 @@
+@@ -319,5 +319,30 @@
  #endif  /* ARM64_BOARD_CONFIG_VMAPPLE */
  
  
