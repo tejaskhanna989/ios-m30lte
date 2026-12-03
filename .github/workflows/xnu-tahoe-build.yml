@@ -1,5 +1,5 @@
 name: M30LTE iOS 16 XNU Kernel Build (Tahoe 26)
-"on":
+on:
   workflow_dispatch:
     inputs:
       xnu_tag:
