@@ -91,12 +91,9 @@ jobs:
             xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
             xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
             xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
-            xnu/patches-ios27-rebased/1001-fix-amfi-coreentitlements.patch
-            xnu/patches-ios27-rebased/1002-fix-pe_serial-dtrace.patch
-            xnu/patches-ios27-rebased/1003-fix-mach_msg2.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 30 || { echo "expected 30 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 27 || { echo "expected 27 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
@@ -138,6 +135,17 @@ jobs:
           
           # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
           sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
+          
+          # Fix 3: Conditionally include CoreEntitlements in amfi.h (not available on macOS 26)
+          sed -i '' 's/#include <CoreEntitlements\/V2\/API.h>/\/\/ #include <CoreEntitlements\/V2\/API.h> - not available on macOS 26\n#ifndef __has_include\n#define __has_include(x) 0\n#endif\n#if __has_include(<CoreEntitlements\/V2\/API.h>)\n#include <CoreEntitlements\/V2\/API.h>\n#include <CoreEntitlements\/V2\/Kernel.h>\n#else\n\/\/ CoreEntitlements not available on macOS 26+ SDK\n#define KERN_AMFI_SUPPORTS_CORE_ENTITLEMENTS_V2 0\n#define KERN_AMFI_SUPPORTS_OSENTITLEMENTS_API 0\n#define KERN_AMFI_SUPPORTS_TRUST_CACHE_API 0\n#define KERN_AMFI_SUPPORTS_MTE 0\n#endif/' libkern/libkern/amfi/amfi.h
+          
+          sed -i '' 's/#include <CoreEntitlements\/CoreEntitlementsPriv.h>/\/\/ #include <CoreEntitlements\/CoreEntitlementsPriv.h> - not available on macOS 26\n#if __has_include(<CoreEntitlements\/CoreEntitlementsPriv.h>)\n#include <CoreEntitlements\/CoreEntitlementsPriv.h>\n#endif/' libkern/libkern/amfi/amfi.h
+          
+          # Fix 4: Remove -mach_msg2 flag from MakeInc.def (not supported in clang 16+)
+          sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
+          
+          # Fix 5: Fix DTrace MAC_CHECK_CALL macro in pe_serial.c
+          sed -i '' 's/#define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *,/\/\/ #define MAC_CHECK_CALL(check, mpc) DTRACE_MACF3(mac__call__ ## check, void *, - removed for clang 16/' pexpert/arm/pe_serial.c
           
           echo "Clang 16 compatibility fixes applied"
       - name: Deps - Use Xcode 26 with compatibility flags
