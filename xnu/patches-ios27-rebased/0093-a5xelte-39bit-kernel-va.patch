@@ -1233,11 +1233,15 @@ index 0000000..26dedcc
 +      # Force-import the Tightbeam static lib so that all of its symbols can be exported to kexts
 +      LD_KERNEL_ARCHIVES += -Wl,-force_load,$(SDKROOT)/usr/local/lib/kernel/platform/libTightbeam.a
 +      TIGHTBEAM_EXPORTS := $(SDKROOT)/usr/local/lib/kernel/platform/libTightbeam.exports
++    else
++      # SDK has Tightbeam but we are M30LTE - skip it
 +    endif
 +  else # !TIGHTBEAM_IN_SDK
 +    ifneq ($(CURRENT_MACHINE_CONFIG),M30LTE)
 +      LD_KERNEL_ARCHIVES += -Wl,-force_load,$(KDKROOT)/usr/local/lib/kernel/platform/libTightbeam.a
 +      TIGHTBEAM_EXPORTS := $(KDKROOT)/usr/local/lib/kernel/platform/libTightbeam.exports
++    else
++      # KDK has Tightbeam but we are M30LTE - skip it
 +    endif
 +  endif # TIGHTBEAM_IN_SDK
 +endif
