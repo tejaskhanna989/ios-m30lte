@@ -1,3 +1,19 @@
+diff --git a/pexpert/pexpert/arm64/board_config.h b/pexpert/pexpert/arm64/board_config.h
+--- a/pexpert/pexpert/arm64/board_config.h
++++ b/pexpert/pexpert/arm64/board_config.h
+@@ -319,5 +319,12 @@
+ #endif  /* ARM64_BOARD_CONFIG_VMAPPLE */
+ 
+ 
+ 
++#ifdef ARM64_BOARD_CONFIG_M30LTE
++#include <pexpert/arm64/M30LTE.h>
++#define MAX_L2_CLINE                   6
++#define MAX_CPUS                       8
++#define MAX_CPU_CLUSTERS               2
++#endif  /* ARM64_BOARD_CONFIG_M30LTE */
++
+ #ifndef HAS_UNCORE_CTRS
 diff --git a/osfmk/arm64/proc_reg.h b/osfmk/arm64/proc_reg.h
 index f4d148b..a9ed6d7 100644
 --- a/osfmk/arm64/proc_reg.h
