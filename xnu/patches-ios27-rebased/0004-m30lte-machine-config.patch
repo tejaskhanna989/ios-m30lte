@@ -1,7 +1,7 @@
 diff --git a/pexpert/pexpert/arm64/board_config.h b/pexpert/pexpert/arm64/board_config.h
 --- a/pexpert/pexpert/arm64/board_config.h
 +++ b/pexpert/pexpert/arm64/board_config.h
-@@ -319,5 +319,32 @@
+@@ -319,5 +319,39 @@
  #endif  /* ARM64_BOARD_CONFIG_VMAPPLE */
  
  
@@ -31,6 +31,13 @@ diff --git a/pexpert/pexpert/arm64/board_config.h b/pexpert/pexpert/arm64/board_
 +#define MAX_CPU_CLUSTERS               2
 +#define CPMU_PMC_COUNT                 6
 +#define CPMU_64BIT_PMCS                0
++/* Apple ARM64 compat defines (unused on Exynos, needed for header parsing) */
++#define MPIDR_CORETYPE_SHIFT           16
++#define MPIDR_CORETYPE_WIDTH           3
++#define MPIDR_CORETYPE_MASK            7
++#define MPIDR_CORETYPE_ACC_E           0
++#define MPIDR_CORETYPE_ACC_P           1
++#define MPIDR_CORETYPE_ACC_M           4
 +#endif  /* ARM64_BOARD_CONFIG_M30LTE */
 +
  #ifndef HAS_UNCORE_CTRS
