@@ -30,7 +30,7 @@ env:
   XNU_TARGET: iphoneos
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       TAG: xnu-12377.121.6
@@ -118,54 +118,30 @@ jobs:
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
-      - name: Fix M30LTE clang 16 compatibility in dxb/xnu
+      - name: Fix M30LTE source for Xcode 15
         working-directory: dxb/xnu
         run: |
           set -euo pipefail
-          echo "=== Fixing M30LTE clang 16 compatibility ==="
+          echo "=== Applying minimal fixes for Xcode 15 ==="
           
           # Fix 1: Remove duplicate M30LTE block in proc_reg.h (added by 0004)
           python3 ${{ github.workspace }}/tools/fix1_proc_reg.py
           
-          # Fix 2: Remove !defined(M30LTE) from start.s (causes clang 16 error)
+          # Fix 2: Remove !defined(M30LTE) from start.s
           sed -i '' 's/#if !VMAPPLE && !defined(M30LTE)/#if !VMAPPLE/' osfmk/arm64/start.s
-          # Verify
-          if grep -q '!defined(M30LTE)' osfmk/arm64/start.s; then
-            echo "WARNING: !defined(M30LTE) still present in start.s"
-          else
-            echo "OK: !defined(M30LTE) removed from start.s"
-          fi
           
-          # Fix 3: Conditionally include CoreEntitlements in amfi.h (not available on macOS 26)
-          python3 ${{ github.workspace }}/tools/fix3_amfi.py
-          
-          # Fix 4: Remove -mach_msg2 flag from MakeInc.def (not supported in clang 16+)
+          # Fix 3: Remove -mach_msg2 flag from MakeInc.def
           sed -i '' 's/-mach_msg2//g' makedefs/MakeInc.def
-          # Verify
-          if grep -q 'mach_msg2' makedefs/MakeInc.def; then
-            echo "WARNING: -mach_msg2 still present in MakeInc.def"
-          else
-            echo "OK: -mach_msg2 removed from MakeInc.def"
-          fi
           
-          # Fix 5: Fix DTrace MAC_CHECK_CALL macro in pe_serial.c
-          python3 ${{ github.workspace }}/tools/fix5_dtrace.py
-          
-          # Fix 6: Conditionally include TrustCache headers (not available on macOS 26)
-          python3 ${{ github.workspace }}/tools/fix6_trustcache.py
-          
-          # Fix 7: Add stub CoreEntitlements headers for TrustCache compatibility
-          python3 ${{ github.workspace }}/tools/fix7_coreentitlements_stubs.py
-          
-          echo "Clang 16 compatibility fixes applied"
-      - name: Deps - Use Xcode 26 with compatibility flags
+          echo "Xcode 15 compatibility fixes applied"
+      - name: Deps - Use Xcode 15 for iOS 16 XNU compatibility
         run: |
           brew install jq gum bash cmake ninja
           printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
           sudo chmod +x /usr/local/bin/xcodes
           sw_vers
           ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_15*.app 2>/dev/null | sort -V | tail -1)
           [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           echo "DEVELOPER_DIR=$XC/Contents/Developer" >> "$GITHUB_ENV"
           sudo xcode-select -s "$XC"
