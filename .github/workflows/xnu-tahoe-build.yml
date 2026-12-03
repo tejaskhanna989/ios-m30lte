@@ -149,14 +149,14 @@ jobs:
             echo "PASS: PrivateHeaders/platform found at $PLATFORM_HEADERS"
           fi
           exit 0
-      - name: Build XNU kernel using darwin-xnu-build (iOS 26.5 / Darwin 25.5.0)
+      - name: Build XNU kernel using darwin-xnu-build (iOS 26.5 / Darwin 25.5.0, M30LTE target)
         working-directory: dxb
         env:
           MACOS_VERSION: 26.5
           RC_DARWIN_KERNEL_VERSION: 25.5.0
           KERNEL_CONFIG: DEVELOPMENT
           ARCH_CONFIG: ARM64
-          MACHINE_CONFIG: ""
+          MACHINE_CONFIG: M30LTE
           BUILDKC: 0
           BUILDLIB: 0
           JSONDB: 0
@@ -164,13 +164,14 @@ jobs:
           KC_FILTER: 'com.apple.driver.SEPHibernation|com.apple.driver.ExclavesAudioKext|com.apple.driver.AppleH11ANEInterface|com.apple.driver.AppleFirmwareKit|com.apple.driver.AppleARMWatchdogTimer'
         run: |
           set -o pipefail
-          echo "=== Building XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) ==="
+          echo "=== Building XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) for M30LTE ==="
           echo "MACOS_VERSION=26.5 selects KDK_26.5_25F71.kdk"
+          echo "MACHINE_CONFIG=M30LTE avoids macOS-only libVMAPPLE force-load"
           export MACOS_VERSION=26.5
           export RC_DARWIN_KERNEL_VERSION=25.5.0
           export KERNEL_CONFIG=DEVELOPMENT
           export ARCH_CONFIG=ARM64
-          export MACHINE_CONFIG=""
+          export MACHINE_CONFIG=M30LTE
           bash build.sh 2>&1 | tee ../build.log
       - name: Verify libfirehose_kernel is iOS arm64
         working-directory: dxb
