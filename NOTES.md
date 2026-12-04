@@ -4354,3 +4354,22 @@ First complete XNU kernel build on iOS 27 source with all 61 patches applied.
 - `.v55_check` is a stale gitlink (mode 160000, commit 198703bb) with no `.gitmodules`;
   checkout-cleanup warning only, left untouched.
 - NEXT: integrate 1014 into CI (32 patches), push, trigger build, inspect linker log.
+
+## 2026-12-04 — Patch 1014 CI result and corrective patch 1015 (MAIN only; no device ops)
+
+- CI run 47314042952 (commit e55ae5a2) FAILED: 1014's hunk header used `+129,12`
+  while the hunk adds 10 lines to 3 context lines (13 new), so `git apply` silently
+  dropped the final `#endif`. unifdef reported "Premature EOF (#if line 934 depth 1)";
+  NOS_ARM_PMAP/NOS_ARM_ASM were NOT in CI compile flags and pmap.o was still absent.
+  `tb_transport_startup` was gone (Tightbeam guard works).
+- Real unifdef check also proved `#if SOC_CONFIG_m30lte` is UNSAFE for Apple configs:
+  unifdef passes unknown `#if` symbols through (findsym < 0 -> LT_IF), so an Apple
+  `-DSOC_CONFIG_t8101` build would also enable the options.
+- Corrective patch 1015 (validated with real unifdef + local doconf): removes the
+  1014 block from `config/MASTER.arm64.iPhoneOS` and instead creates
+  `config/MASTER.arm64.m30lte.iPhoneOS` (copy of the iPhoneOS master + the three
+  untagged options). doconf selects this file first for `-soc m30lte`; Apple builds
+  continue to use MASTER.arm64.iPhoneOS unchanged.
+- Local generated object lists: M30LTE has pmap.o/pmap_data.o/m30lte_stubs.o/locore.o/
+  caches_asm.o/machine_routines_asm.o/start.o; t8101 has none of them.
+- CI: 33 patches. Next run to be recorded here.
