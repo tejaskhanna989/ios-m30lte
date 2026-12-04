@@ -1,5 +1,5 @@
 diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
-index 19e7e67..68dde0b 100644
+index 19e7e67..555d0bf 100644
 --- a/osfmk/arm/pmap/pmap.c
 +++ b/osfmk/arm/pmap/pmap.c
 @@ -84,8 +84,10 @@
@@ -35,7 +35,31 @@ index 19e7e67..68dde0b 100644
  	.wimg_to_pte = wimg_to_pte,
  };
  
-@@ -12554,6 +12560,7 @@ pmap_ro_zone_bzero_internal(
+@@ -12257,6 +12263,23 @@ pmap_cs_unlockdown_pages(vm_address_t kva, vm_size_t size, bool ppl_writable)
+ #endif
+ }
+ 
++#ifdef SOC_CONFIG_m30lte
++/* PPL stubs for M30LTE (Exynos 7904) - no PPL support */
++#include <pexpert/pexpert.h>
++
++void
++pmap_ppl_lockdown_pages(vm_address_t kva, vm_size_t size, int flags, boolean_t ppl_writable)
++{
++	/* No-op for non-PPL platforms */
++}
++
++void
++pmap_ppl_unlockdown_pages(vm_address_t kva, vm_size_t size, int flags, boolean_t ppl_writable)
++{
++	/* No-op for non-PPL platforms */
++}
++#endif /* SOC_CONFIG_m30lte */
++
+ /**
+  * Perform basic validation checks on the destination only and
+  * corresponding offset/sizes prior to writing to a read only allocation.
+@@ -12554,6 +12577,7 @@ pmap_ro_zone_bzero_internal(
   * @param va VA of the page to restore write access to.
   *
   */
@@ -43,7 +67,7 @@ index 19e7e67..68dde0b 100644
  MARK_AS_PMAP_TEXT static void
  pmap_phys_write_disable(vm_address_t va)
  {
-@@ -12563,6 +12570,13 @@ pmap_phys_write_disable(vm_address_t va)
+@@ -12563,6 +12587,22 @@ pmap_phys_write_disable(vm_address_t va)
  	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
  #endif /* XNU_MONITOR */
  }
@@ -52,6 +76,15 @@ index 19e7e67..68dde0b 100644
 +pmap_phys_write_disable(vm_address_t va)
 +{
 +	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
++}
++#endif /* SOC_CONFIG_m30lte */
++
++#ifdef SOC_CONFIG_m30lte
++/* IOMMU stub for M30LTE - no IOMMU support */
++uint64_t
++ptep_get_iommu(pt_entry_t *pte_p)
++{
++	return 0;
 +}
 +#endif /* SOC_CONFIG_m30lte */
  
