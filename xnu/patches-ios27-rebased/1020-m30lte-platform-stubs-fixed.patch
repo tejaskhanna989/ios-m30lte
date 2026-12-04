@@ -1,15 +1,16 @@
 diff --git a/osfmk/arm64/m30lte_stubs.c b/osfmk/arm64/m30lte_stubs.c
-index 1a2b3c4..5d6e7f8 100644
---- a/osfmk/arm64/m30lte_stubs.c
+new file mode 100644
+index 0000000..92ec7e0
+--- /dev/null
 +++ b/osfmk/arm64/m30lte_stubs.c
-@@ -1,120 +1,145 @@
- /*
-  * Platform-specific stub implementations for M30LTE (Exynos 7904).
-  *
-  * These functions are normally provided by Apple's KDK platform libraries
-  * for Apple Silicon SoCs. For generic ARM64 platforms like Exynos 7904,
-  * we provide minimal stub implementations.
-  */
+@@ -0,0 +1,162 @@
++/*
++ * Platform-specific stub implementations for M30LTE (Exynos 7904).
++ *
++ * These functions are normally provided by Apple's KDK platform libraries
++ * for Apple Silicon SoCs. For generic ARM64 platforms like Exynos 7904,
++ * we provide minimal stub implementations.
++ */
 +#include <kern/kern_types.h>
 +#include <vm/pmap.h>
 +#include <machine/thread.h>
@@ -20,8 +21,8 @@ index 1a2b3c4..5d6e7f8 100644
 +#include <sys/kdp.h>
 +#include <machine/machine_routines.h>
 +
- #ifdef ARM64_BOARD_CONFIG_M30LTE
- 
++#ifdef ARM64_BOARD_CONFIG_M30LTE
++
 +/*
 + * KDP: Find physical address for a virtual address.
 + * Stub implementation - returns 0 (not found).
@@ -166,14 +167,14 @@ index 1a2b3c4..5d6e7f8 100644
 +
 +#endif /* ARM64_BOARD_CONFIG_M30LTE */
 diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
-index xxxxxxx..yyyyyyy 100644
+index 878b515..0739ab8 100644
 --- a/osfmk/conf/files.arm64
 +++ b/osfmk/conf/files.arm64
-@@ -45,6 +45,7 @@ osfmk/arm64/arm64_hypercall.c	standard
+@@ -27,6 +27,7 @@ osfmk/arm64/sop.c			optional config_sptm
+ 
  osfmk/arm64/bsd_arm64.c		optional mach_bsd
  osfmk/arm/machdep_call.c	optional mach_bsd
- 
 +osfmk/arm64/m30lte_stubs.c		optional ARM64_BOARD_CONFIG_M30LTE
+ 
  osfmk/arm64/WKdmDecompress_16k.s	standard
  osfmk/arm64/WKdmCompress_16k.s		standard
- osfmk/arm64/WKdmDecompress_4k.s	standard

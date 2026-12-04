@@ -1,39 +1,19 @@
-diff --git a/config/MASTER.arm64.iPhoneOS b/config/MASTER.arm64.iPhoneOS
-index xxxxxxx..yyyyyyy 100644
---- a/config/MASTER.arm64.iPhoneOS
-+++ b/config/MASTER.arm64.iPhoneOS
-@@ -130,12 +130,3 @@
- options   CONFIG_UBSAN_MINIMAL		# <ubsan_minimal>
- options   CONFIG_KERNEL_TBI		# <kernel_tbi>
- options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
--
--# M30LTE (Exynos 7904) is a generic ARM64 SoC: enable the non-Apple
--# machine-dependent implementation files selected by these doconf options.
--# doconf passes -DSOC_CONFIG_m30lte for -soc m30lte, so this is M30LTE-only.
--# ARM64_BOARD_CONFIG_M30LTE is also consumed by the patch-set file gates.
--#if SOC_CONFIG_m30lte
--options   NOS_ARM_PMAP
--options   NOS_ARM_ASM
--options   ARM64_BOARD_CONFIG_M30LTE
 diff --git a/config/MASTER.arm64.m30lte.iPhoneOS b/config/MASTER.arm64.m30lte.iPhoneOS
 new file mode 100644
-index 0000000..zzzzzzz
+index 0000000..b754809
 --- /dev/null
 +++ b/config/MASTER.arm64.m30lte.iPhoneOS
-@@ -0,0 +1,137 @@
-+#
+@@ -0,0 +1,139 @@
 +# Mach Operating System
 +# Copyright (c) 1986 Carnegie-Mellon University
 +# Copyright 2001-2024 Apple Inc.
 +#
 +# All rights reserved.  The CMU software License Agreement
 +# specifies the terms and conditions for use and redistribution.
-+#
 +######################################################################
 +#
 +#  Master Apple configuration file (see the master machine independent
 +#  configuration file for a description of the file format).
-+#
 +######################################################################
 +#
 +#  Standard Apple OS Configurations:
@@ -76,7 +56,7 @@ index 0000000..zzzzzzz
 +#  LIBKERN_RELEASE =[ LIBKERN_BASE ]
 +#  LIBKERN_DEV =    [ LIBKERN_BASE iotracking ]
 +#  LIBKERN_DEBUG =  [ LIBKERN_BASE iotracking ]
-+
++#
 +#if SOC_IS_VIRTUALIZED
 +#  CPU_COUNTERS_BASE = [ ]
 +#else /*!SOC_IS_VIRTUALIZED*/
@@ -85,7 +65,7 @@ index 0000000..zzzzzzz
 +#  PERF_EXTRAS_BASE = [ ]
 +#  PERF_EXTRAS_DEV = [ kdp_interactive_debugging config_kdp_coredump_encryption ]
 +#  PERF_EXTRAS_DEBUG = [ kdp_interactive_debugging config_kdp_coredump_encryption ]
-+
++#
 +#  PERF_DBG_BASE =  [ mach_kdp config_serial_kdp CPU_COUNTERS_BASE kperf PERF_EXTRAS_BASE ]
 +#  PERF_DBG_RELEASE=[ PERF_DBG_BASE ist_kdebug ]
 +#  PERF_DBG_DEV =   [ PERF_DBG_BASE config_dtrace lock_stats zleaks alternate_debugger sched_hygiene_debug config_debug_syscall_rejection config_iotrace PERF_EXTRAS_DEV config_memory_microstackshot ]
@@ -155,6 +135,11 @@ index 0000000..zzzzzzz
 +options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
 +
 +# M30LTE (Exynos 7904): generic ARM64 implementation selection.
++# Disable Apple-specific features not present on Exynos 7904.
 +options   NOS_ARM_PMAP
 +options   NOS_ARM_ASM
 +options   ARM64_BOARD_CONFIG_M30LTE
++# Disable SPTM, Exclaves, PPL - not present on Exynos 7904
++options   UCONFIG_SPTM
++options   UCONFIG_EXCLAVES
++options   UCONFIG_PMAP_PPL
