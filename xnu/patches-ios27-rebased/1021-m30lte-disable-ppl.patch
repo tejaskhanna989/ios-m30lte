@@ -1,0 +1,14 @@
+diff --git a/config/MASTER b/config/MASTER
+index 1b97480..4a0968e 100644
+--- a/config/MASTER
++++ b/config/MASTER
+@@ -326,7 +326,9 @@ options   CONFIG_SPTM				# <config_sptm>
+ options		CONFIG_EXCLAVES			# <config_exclaves>
+ 
+ # Compile XNU with PPL support.
++#ifndef SOC_CONFIG_m30lte
+ options   CONFIG_PMAP_PPL			# <config_pmap_ppl>
++#endif
+ 
+ options   NOS_ARM_ASM			# <nos_arm_asm>
+ options   NOS_ARM_PMAP			# <nos_arm_pmap>
