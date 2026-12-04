@@ -4329,3 +4329,28 @@ authorization for a BOOT-only test of candidate v6.
 
 ### Next milestone
 First complete XNU kernel build on iOS 27 source with all 61 patches applied.
+
+## 2026-12-04 — Patch 1014 validation (iOS 26.5 / XNU 12377.121.6, MAIN only; no device ops)
+
+- Base: `main` @ `9513b28e`; failed run `47303820738` (link failure, 247 undefined symbols).
+- ROOT CAUSE (proven from CI log + real doconf): `NOS_ARM_PMAP`, `NOS_ARM_ASM` are tagged
+  options in `config/MASTER` but never enabled by any attribute list; `MASTER.arm64.M30LTE`
+  is never read by doconf (it reads `MASTER` + `MASTER.arm64.iPhoneOS` for `-soc m30lte`).
+  Therefore pmap*.c, locore.s, caches_asm.s, machine_routines_asm.s, m30lte_stubs.c were
+  excluded from the generated object list. `ARM64_BOARD_CONFIG_M30LTE` is a compiler macro,
+  not a config option, so patch 1011/1012 file gates never matched.
+- `tb_transport_startup` came from `osfmk/kern/exclaves.c:3331` (`standard` file, always
+  compiled): `#if __has_include(<Tightbeam/tightbeam.h>)` is true via KDK headers, but
+  patch 1010 removed libTightbeam force-load. NOT caused by EXCLAVES_ENABLED.
+- Patch `1014-m30lte-config-options-tightbeam.patch` prepared: adds untagged
+  `NOS_ARM_PMAP`, `NOS_ARM_ASM`, `ARM64_BOARD_CONFIG_M30LTE` under `#if SOC_CONFIG_m30lte`
+  in `config/MASTER.arm64.iPhoneOS`; guards Tightbeam startup with
+  `&& !defined(ARM64_BOARD_CONFIG_M30LTE)`.
+- VALIDATION (local, real `doconf` binary rebuilt from pinned source):
+  M30LTE generated Makefile now contains `pmap.o`, `pmap_data.o`, `m30lte_stubs.o`,
+  `locore.o`, `caches_asm.s`->o, `start.o`, `machine_routines_asm.o`; Apple t8101 config
+  object list unchanged (none of those objects). No other `tb_transport_startup`
+  reference exists in kernel sources.
+- `.v55_check` is a stale gitlink (mode 160000, commit 198703bb) with no `.gitmodules`;
+  checkout-cleanup warning only, left untouched.
+- NEXT: integrate 1014 into CI (32 patches), push, trigger build, inspect linker log.
