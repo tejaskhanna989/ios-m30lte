@@ -1,5 +1,5 @@
 diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
-index 19e7e67..099d732 100644
+index 19e7e67..68dde0b 100644
 --- a/osfmk/arm/pmap/pmap.c
 +++ b/osfmk/arm/pmap/pmap.c
 @@ -84,8 +84,10 @@
@@ -34,4 +34,26 @@ index 19e7e67..099d732 100644
 +#endif /* SOC_CONFIG_m30lte */
  	.wimg_to_pte = wimg_to_pte,
  };
+ 
+@@ -12554,6 +12560,7 @@ pmap_ro_zone_bzero_internal(
+  * @param va VA of the page to restore write access to.
+  *
+  */
++#ifndef SOC_CONFIG_m30lte
+ MARK_AS_PMAP_TEXT static void
+ pmap_phys_write_disable(vm_address_t va)
+ {
+@@ -12563,6 +12570,13 @@ pmap_phys_write_disable(vm_address_t va)
+ 	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
+ #endif /* XNU_MONITOR */
+ }
++#else /* SOC_CONFIG_m30lte */
++MARK_AS_PMAP_TEXT void
++pmap_phys_write_disable(vm_address_t va)
++{
++	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
++}
++#endif /* SOC_CONFIG_m30lte */
+ 
+ #define PMAP_RESIDENT_INVALID   ((mach_vm_size_t)-1)
  
