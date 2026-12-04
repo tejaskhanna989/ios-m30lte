@@ -4418,3 +4418,14 @@ Need to:
 4. Ensure `pmap_phys_write_disable` stub matches pmap.c declaration (static vs non-static)
 
 Current patch count: 38. Need to add patch for PPL disable and fix stubs.
+
+## 2026-12-04 — CI 47332151090 result (commit 81761fcb)
+
+- Run failed: patch 1020 (fixed stubs) corrupt at line 168. The patch format has incorrect line count in hunk header.
+- Root cause: patch 1020 hunk header `@@ -1,120 +1,145 @@` doesn't match actual line counts.
+- Also need to verify patch 1015 applies correctly in CI (it did in run 47328887714).
+- Patches 1017/1017b/1018 for SART/UAT stubs applied successfully.
+- Patch 1019 (disable SPTM) and 1021 (disable PPL) need to be verified.
+- Current patch count: 40.
+
+Action: Fix patch 1020 format, push new build.
