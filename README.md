@@ -265,3 +265,4 @@ iOS and Apple's proprietary software remain the property of Apple Inc. This proj
 **Project:** [iOS-M30LTE](https://github.com/tejaskhanna989/ios-m30lte)  
 **Target:** Samsung Galaxy M30 (SM-M305F / `m30lte`)  
 **Status:** Experimental — active development
+# Force fresh checkout Fri Dec  4 08:17:29 PM IST 2026
