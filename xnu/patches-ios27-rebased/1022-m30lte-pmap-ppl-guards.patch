@@ -12,7 +12,7 @@ index xxxxxxx..yyyyyyy 100644
  #include <arm64/ppl/uat.h>
  #include <arm64/ppl/ppl.h>
 +#endif /* SOC_CONFIG_m30lte */
- 
+
  #include <kern/clock.h>
  #include <kern/debug.h>
 @@ -4953,7 +4957,9 @@ pmap_iommu_map_page_options(ppnum_t ppn, vm_map_offset_t va, vm_map_offset_t pa,
@@ -26,13 +26,13 @@ index xxxxxxx..yyyyyyy 100644
 +#endif
  }
  #endif	/* CONFIG_IOMMU */
- 
+
 @@ -12243,8 +12249,10 @@ pmap_ppl_lockdown_pages(void)
  	panic("pmap_ppl_lockdown_pages");
  #endif
  }
 +#endif /* SOC_CONFIG_m30lte */
- 
+
 +#ifndef SOC_CONFIG_m30lte
  void
  pmap_ppl_unlockdown_pages(void)
@@ -42,7 +42,7 @@ index xxxxxxx..yyyyyyy 100644
  #endif
  }
 +#endif /* SOC_CONFIG_m30lte */
- 
+
 +#ifndef SOC_CONFIG_m30lte
  void
  pmap_phys_write_disable(void)
@@ -52,6 +52,6 @@ index xxxxxxx..yyyyyyy 100644
  #endif
  }
 +#endif /* SOC_CONFIG_m30lte */
- 
+
  #if	CONFIG_PMAP_PPL
  static void
