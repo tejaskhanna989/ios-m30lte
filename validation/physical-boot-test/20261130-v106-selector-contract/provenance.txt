@@ -1,2 +1,0 @@
-ipsw_version=v3.1.751
-root_sha256=5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5

@@ -1,9 +1,0 @@
-===PRE-WRITE IDENTITY===
-date=2026-12-02T07:42:35Z
-model=SM-M305F
-device=m30lte
-bootloader=M305FDDU8CVK1
-serial=320081735bb166a3
-twrp=
-userdata=/dev/block/mmcblk0p28
-boot=/dev/block/mmcblk0p12

@@ -1,240 +1,0 @@
-[34;01m[info] [39;49;00mXcode is already installed: /Applications/Xcode_16.app/Contents/Developer
-[34;01m[info] [39;49;00mUsing Xcode at: /Applications/Xcode_16.app/Contents/Developer
-[34;01m[info] [39;49;00mUsing Xcode clang: /Applications/Xcode_16.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang
-[34;01m[info] [39;49;00mBuilding XNU for macOS 13.5
-[35;01m ⇒ [39;49;00mDownloading 'Kernel Debug Kit 13.5 build 22G74' to /tmp
-#=#=#                                                                          ##O#-#                                                                         #                                                                          1.8%###                                                                        4.3%####                                                                       6.3%######                                                                     8.4%#######                                                                   10.4%########                                                                  12.4%##########                                                                14.6%############                                                              16.8%#############                                                             19.0%###############                                                           21.1%################                                                          22.8%#################                                                         24.9%###################                                                       27.4%#####################                                                     29.9%#######################                                                   32.2%#########################                                                 34.8%##########################                                                37.0%##########################                                                37.4%###########################                                               38.0%############################                                              39.3%#############################                                             41.0%###############################                                           43.4%#################################                                         45.9%##################################                                        48.6%####################################                                      51.3%#######################################                                   54.4%#########################################                                 57.3%###########################################                               60.2%#############################################                             63.5%################################################                          66.7%##################################################                        69.8%####################################################                      72.9%######################################################                    75.7%########################################################                  78.8%##########################################################                81.7%############################################################              84.6%#############################################################             85.8%###############################################################           88.3%#################################################################         91.2%###################################################################       94.3%#####################################################################     96.2%#######################################################################   98.7%######################################################################## 100.0%
-[35;01m ⇒ [39;49;00mInstalling KDK
-Checksumming Protective Master Boot Record (MBR : 0)…
-Protective Master Boot Record (MBR :: verified   CRC32 $97946709
-Checksumming GPT Header (Primary GPT Header : 1)…
- GPT Header (Primary GPT Header : 1): verified   CRC32 $FEC37C9B
-Checksumming GPT Partition Data (Primary GPT Table : 2)…
-GPT Partition Data (Primary GPT Tabl: verified   CRC32 $D597FDEC
-Checksumming  (Apple_Free : 3)…
-                    (Apple_Free : 3): verified   CRC32 $00000000
-Checksumming disk image (Apple_HFS : 4)…
-          disk image (Apple_HFS : 4): verified   CRC32 $0E08FC0B
-Checksumming  (Apple_Free : 5)…
-                    (Apple_Free : 5): verified   CRC32 $00000000
-Checksumming GPT Partition Data (Backup GPT Table : 6)…
-GPT Partition Data (Backup GPT Table: verified   CRC32 $D597FDEC
-Checksumming GPT Header (Backup GPT Header : 7)…
-  GPT Header (Backup GPT Header : 7): verified   CRC32 $0BB533EA
-verified   CRC32 $08270CCF
-/dev/disk2          	GUID_partition_scheme          	
-/dev/disk2s1        	Apple_HFS                      	/Volumes/Kernel Debug Kit
-installer: Package name is Kernel Debug Kit
-installer: Installing at base path /
-installer: The install was successful.
-"disk2" ejected.
-total 0
-drwxr-xr-x  3 root  wheel    96B Dec  1 16:34 .
-drwxr-xr-x  9 root  wheel   288B Dec  1 16:34 ..
-drwxr-xr-x  4 root  wheel   128B Dec  1 16:34 KDK_13.5_22G74.kdk
-[35;01m ⇒ [39;49;00m⬇️ Cloning xnu
-Cloning into '/Users/runner/work/ios-m30lte/ios-m30lte/dxb/xnu'...
-Updating files:  23% (1169/4996)Updating files:  24% (1200/4996)Updating files:  25% (1249/4996)Updating files:  26% (1299/4996)Updating files:  27% (1349/4996)Updating files:  28% (1399/4996)Updating files:  29% (1449/4996)Updating files:  30% (1499/4996)Updating files:  31% (1549/4996)Updating files:  32% (1599/4996)Updating files:  33% (1649/4996)Updating files:  34% (1699/4996)Updating files:  35% (1749/4996)Updating files:  36% (1799/4996)Updating files:  37% (1849/4996)Updating files:  38% (1899/4996)Updating files:  39% (1949/4996)Updating files:  39% (1989/4996)Updating files:  40% (1999/4996)Updating files:  41% (2049/4996)Updating files:  41% (2052/4996)Updating files:  42% (2099/4996)Updating files:  43% (2149/4996)Updating files:  44% (2199/4996)Updating files:  45% (2249/4996)Updating files:  46% (2299/4996)Updating files:  47% (2349/4996)Updating files:  48% (2399/4996)Updating files:  49% (2449/4996)Updating files:  50% (2498/4996)Updating files:  51% (2548/4996)Updating files:  52% (2598/4996)Updating files:  53% (2648/4996)Updating files:  54% (2698/4996)Updating files:  55% (2748/4996)Updating files:  56% (2798/4996)Updating files:  57% (2848/4996)Updating files:  58% (2898/4996)Updating files:  59% (2948/4996)Updating files:  60% (2998/4996)Updating files:  61% (3048/4996)Updating files:  62% (3098/4996)Updating files:  62% (3118/4996)Updating files:  63% (3148/4996)Updating files:  64% (3198/4996)Updating files:  65% (3248/4996)Updating files:  66% (3298/4996)Updating files:  67% (3348/4996)Updating files:  68% (3398/4996)Updating files:  69% (3448/4996)Updating files:  70% (3498/4996)Updating files:  71% (3548/4996)Updating files:  72% (3598/4996)Updating files:  73% (3648/4996)Updating files:  74% (3698/4996)Updating files:  75% (3747/4996)Updating files:  76% (3797/4996)Updating files:  77% (3847/4996)Updating files:  78% (3897/4996)Updating files:  79% (3947/4996)Updating files:  80% (3997/4996)Updating files:  81% (4047/4996)Updating files:  81% (4073/4996)Updating files:  82% (4097/4996)Updating files:  83% (4147/4996)Updating files:  84% (4197/4996)Updating files:  85% (4247/4996)Updating files:  86% (4297/4996)Updating files:  87% (4347/4996)Updating files:  88% (4397/4996)Updating files:  89% (4447/4996)Updating files:  90% (4497/4996)Updating files:  91% (4547/4996)Updating files:  92% (4597/4996)Updating files:  93% (4647/4996)Updating files:  94% (4697/4996)Updating files:  95% (4747/4996)Updating files:  96% (4797/4996)Updating files:  97% (4847/4996)Updating files:  98% (4897/4996)Updating files:  99% (4947/4996)Updating files: 100% (4996/4996)Updating files: 100% (4996/4996), done.
-[35;01m ⇒ [39;49;00m🩹 Patching xnu files
-[35;01m ⇒ [39;49;00mRunning script: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0019-stage-libpthread.sh
-Staged libpthread-514.100.2 (a6c70ca0e544347a0377babf748f831577ec24f9) for M30LTE
-[35;01m ⇒ [39;49;00mRunning script: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0020-stage-bearssl.sh
-Staged BearSSL portable AES, MD5, SHA-1 and SHA-384/512 (7bea48e5e850ab4cafbe68d3765cdaba13a86d6f) for M30LTE
-[35;01m ⇒ [39;49;00mRunning script: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0026-stage-hfs.sh
-Staged hfs-627.100.6 (31d5ec238dfab485e78a9a30b8b92d13e8914f03) for SWEET
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0001-new-clang-drop-removed-auto-var-init-flag.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0002-new-clang-backport-UIO_STACKBUF.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0003-sweet-framebuffer-serial-console.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0004-sweet-machine-config.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0005-non-pac-build-fixes.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0006-sweet-master-config-open-source-asm-pmap.patch
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0006-sweet-master-config-open-source-asm-pmap.patch:20: trailing whitespace.
-#  
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0006-sweet-master-config-open-source-asm-pmap.patch:27: trailing whitespace.
-#  
-warning: 2 lines add whitespace errors.
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0007-sweet-stub-apple-internal-headers.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0008-sweet-fill-closed-lib-gaps-kpc-stub.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0009-sweet-drop-apple-soc-only-exports.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0010-sweet-early-framebuffer-debug.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0011-sweet-physmap-alignment-padding.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0012-sweet-keep-debug-console-after-ttbr0.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0013-sweet-kmem-rng-without-corecrypto.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0014-sweet-kernel-hmac-prng.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0015-sweet-unavailable-trust-cache-runtime.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0016-sweet-device-tree-platform-expert.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0017-sweet-device-tree-virtual-timer-irq.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0018-sweet-boot-cpu-driver.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0019-sweet-builtin-pthread.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0020-sweet-portable-aes-cbc.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0021-sweet-mockfs-ramdisk-root.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0022-sweet-ramdisk-root-without-iomedia.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0023-sweet-builtin-sha256-for-libkern.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0024-sweet-mockfs-virtual-ramdisk-io.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0025-sweet-builtin-amfi-no-entitlements.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0026-sweet-builtin-hfs.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0027-sweet-bearssl-md5.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0028-sweet-ufs-root-device.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0029-sweet-unsealed-root-volume.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0030-sweet-ufs-writes.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0031-sweet-read-write-root.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0032-sweet-bearssl-sha1.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0033-sweet-bearssl-sha384-sha512.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0034-sweet-ufs-dma-above-4g.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0035-sweet-amfi-entitlements-platform-binaries.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0036-sweet-amfi-cs-signed.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0037-sweet-config-bindfs.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0038-sweet-applekeystore.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0039-sweet-coredump-default-off.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0040-sweet-iowatchdog.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0041-sweet-hfs-link-notes.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0042-sweet-short-exec-log.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0043-sweet-console-crash-log.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0044-sweet-crash-log-reason.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0045-sweet-iowatchdog-pmu-primary.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0046-sweet-iosurface-iomfb.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0047-sweet-persistent-console-log.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0048-sweet-devnull-tee.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0049-sweet-iokit-trace.patch
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0049-sweet-iokit-trace.patch:10: trailing whitespace.
-static 
-warning: 1 line adds whitespace errors.
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0050-sweet-sandbox-policy.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0051-sweet-crash-heap-strings.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0052-sweet-hfs-rename-swap.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0053-sweet-crash-scan-springboard.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0054-sweet-process-sampler.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0055-sweet-aks-ext-state-sampler-depth.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0056-sweet-fb-throttled-present.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0057-sweet-no-ext-resolver.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch:9: trailing whitespace.
- * 
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch:11: trailing whitespace.
- * 
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch:18: trailing whitespace.
- * 
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch:26: trailing whitespace.
- * 
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0058-sweet-hid-event-services.patch:708: trailing whitespace.
-    
-warning: squelched 430 whitespace errors
-warning: 435 lines add whitespace errors.
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0059-sweet-iphone-identity.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0060-sweet-keys-touch-drivers.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0061-sweet-iphone-x-display-size.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0062-sweet-touch-power-battery.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0063-sweet-goodix-geni-packing.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0064-sweet-priv-work-interval.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0065-sweet-smp-psci.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0066-sweet-crash-fault-region.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0067-sweet-console-mute.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0068-sweet-surface-lookup-cached.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0069-sweet-ufs-faster.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0070-sweet-pid-hibernate.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0071-sweet-touch-edge.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0072-sweet-usb-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0073-sweet-usb-device-ep0.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0074-sweet-usb-vbus-override.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0075-sweet-usb-ecm.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0076-sweet-usb-rx-mbuf.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0077-sweet-usb-live-log.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0078-sweet-smp-8-cores.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0079-sweet-display-power.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0080-sweet-net-trace.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0081-sweet-usb-link-state.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0082-a5xelte-4k-entry.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0083-xcode27-iig-kernel-content.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0084-a5xelte-4k-user-va.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0085-a5xelte-board-target.patch
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0085-a5xelte-board-target.patch:21: trailing whitespace.
-#  
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0085-a5xelte-board-target.patch:28: trailing whitespace.
-#  
-warning: 2 lines add whitespace errors.
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0086-a5xelte-gicv2-platform.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0087-a5xelte-shared-build-providers.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0088-a5xelte-exclude-sweet-display-sampler.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0089-a5xelte-decon-screen-checkpoints.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0090-a5xelte-framebuffer-console.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0091-a5xelte-assembly-screen-stages.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0092-a5xelte-xnu-early-text.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0093-a5xelte-39bit-kernel-va.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0094-a5xelte-cortex-a53-codegen.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0095-a5xelte-disable-pan.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0096-a5xelte-commpage-llsc.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0096-m30lte-a5xelte-h-overrides.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0097-a5xelte-zone-va-size.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0098-a5xelte-portable-crypto.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0099-a5xelte-architected-timer.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0100-a5xelte-counter-epoch.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0101-a5xelte-cpu-identity.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0102-a5xelte-builtin-pthread.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0103-a5xelte-ramdisk-root-without-iostorage.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0104-a5xelte-emmc-gpt-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0105-a5xelte-unsealed-hfs-root.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0108-a5xelte-userdata-write.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0109-a5xelte-decon-iosurface-bridge.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0110-a5xelte-system-bootlog.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0111-a5xelte-crash-diagnostics.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0114-a5xelte-gicv2-sgi-intid.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0117-a5xelte-hfs-rename-swap.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0118-a5xelte-home-hid-display-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0119-a5xelte-touch-i2c2-id-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0120-a5xelte-early-touch-text-logger.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0121-a5xelte-pmic-address-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0122-a5xelte-pmic-linux-transfer-sequence.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0123-a5xelte-complete-touch-path.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0124-a5xelte-fb-pacing-metrics.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0400-m30lte-board-target.patch
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0400-m30lte-board-target.patch:54: trailing whitespace.
-#  
-/Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0400-m30lte-board-target.patch:61: trailing whitespace.
-#  
-warning: 2 lines add whitespace errors.
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0401-m30lte-hfs-link-notes.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0402-m30lte-board-config-header.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0403-m30lte-hardware-overrides.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0404-ios-memorystatus-swap-decl.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0405-ios-m30lte-ubsan.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0406-m30-console-pmsg-mirror.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0407-m30-root-stage-markers.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0408-m30-ml-wait-max-cpus.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0409-m30-bsd-init-markers.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0410-m30-skip-iortc-wait.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0411-m30-builtin-amfi.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0412-m30-amfi-policy-early-register.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0413-m30-accept-16k-code-directory.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0414-m30-align-16k-cs-page-offset.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0415-m30-amfi-ioservice-standin.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0416-m30-skip-16k-cs-page-validate.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0418-m30-validate-16k-cs-block.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0419-m30-amfi-platform-binaries.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0422-m30-loader-16k-initial-page.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0424-m30-loader-fullpage-hash.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0425-m30-xctest-class-probe.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0426-m30-internal-release-type.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0427-m30-irt-retrigger-gate.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0428-m30-xctest-chunk-path.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0429-m30-chunk-path-no-retrigger.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0430-m30-irt-early-dsc-gate.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0431-m30-irt-retryable-early-scan.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0432-m30-cs-16k-block-readback.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0432-m30-ls-firstboot-cleanup.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0433-m30-cs-16k-nowait-pager-recheck.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0434-m30-cs-16k-no-busy-upl.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0435-m30-springboard-visibility.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0436-m30-cs-busy-peer-overlay.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0437-m30-durable-crash-report.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0438-m30-string-include.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0439-m30-local-substr.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0440-m30-compact-ui-state.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0441-m30-stderr-capture.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0442-m30-framebuffer-commit-diag.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0443-m30-framebuffer-swapwait-handshake.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0444-m30-framebuffer-notify-push.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0445-m30-framebuffer-selector-trace.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0455-m30-lockscreen-diag.patch
-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/ios-m30lte/ios-m30lte/dxb/patches/0456-m30-uihb-ring-budget.patch
-ERROR: patch failed to apply and is not allow-listed: 0460-m30-catransaction-diag.patch
-error: corrupt patch at line 30

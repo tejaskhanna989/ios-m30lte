@@ -1,57 +1,37 @@
 diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
-index xxxxxxx..yyyyyyy 100644
+index 19e7e67..099d732 100644
 --- a/osfmk/arm/pmap/pmap.c
 +++ b/osfmk/arm/pmap/pmap.c
-@@ -1,6 +1,10 @@
-+/*
-+ * M30LTE (Exynos 7904) does not support PPL/SPTM.
-+ * Guard PPL-related includes and code with SOC_CONFIG_m30lte.
-+ */
+@@ -84,8 +84,10 @@
+ 
+ #include <arm64/proc_reg.h>
+ #include <pexpert/arm64/boot.h>
 +#ifndef SOC_CONFIG_m30lte
  #include <arm64/ppl/sart.h>
  #include <arm64/ppl/uat.h>
- #include <arm64/ppl/ppl.h>
 +#endif /* SOC_CONFIG_m30lte */
  
- #include <kern/clock.h>
- #include <kern/debug.h>
-@@ -4953,7 +4957,9 @@ pmap_iommu_map_page_options(ppnum_t ppn, vm_map_offset_t va, vm_map_offset_t pa,
+ #if defined(KERNEL_INTEGRITY_KTRR) || defined(KERNEL_INTEGRITY_CTRR) || defined(KERNEL_INTEGRITY_PV_CTRR)
+ #include <arm64/amcc_rorgn.h>
+@@ -129,17 +131,21 @@ _Static_assert(ARM_PGBYTES == PMAP_ROOT_ALLOC_SIZE, "Unexpected L1 Size");
+ extern u_int32_t random(void); /* from <libkern/libkern.h> */
  
- #if	CONFIG_IOMMU
- 	iommu_map_page(ppn, va, pa, prot, iommu_id);
- #endif
-+
+ static bool alloc_asid(pmap_t pmap);
 +#ifndef SOC_CONFIG_m30lte
- 	ptep_get_iommu(ptep);
-+#endif
- }
- #endif	/* CONFIG_IOMMU */
- 
-@@ -12243,8 +12249,10 @@ pmap_ppl_lockdown_pages(void)
- 	panic("pmap_ppl_lockdown_pages");
- #endif
- }
+ static void free_asid(pmap_t pmap);
+ static void flush_mmu_tlb_region_asid_async(vm_offset_t va, size_t length, pmap_t pmap, bool last_level_only, bool strong);
+ static void flush_mmu_tlb_full_asid_async(pmap_t pmap);
 +#endif /* SOC_CONFIG_m30lte */
+ static pt_entry_t wimg_to_pte(unsigned int wimg, pmap_paddr_t pa);
  
-+#ifndef SOC_CONFIG_m30lte
- void
- pmap_ppl_unlockdown_pages(void)
+ const struct page_table_ops native_pt_ops =
  {
-@@ -12253,7 +12261,9 @@ pmap_ppl_unlockdown_pages(void)
- 	panic("pmap_ppl_unlockdown_pages");
- #endif
- }
-+#endif /* SOC_CONFIG_m30lte */
- 
+ 	.alloc_id = alloc_asid,
 +#ifndef SOC_CONFIG_m30lte
- void
- pmap_phys_write_disable(void)
- {
-@@ -12262,7 +12272,9 @@ pmap_phys_write_disable(void)
- 	panic("pmap_phys_write_disable");
- #endif
- }
+ 	.free_id = free_asid,
+ 	.flush_tlb_region_async = flush_mmu_tlb_region_asid_async,
+ 	.flush_tlb_async = flush_mmu_tlb_full_asid_async,
 +#endif /* SOC_CONFIG_m30lte */
+ 	.wimg_to_pte = wimg_to_pte,
+ };
  
- #if	CONFIG_PMAP_PPL
- static void

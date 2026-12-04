@@ -1,9 +1,0 @@
-write_start=2026-12-02T07:42:45Z
-image_sha256=5f2e2aa6a80aea489946287d8cc32ef0ff6a1905a0d2923e8d4324163bb699b5
-target=/dev/block/by-name/USERDATA (mmcblk0p28)
-0+130224 records in
-0+130224 records out
-21474836480 bytes (20.0GB) copied, 775.757411 seconds, 26.4MB/s
-dd_rc=0
-sync_rc=0
-write_end=2026-12-02T07:55:41Z
