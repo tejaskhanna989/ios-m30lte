@@ -1,0 +1,20 @@
+diff --git a/osfmk/arm64/ppl/uat.h b/osfmk/arm64/ppl/uat.h
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/ppl/uat.h
+@@ -0,0 +1,14 @@
++/*
++ * M30LTE stub for Apple PPL/UAT headers.
++ * Exynos 7904 has no PPL/UAT; these are no-ops.
++ */
++#ifndef _ARM64_PPL_UAT_H_
++#define _ARM64_PPL_UAT_H_
++
++#include <sys/cdefs.h>
++
++__BEGIN_DECLS
++
++__END_DECLS
++
++#endif /* _ARM64_PPL_UAT_H_ */

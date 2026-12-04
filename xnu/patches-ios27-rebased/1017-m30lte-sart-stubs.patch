@@ -1,0 +1,22 @@
+diff --git a/osfmk/arm64/ppl/sart.h b/osfmk/arm64/ppl/sart.h
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/ppl/sart.h
+@@ -0,0 +1,16 @@
++/*
++ * M30LTE stub for Apple PPL/SART headers.
++ * Exynos 7904 has no PPL/SART; these are no-ops.
++ */
++#ifndef _ARM64_PPL_SART_H_
++#define _ARM64_PPL_SART_H_
++
++#include <sys/cdefs.h>
++
++__BEGIN_DECLS
++
++extern void sart_bootstrap(void);
++
++__END_DECLS
++
++#endif /* _ARM64_PPL_SART_H_ */
