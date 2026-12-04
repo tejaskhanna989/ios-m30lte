@@ -4398,3 +4398,23 @@ First complete XNU kernel build on iOS 27 source with all 61 patches applied.
   so doconf disables SPTM (and transitively Exclaves/PPL) for M30LTE only.
 - CI: 38 patches.
 - Not yet CI-verified; next run to be recorded.
+
+## 2026-12-04 — CI 47328887714 result (commit a2f1d8d6)
+
+- Run failed: multiple issues
+  1. **pmap.c still using PPL functions** - `CONFIG_PMAP_PPL` still enabled in base MASTER, causing PPL code paths in pmap.c to compile (calling `pmap_ppl_unlockdown_pages`, `pmap_phys_write_disable`, etc.)
+  2. **stubs file missing #endif** - `unterminated conditional directive` on line 13 suggests the `#ifdef ARM64_BOARD_CONFIG_M30LTE` isn't properly closed in the generated build
+  3. **Missing types in stubs** - `cpu_data_t`, `kdp_fault_flags_t` not defined (missing includes)
+  4. **pmap_phys_write_disable static/non-static mismatch** - stub and pmap.c declarations conflict
+
+Root cause: `CONFIG_PMAP_PPL` is still enabled in base MASTER (line 330 in MASTER). The `UCONFIG_PMAP_PPL` in my dedicated master doesn't work because doconf uses option names without `CONFIG_` prefix differently. Need to use `UCONFIG_PMAP_PPL` as an option name that overrides the base `CONFIG_PMAP_PPL`.
+
+Also the `#ifdef ARM64_BOARD_CONFIG_M30LTE` in stubs.c might not be working because the config option isn't being passed correctly, or the `#endif` is missing in the generated file.
+
+Need to:
+1. Disable `CONFIG_PMAP_PPL` for M30LTE via `#ifndef SOC_CONFIG_m30lte` in base MASTER (similar to SPTM patch)
+2. Fix stubs file: add proper includes for cpu_data_t, kdp_fault_flags_t, cpu_data_t, addr64_t, etc.
+3. Add proper `#endif` if missing
+4. Ensure `pmap_phys_write_disable` stub matches pmap.c declaration (static vs non-static)
+
+Current patch count: 38. Need to add patch for PPL disable and fix stubs.
