@@ -1,0 +1,29 @@
+diff --git a/osfmk/arm64/exclaves.c b/osfmk/arm64/exclaves.c
+index xxxxxxx..yyyyyyy 100644
+--- a/osfmk/arm64/exclaves.c
++++ b/osfmk/arm64/exclaves.c
+@@ -1,6 +1,10 @@
++/*
++ * M30LTE (Exynos 7904) does not support Exclaves/SPTM.
++ * Guard Exclaves-related includes with SOC_CONFIG_m30lte.
++ */
++#ifndef SOC_CONFIG_m30lte
+ #include <arm64/exclaves/exclaves.h>
+ #include <arm64/exclaves/exclaves_virt.h>
+ #include <arm64/exclaves/exclaves_client.h>
++#endif /* SOC_CONFIG_m30lte */
+ 
+ #include <kern/debug.h>
+ #include <kern/kalloc.h>
+@@ -50,7 +54,9 @@
+ #include <arm64/ppl/uat.h>
+ #include <arm64/ppl/ppl.h>
+ 
++#ifndef SOC_CONFIG_m30lte
+ #include <arm64/exclaves.h>
+ #include <arm64/exclaves_virt.h>
+ #include <arm64/exclaves_client.h>
++#endif /* SOC_CONFIG_m30lte */
+ 
+ void
+ exclaves_init(void)

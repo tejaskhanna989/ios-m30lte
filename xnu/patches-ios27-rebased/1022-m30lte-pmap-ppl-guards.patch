@@ -1,0 +1,57 @@
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index xxxxxxx..yyyyyyy 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -1,6 +1,10 @@
++/*
++ * M30LTE (Exynos 7904) does not support PPL/SPTM.
++ * Guard PPL-related includes and code with SOC_CONFIG_m30lte.
++ */
++#ifndef SOC_CONFIG_m30lte
+ #include <arm64/ppl/sart.h>
+ #include <arm64/ppl/uat.h>
+ #include <arm64/ppl/ppl.h>
++#endif /* SOC_CONFIG_m30lte */
+ 
+ #include <kern/clock.h>
+ #include <kern/debug.h>
+@@ -4953,7 +4957,9 @@ pmap_iommu_map_page_options(ppnum_t ppn, vm_map_offset_t va, vm_map_offset_t pa,
+ 
+ #if	CONFIG_IOMMU
+ 	iommu_map_page(ppn, va, pa, prot, iommu_id);
+ #endif
++
++#ifndef SOC_CONFIG_m30lte
+ 	ptep_get_iommu(ptep);
++#endif
+ }
+ #endif	/* CONFIG_IOMMU */
+ 
+@@ -12243,8 +12249,10 @@ pmap_ppl_lockdown_pages(void)
+ 	panic("pmap_ppl_lockdown_pages");
+ #endif
+ }
++#endif /* SOC_CONFIG_m30lte */
+ 
++#ifndef SOC_CONFIG_m30lte
+ void
+ pmap_ppl_unlockdown_pages(void)
+ {
+@@ -12253,7 +12261,9 @@ pmap_ppl_unlockdown_pages(void)
+ 	panic("pmap_ppl_unlockdown_pages");
+ #endif
+ }
++#endif /* SOC_CONFIG_m30lte */
+ 
++#ifndef SOC_CONFIG_m30lte
+ void
+ pmap_phys_write_disable(void)
+ {
+@@ -12262,7 +12272,9 @@ pmap_phys_write_disable(void)
+ 	panic("pmap_phys_write_disable");
+ #endif
+ }
++#endif /* SOC_CONFIG_m30lte */
+ 
+ #if	CONFIG_PMAP_PPL
+ static void

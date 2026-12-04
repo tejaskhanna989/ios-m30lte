@@ -105,9 +105,11 @@ jobs:
             xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
             xnu/patches-ios27-rebased/1020-m30lte-platform-stubs-fixed.patch
             xnu/patches-ios27-rebased/1021-m30lte-disable-ppl.patch
+            xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
+            xnu/patches-ios27-rebased/1023-m30lte-exclaves-guards.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 39 || { echo "expected 39 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 41 || { echo "expected 41 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"

@@ -1,6 +1,6 @@
 diff --git a/osfmk/arm64/m30lte_stubs.c b/osfmk/arm64/m30lte_stubs.c
 new file mode 100644
-index 0000000..92ec7e0
+index 0000000..917aec8
 --- /dev/null
 +++ b/osfmk/arm64/m30lte_stubs.c
 @@ -0,0 +1,162 @@
@@ -167,14 +167,35 @@ index 0000000..92ec7e0
 +
 +#endif /* ARM64_BOARD_CONFIG_M30LTE */
 diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
-index 878b515..0739ab8 100644
+index 878b515..30c1929 100644
 --- a/osfmk/conf/files.arm64
 +++ b/osfmk/conf/files.arm64
-@@ -27,6 +27,7 @@ osfmk/arm64/sop.c			optional config_sptm
+@@ -7,12 +7,13 @@ osfmk/vm/vm_apple_protect.c	 standard
+ 
+ osfmk/arm64/hi_res_clock_map.c 	optional hi_res_clock
+ 
+-osfmk/arm/pmap/pmap.c			optional nos_arm_pmap
+-osfmk/arm/pmap/pmap_cs.c		optional nos_arm_pmap
+-osfmk/arm/pmap/pmap_data.c		optional nos_arm_pmap
+-osfmk/arm/pmap/pmap_iommu.c		optional nos_arm_pmap
+-osfmk/arm/pmap/pmap_misc.c		optional nos_arm_pmap
+-osfmk/arm/pmap/pmap_ppl_interface.c	optional nos_arm_pmap
++# M30LTE (Exynos 7904) needs generic ARM64 pmap
++osfmk/arm/pmap/pmap.c			optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
++osfmk/arm/pmap/pmap_cs.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
++osfmk/arm/pmap/pmap_data.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
++osfmk/arm/pmap/pmap_iommu.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
++osfmk/arm/pmap/pmap_misc.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
++osfmk/arm/pmap/pmap_ppl_interface.c	optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
+ 
+ osfmk/arm64/sptm/pmap/pmap.c		optional nos_arm_asm config_sptm
+ osfmk/arm64/sptm/pmap/pmap_cs.c		optional nos_arm_asm config_sptm
+@@ -27,7 +28,9 @@ osfmk/arm64/sop.c			optional config_sptm
  
  osfmk/arm64/bsd_arm64.c		optional mach_bsd
  osfmk/arm/machdep_call.c	optional mach_bsd
 +osfmk/arm64/m30lte_stubs.c		optional ARM64_BOARD_CONFIG_M30LTE
- 
++
  osfmk/arm64/WKdmDecompress_16k.s	standard
  osfmk/arm64/WKdmCompress_16k.s		standard
+ osfmk/arm64/WKdmDecompress_4k.s	standard
