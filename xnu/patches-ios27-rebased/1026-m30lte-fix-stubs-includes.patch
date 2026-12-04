@@ -1,0 +1,14 @@
+diff --git a/osfmk/arm64/m30lte_stubs.c b/osfmk/arm64/m30lte_stubs.c
+index 917aec8..abc1234 100644
+--- a/osfmk/arm64/m30lte_stubs.c
++++ b/osfmk/arm64/m30lte_stubs.c
+@@ -11,8 +11,7 @@
+ #include <arm/pmap/pmap.h>
+ #include <kern/kalloc.h>
+ #include <machine/machine_routines.h>
+-#include <kern/kdp.h>
+-#include <sys/kdp.h>
++#include <kdp/kdp.h>
+ #include <machine/machine_routines.h>
+ 
+ #ifdef ARM64_BOARD_CONFIG_M30LTE
