@@ -12,18 +12,18 @@ index xxxxxxx..yyyyyyy 100644
  #include <arm64/exclaves/exclaves_virt.h>
  #include <arm64/exclaves/exclaves_client.h>
 +#endif /* SOC_CONFIG_m30lte */
-
+ 
  #include <kern/debug.h>
  #include <kern/kalloc.h>
 @@ -50,7 +54,9 @@
  #include <arm64/ppl/uat.h>
  #include <arm64/ppl/ppl.h>
-
+ 
 +#ifndef SOC_CONFIG_m30lte
  #include <arm64/exclaves.h>
  #include <arm64/exclaves_virt.h>
  #include <arm64/exclaves_client.h>
 +#endif /* SOC_CONFIG_m30lte */
-
+ 
  void
  exclaves_init(void)
