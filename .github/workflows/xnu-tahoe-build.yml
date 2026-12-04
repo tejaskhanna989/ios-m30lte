@@ -31,7 +31,7 @@ env:
   DARWIN_VERSION: 25.5.0
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 180
     env:
       TAG: xnu-12377.121.6
