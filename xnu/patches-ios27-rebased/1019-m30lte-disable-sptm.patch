@@ -1,0 +1,14 @@
+diff --git a/config/MASTER b/config/MASTER
+index 1b97480..dc6f004 100644
+--- a/config/MASTER
++++ b/config/MASTER
+@@ -319,7 +319,9 @@ options   CONFIG_EMBEDDED			# <config_embedded>
+ 
+ # Compile XNU with SPTM support. This option should be used mutually exclusively
+ # with the config_pmap_ppl option
++#ifndef SOC_CONFIG_m30lte
+ options   CONFIG_SPTM				# <config_sptm>
++#endif
+ 
+ 
+ # Enable support for commmunication with exclaves. Requires SPTM support.

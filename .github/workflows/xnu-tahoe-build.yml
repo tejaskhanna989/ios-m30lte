@@ -100,9 +100,13 @@ jobs:
             xnu/patches-ios27-rebased/1014-m30lte-config-options-tightbeam.patch
             xnu/patches-ios27-rebased/1015-m30lte-dedicated-master.patch
             xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
+            xnu/patches-ios27-rebased/1017-m30lte-sart-stubs.patch
+            xnu/patches-ios27-rebased/1017b-m30lte-uat-stubs.patch
+            xnu/patches-ios27-rebased/1018-m30lte-sart-impl.patch
+            xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 34 || { echo "expected 34 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 38 || { echo "expected 38 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"

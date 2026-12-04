@@ -4385,3 +4385,16 @@ First complete XNU kernel build on iOS 27 source with all 61 patches applied.
   so empty stub translation units are correct for M30LTE.
 - Patch 1016 adds the five missing empty .c files. CI: 34 patches.
 - Not yet CI-verified; next run to be recorded.
+
+## 2026-12-04 — CI 47322062412 result and SPTM disable + SART/UAT stubs (MAIN only; no device ops)
+
+- CI run 47322062412 (commit 1a3de36b): AMCC stubs allowed pmap.c to start compiling,
+  but hit `fatal error: 'arm64/ppl/sart.h' file not found`. The generic ARM pmap.c
+  includes Apple PPL/SART headers unconditionally when `CONFIG_PMAP_PPL` is set
+  (which is in base MASTER). Also `CONFIG_SPTM` and `CONFIG_EXCLAVES` were still
+  enabled in base MASTER, selecting Apple-private files.
+- Patch 1017/1017b/1018: minimal sart.h/uat.h headers + sart.c stub (no-op).
+- Patch 1019: wraps base MASTER's `options CONFIG_SPTM` in `#ifndef SOC_CONFIG_m30lte`
+  so doconf disables SPTM (and transitively Exclaves/PPL) for M30LTE only.
+- CI: 38 patches.
+- Not yet CI-verified; next run to be recorded.
