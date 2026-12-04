@@ -1,22 +1,6 @@
-diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
-index e37762b..a851fab 100644
---- a/makedefs/MakeInc.def
-+++ b/makedefs/MakeInc.def
-@@ -34,6 +34,11 @@ SUPPORTED_ARM64_MACHINE_CONFIGS = T6000 T6020 T6030 T6031 T6041 T6050 T8101 T810
- SPTM_ENABLED_SOCS_MacOSX = t6000 t8112 t6020 t8122 t6030 t6031 t6041 t6050 t8132 t8142
- EXCLAVES_ENABLED_SOCS_MacOSX = t8142 t6050
- 
-+# Exclaves is disabled for M30LTE (Exynos 7904)
-+ifeq ($(CURRENT_MACHINE_CONFIG),M30LTE)
-+EXCLAVES_ENABLED := 0
-+endif
-+
- 
- endif
- 
 diff --git a/osfmk/arm64/m30lte_stubs.c b/osfmk/arm64/m30lte_stubs.c
 new file mode 100644
-index 0000000..92ec7e0
+index 0000000..917aec8
 --- /dev/null
 +++ b/osfmk/arm64/m30lte_stubs.c
 @@ -0,0 +1,162 @@
@@ -183,30 +167,10 @@ index 0000000..92ec7e0
 +
 +#endif /* ARM64_BOARD_CONFIG_M30LTE */
 diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
-index 878b515..f90d924 100644
+index 878b515..0739ab8 100644
 --- a/osfmk/conf/files.arm64
 +++ b/osfmk/conf/files.arm64
-@@ -7,12 +7,13 @@ osfmk/vm/vm_apple_protect.c	 standard
- 
- osfmk/arm64/hi_res_clock_map.c 	optional hi_res_clock
- 
--osfmk/arm/pmap/pmap.c			optional nos_arm_pmap
--osfmk/arm/pmap/pmap_cs.c		optional nos_arm_pmap
--osfmk/arm/pmap/pmap_data.c		optional nos_arm_pmap
--osfmk/arm/pmap/pmap_iommu.c		optional nos_arm_pmap
--osfmk/arm/pmap/pmap_misc.c		optional nos_arm_pmap
--osfmk/arm/pmap/pmap_ppl_interface.c	optional nos_arm_pmap
-+# M30LTE (Exynos 7904) needs generic ARM64 pmap
-+osfmk/arm/pmap/pmap.c			optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
-+osfmk/arm/pmap/pmap_cs.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
-+osfmk/arm/pmap/pmap_data.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
-+osfmk/arm/pmap/pmap_iommu.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
-+osfmk/arm/pmap/pmap_misc.c		optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
-+osfmk/arm/pmap/pmap_ppl_interface.c	optional nos_arm_pmap ARM64_BOARD_CONFIG_M30LTE
- 
- osfmk/arm64/sptm/pmap/pmap.c		optional nos_arm_asm config_sptm
- osfmk/arm64/sptm/pmap/pmap_cs.c		optional nos_arm_asm config_sptm
-@@ -27,6 +28,7 @@ osfmk/arm64/sop.c			optional config_sptm
+@@ -27,6 +27,7 @@ osfmk/arm64/sop.c		optional config_sptm
  
  osfmk/arm64/bsd_arm64.c		optional mach_bsd
  osfmk/arm/machdep_call.c	optional mach_bsd
