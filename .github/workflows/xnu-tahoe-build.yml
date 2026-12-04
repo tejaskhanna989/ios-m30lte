@@ -108,7 +108,7 @@ jobs:
             xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 38 || { echo "expected 38 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 40 || { echo "expected 40 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
