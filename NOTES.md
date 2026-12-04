@@ -4373,3 +4373,15 @@ First complete XNU kernel build on iOS 27 source with all 61 patches applied.
 - Local generated object lists: M30LTE has pmap.o/pmap_data.o/m30lte_stubs.o/locore.o/
   caches_asm.o/machine_routines_asm.o/start.o; t8101 has none of them.
 - CI: 33 patches. Next run to be recorded here.
+
+## 2026-12-04 — CI 47318113788 result and AMCC stubs (MAIN only; no device ops)
+
+- CI run 47318113788 (commit 8ccaa09d): options NOS_ARM_PMAP/NOS_ARM_ASM now
+  present in compile flags (patch 1015 works; Apple config unchanged). Build
+  failed earlier: `No rule to make target osfmk/arm64/amcc_rorgn_ppl.c, needed
+  by amcc_rorgn_ppl.o`. Enabling NOS_ARM_ASM selects five Apple-private
+  amcc_rorgn_*.c files that do not exist in xnu-12377.121.6 open source.
+- All KERNEL_INTEGRITY_KTRR/CTRR/PV_CTRR call sites for rorgn_* are compiled out,
+  so empty stub translation units are correct for M30LTE.
+- Patch 1016 adds the five missing empty .c files. CI: 34 patches.
+- Not yet CI-verified; next run to be recorded.

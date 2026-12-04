@@ -1,0 +1,55 @@
+diff --git a/osfmk/arm64/amcc_rorgn_sptm.c b/osfmk/arm64/amcc_rorgn_sptm.c
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/amcc_rorgn_sptm.c
+@@ -0,0 +1,5 @@
++/*
++ * Open-source placeholder for Apple-private amcc_rorgn_sptm.c.
++ * M30LTE (Exynos 7904) has no AMCC/KTRR; KERNEL_INTEGRITY_* calls are
++ * compiled out, so this translation unit is intentionally empty.
++ */
+diff --git a/osfmk/arm64/amcc_rorgn_ppl.c b/osfmk/arm64/amcc_rorgn_ppl.c
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/amcc_rorgn_ppl.c
+@@ -0,0 +1,5 @@
++/*
++ * Open-source placeholder for Apple-private amcc_rorgn_ppl.c.
++ * M30LTE (Exynos 7904) has no AMCC/KTRR; KERNEL_INTEGRITY_* calls are
++ * compiled out, so this translation unit is intentionally empty.
++ */
+diff --git a/osfmk/arm64/amcc_rorgn_ppl_amcc.c b/osfmk/arm64/amcc_rorgn_ppl_amcc.c
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/amcc_rorgn_ppl_amcc.c
+@@ -0,0 +1,5 @@
++/*
++ * Open-source placeholder for Apple-private amcc_rorgn_ppl_amcc.c.
++ * M30LTE (Exynos 7904) has no AMCC/KTRR; KERNEL_INTEGRITY_* calls are
++ * compiled out, so this translation unit is intentionally empty.
++ */
+diff --git a/osfmk/arm64/amcc_rorgn_common.c b/osfmk/arm64/amcc_rorgn_common.c
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/amcc_rorgn_common.c
+@@ -0,0 +1,5 @@
++/*
++ * Open-source placeholder for Apple-private amcc_rorgn_common.c.
++ * M30LTE (Exynos 7904) has no AMCC/KTRR; KERNEL_INTEGRITY_* calls are
++ * compiled out, so this translation unit is intentionally empty.
++ */
+diff --git a/osfmk/arm64/amcc_rorgn_pv_ctrr.c b/osfmk/arm64/amcc_rorgn_pv_ctrr.c
+new file mode 100644
+index 0000000..stub0000
+--- /dev/null
++++ b/osfmk/arm64/amcc_rorgn_pv_ctrr.c
+@@ -0,0 +1,5 @@
++/*
++ * Open-source placeholder for Apple-private amcc_rorgn_pv_ctrr.c.
++ * M30LTE (Exynos 7904) has no AMCC/KTRR; KERNEL_INTEGRITY_* calls are
++ * compiled out, so this translation unit is intentionally empty.
++ */
