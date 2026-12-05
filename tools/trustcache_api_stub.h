@@ -31,12 +31,34 @@ typedef struct _TCReturn {
 #define kTCReturnNotFound   3
 
 typedef uint32_t TCType_t;
+#define kTCTypeInvalid      0
+#define kTCTypeLTRS         1
+#define kTCTypeLegacy       2
+#define kTCTypeStatic       3
+#define kTCTypeDTRS         4
+#define kTCTypeEngineering  5
+#define kTCTypeCryptex1BootOS 6
+#define kTCTypeCryptex1BootApp 7
+#define kTCTypeTotal        8
+
 typedef uint32_t TCQueryType_t;
+#define kTCQueryTypeTotal   1
 
 typedef struct _TCCapabilities {
     uint32_t version;
     uint64_t flags;
 } TCCapabilities_t;
+
+#define kTCCapabilityNone   0
+
+/* TCTypeConfig is an array indexed by TCType_t; only the entitlementValue
+ * field is referenced in kern_trustcache.c. Stub it with zero entitlements.
+ */
+typedef struct _TCTypeConfig {
+    const char *entitlementValue;
+} TCTypeConfig_t;
+
+extern TCTypeConfig_t TCTypeConfig[kTCTypeTotal];
 
 typedef struct _TrustCache {
     uint32_t _opaque[4];
