@@ -129,3 +129,49 @@ is validating exact gating lines and the smallest upstream-proven fix.
 Host and CI work only. No physical device connection, flashing, rebooting,
 partition writes, or backup replacement. User-supplied legally obtained IPSW
 only; no downloading/redistributing/committing Apple binaries.
+
+## Phase 4/5: evidence-backed PPL gating fix (experimental branch)
+
+Validated by the linker-focused audit against the pristine pinned mirror
+`Scion-Project/xnu @ ac9718fb1af618d5ce8678d0dc6e8a58f252216f`,
+`osfmk/conf/files.arm64`:
+
+```
+53: osfmk/arm/arm_init.c                optional config_pmap_ppl
+54: osfmk/arm64/arm_vm_init.c           optional config_pmap_ppl
+65: osfmk/arm64/start.s                 optional nos_arm_asm config_pmap_ppl
+```
+
+Patch `1021-m30lte-disable-ppl.patch` wrapped `options CONFIG_PMAP_PPL` in
+`#ifndef SOC_CONFIG_m30lte`, so those three translation units were never
+selected. Their provider globals therefore vanished:
+- `osfmk/arm64/arm_vm_init.c:97-119`: `vm_kext_base`, `vm_kernel_stext`,
+  `vm_kernel_slide`, `vm_kernel_slid_base`, `vm_kernel_builtinkmod_text{, _end}`
+- `osfmk/arm/arm_init.c:154`: `xcall_ack_timeout_abstime`
+
+`vm_last_phys` (non-SPTM `osfmk/arm/pmap/pmap.c:498`) and
+`sysctl_vm_footprint_suspend` (`bsd/vm/vm_unix.c:3098`, file marked `standard`)
+are NOT removed by 1021; their earlier undefined-symbol reports came from an
+incomplete build state, not from this gate.
+
+Upstream proof (same XNU pin): `Scion-Project/xnu @
+03ac856a76f258760e66d505b23bd0e0a8c69b7b` (`scion/xnu-12377`) builds Exynos
+9810 with `CONFIG_PMAP_PPL` enabled and guards PPL bodies by board macro
+instead of dropping the TU.
+
+**Fix applied on `reuse-experimental`:** skip patch 1021 in the workflow
+(patch count 39 -> 38); keep all PPL-body guards/stubs (1016/1017/1017b/1018/
+1022). No no-op stubs for `vm_kernel_*`/`xcall_*` — the real definitions
+return with the TUs.
+
+CI evidence:
+- main run `47494243722`: TrustCache stub worked; kernel compile progressed
+  much further and stopped at `CodeSignature/Entitlements.h` missing in
+  `bsd/net/necp_client.c:79` (and `bsd/kern/kern_exec.c:190`). Both files only
+  include it; no declarations used. Fix: empty stub at
+  `EXTERNAL_HEADERS/CodeSignature/Entitlements.h` added to
+  `tools/fix_sources_all.py`.
+- experimental run `47495332338`: first build with both the CodeSignature
+  stub and PPL gating fix. Result pending.
+
+Do not merge to main until this run is green.
