@@ -27,15 +27,18 @@ path = Path(sys.argv[1])
 text = path.read_text()
 
 # --- 0. installhdrs invocation (needs iOS SDK for proper headers) ----------
-# This is the first installhdrs line which has SDKROOT=macosx and ARCH_CONFIGS="X86_64 ARM64"
-# Use a more flexible pattern match since the exact whitespace may vary
-import re
-installhdrs_pattern = re.compile(r'^(\s*)make installhdrs SDKROOT=macosx ARCH_CONFIGS="X86_64 ARM64" OBJROOT=\$\{OBJROOT\} SYMROOT=\$\{SYMROOT\} DSTROOT=\$\{DSTROOT\} FAKEROOT_DIR=\$\{FAKEROOT_DIR\} KDKROOT=\$\{KDKROOT\} TIGHTBEAMC=\$\{TIGHTBEAMC\} RC_DARWIN_KERNEL_VERSION=\$\{RC_DARWIN_KERNEL_VERSION\} MEMORY_SIZE="\$\{MEMORY_SIZE_OVERRIDE\}" SYSCTL_HW_PHYSICALCPU="\$\{PHYS_CPU_OVERRIDE\}" SYSCTL_HW_LOGICALCPU="\$\{LOGICAL_CPU_OVERRIDE\}" KERNEL_BUILDS_IN_PARALLEL="\$\{KERNEL_BUILDS_IN_PARALLEL:-1\}"', re.MULTILINE)
-matches = list(installhdrs_pattern.finditer(text))
-assert len(matches) == 1, f'installhdrs line not uniquely found (found {len(matches)} matches)'
-match = matches[0]
-indent = match.group(1)
-text = text[:match.start()] + indent + 'make installhdrs SDKROOT=iphoneos ARCH_CONFIGS="X86_64 ARM64" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" KDKROOT="${KDKROOT}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_BUILDS_IN_PARALLEL:-1}"' + text[match.end():]
+# Find the line with "installhdrs SDKROOT=macosx" and replace SDKROOT=macosx with SDKROOT=iphoneos
+lines = text.splitlines(keepends=True)
+found_installhdrs = False
+for i, line in enumerate(lines):
+    if 'installhdrs SDKROOT=macosx' in line and 'ARCH_CONFIGS="X86_64 ARM64"' in line:
+        # Replace only the SDKROOT=macosx part
+        lines[i] = line.replace('SDKROOT=macosx', 'SDKROOT=iphoneos')
+        found_installhdrs = True
+        break
+
+assert found_installhdrs, 'installhdrs line not found'
+text = ''.join(lines)
 
 # --- 1. XNU kernel make invocations -----------------------------------------
 kernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=macosx TARGET_CONFIGS='
