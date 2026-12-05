@@ -1,89 +1,84 @@
 diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
-index 19e7e67..555d0bf 100644
+index 19e7e67..aa3f821 100644
 --- a/osfmk/arm/pmap/pmap.c
 +++ b/osfmk/arm/pmap/pmap.c
-@@ -84,8 +84,10 @@
- 
- #include <arm64/proc_reg.h>
- #include <pexpert/arm64/boot.h>
+@@ -2334,7 +2334,9 @@ pmap_bootstrap(
+ 	/**
+ 	 * Bootstrap any necessary SART data structures and values needed from the device tree.
+ 	 */
 +#ifndef SOC_CONFIG_m30lte
- #include <arm64/ppl/sart.h>
- #include <arm64/ppl/uat.h>
+ 	sart_bootstrap();
 +#endif /* SOC_CONFIG_m30lte */
  
- #if defined(KERNEL_INTEGRITY_KTRR) || defined(KERNEL_INTEGRITY_CTRR) || defined(KERNEL_INTEGRITY_PV_CTRR)
- #include <arm64/amcc_rorgn.h>
-@@ -129,17 +131,21 @@ _Static_assert(ARM_PGBYTES == PMAP_ROOT_ALLOC_SIZE, "Unexpected L1 Size");
- extern u_int32_t random(void); /* from <libkern/libkern.h> */
+ 	/**
+ 	 * Don't make any assumptions about the alignment of avail_start before this
+@@ -4944,6 +4946,7 @@ pmap_page_protect_options_with_flush_range(
+ 		}
  
- static bool alloc_asid(pmap_t pmap);
+ #ifdef PVH_FLAG_IOMMU
 +#ifndef SOC_CONFIG_m30lte
- static void free_asid(pmap_t pmap);
- static void flush_mmu_tlb_region_asid_async(vm_offset_t va, size_t length, pmap_t pmap, bool last_level_only, bool strong);
- static void flush_mmu_tlb_full_asid_async(pmap_t pmap);
+ 		if (pvh_ptep_is_iommu(pte_p)) {
+ #if XNU_MONITOR
+ 			if (__improbable(pvh_flags & PVH_FLAG_LOCKDOWN_MASK)) {
+@@ -4958,6 +4961,7 @@ pmap_page_protect_options_with_flush_range(
+ 			goto protect_skip_pve_pass1;
+ 		}
+ #endif
 +#endif /* SOC_CONFIG_m30lte */
- static pt_entry_t wimg_to_pte(unsigned int wimg, pmap_paddr_t pa);
+ 		const pt_desc_t * const ptdp = ptep_get_ptd(pte_p);
+ 		const pmap_t pmap = ptdp->pmap;
+ 		const vm_map_address_t va = ptd_get_va(ptdp, pte_p);
+@@ -6663,7 +6667,9 @@ pmap_enter_options_internal(
+ 	pmap_unlock(pmap, lock_mode);
  
- const struct page_table_ops native_pt_ops =
- {
- 	.alloc_id = alloc_asid,
+ 	if (__improbable(ro_va && kr == KERN_SUCCESS)) {
 +#ifndef SOC_CONFIG_m30lte
- 	.free_id = free_asid,
- 	.flush_tlb_region_async = flush_mmu_tlb_region_asid_async,
- 	.flush_tlb_async = flush_mmu_tlb_full_asid_async,
+ 		pmap_phys_write_disable(v);
 +#endif /* SOC_CONFIG_m30lte */
- 	.wimg_to_pte = wimg_to_pte,
- };
+ 	}
  
-@@ -12257,6 +12263,23 @@ pmap_cs_unlockdown_pages(vm_address_t kva, vm_size_t size, bool ppl_writable)
+ 	return kr;
+@@ -12243,7 +12249,9 @@ pmap_cs_lockdown_pages(vm_address_t kva, vm_size_t size, bool ppl_writable)
+ #if XNU_MONITOR
+ 	pmap_ppl_lockdown_pages(kva, size, PVH_FLAG_LOCKDOWN_CS, ppl_writable);
+ #else
++#ifndef SOC_CONFIG_m30lte
+ 	pmap_ppl_lockdown_pages(kva, size, 0, ppl_writable);
++#endif /* SOC_CONFIG_m30lte */
  #endif
  }
  
-+#ifdef SOC_CONFIG_m30lte
-+/* PPL stubs for M30LTE (Exynos 7904) - no PPL support */
-+#include <pexpert/pexpert.h>
-+
-+void
-+pmap_ppl_lockdown_pages(vm_address_t kva, vm_size_t size, int flags, boolean_t ppl_writable)
-+{
-+	/* No-op for non-PPL platforms */
-+}
-+
-+void
-+pmap_ppl_unlockdown_pages(vm_address_t kva, vm_size_t size, int flags, boolean_t ppl_writable)
-+{
-+	/* No-op for non-PPL platforms */
-+}
+@@ -12253,7 +12261,9 @@ pmap_cs_unlockdown_pages(vm_address_t kva, vm_size_t size, bool ppl_writable)
+ #if XNU_MONITOR
+ 	pmap_ppl_unlockdown_pages(kva, size, PVH_FLAG_LOCKDOWN_CS, ppl_writable);
+ #else
++#ifndef SOC_CONFIG_m30lte
+ 	pmap_ppl_unlockdown_pages(kva, size, 0, ppl_writable);
 +#endif /* SOC_CONFIG_m30lte */
-+
- /**
-  * Perform basic validation checks on the destination only and
-  * corresponding offset/sizes prior to writing to a read only allocation.
-@@ -12554,6 +12577,22 @@ pmap_ro_zone_bzero_internal(
+ #endif
+ }
+ 
+@@ -12554,16 +12564,21 @@ pmap_ro_zone_bzero_internal(
   * @param va VA of the page to restore write access to.
   *
   */
- MARK_AS_PMAP_TEXT void
+-MARK_AS_PMAP_TEXT static void
++MARK_AS_PMAP_TEXT void
  pmap_phys_write_disable(vm_address_t va)
  {
- #ifndef SOC_CONFIG_m30lte
++#ifndef SOC_CONFIG_m30lte
  #if XNU_MONITOR
  	pmap_ppl_lockdown_page(va, PVH_FLAG_LOCKDOWN_RO, true);
  #else /* XNU_MONITOR */
  	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
  #endif /* XNU_MONITOR */
- #else /* SOC_CONFIG_m30lte */
- 	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
- #endif /* SOC_CONFIG_m30lte */
++#else /* SOC_CONFIG_m30lte */
++	pmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);
++#endif /* SOC_CONFIG_m30lte */
  }
  
-+#ifdef SOC_CONFIG_m30lte
-+/* IOMMU stub for M30LTE - no IOMMU support */
-+uint64_t
-+ptep_get_iommu(pt_entry_t *pte_p)
-+{
-+	return 0;
-+}
-+#endif /* SOC_CONFIG_m30lte */
 +
  #define PMAP_RESIDENT_INVALID   ((mach_vm_size_t)-1)
+ 
+ MARK_AS_PMAP_TEXT mach_vm_size_t
+
