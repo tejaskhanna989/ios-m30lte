@@ -98,7 +98,7 @@ jobs:
             xnu/patches-ios27-rebased/1012-m30lte-fixes.patch
             xnu/patches-ios27-rebased/1014a-m30lte-config-options.patch
             xnu/patches-ios27-rebased/1014b-m30lte-exclaves-tightbeam.patch
-            xnu/patches-ios27-rebased/1014c-m30lte-iphoneos-master-config.patch
+            xnu/patches-ios27-rebased/1014c-M30LTE-iphoneos-master-config.patch
             xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
             xnu/patches-ios27-rebased/1017-m30lte-sart-stubs.patch
             xnu/patches-ios27-rebased/1017b-m30lte-uat-stubs.patch
