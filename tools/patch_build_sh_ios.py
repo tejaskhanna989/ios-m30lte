@@ -37,6 +37,12 @@ assert text.count(jsondb_make) == 1, 'jsondb make line not uniquely found'
 text = text.replace(jsondb_make,
                     'make SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 BUILD_JSON_COMPILATION_DATABASE=1')
 
+# --- 1b. libkernel build invocation (linked into kernel, needs iOS SDK) ------
+libkernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0'
+assert text.count(libkernel_make) == 1, 'libkernel make line not uniquely found'
+text = text.replace(libkernel_make,
+                    'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0')
+
 # --- 2. libfirehose target platform -----------------------------------------
 libfh = 'xcodebuild install -target libfirehose_kernel -sdk macosx'
 assert text.count(libfh) == 1, 'libfirehose_kernel xcodebuild line not found'
