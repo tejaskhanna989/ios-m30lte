@@ -66,4 +66,28 @@ for rel in ("osfmk/vm/pmap_cs.h", "libkern/libkern/amfi/amfi.h"):
         else:
             print(f"{rel}: TrustCache include already fixed or not found")
 
+# 4. CodeSignature/Entitlements.h stub
+# Apple's private CodeSignature framework header is in the macOS SDK's Kernel
+# PrivateHeaders but absent from the iPhoneOS SDK. Both consumers in
+# xnu-12377.121.6 (bsd/net/necp_client.c and bsd/kern/kern_exec.c) only include
+# it and do not reference any of its declarations, so an empty stub is correct.
+cs_dir = SRC / "EXTERNAL_HEADERS/CodeSignature"
+cs_dir.mkdir(parents=True, exist_ok=True)
+cs_h = cs_dir / "Entitlements.h"
+if not cs_h.exists():
+    cs_h.write_text("""#ifndef __CODESIGNATURE_ENTITLEMENTS_H__
+#define __CODESIGNATURE_ENTITLEMENTS_H__
+
+/*
+ * Stub for Apple's private <CodeSignature/Entitlements.h>, which is not
+ * present in the iPhoneOS SDK. No declarations are required by the open-
+ * source XNU consumers of this header.
+ */
+
+#endif /* __CODESIGNATURE_ENTITLEMENTS_H__ */
+""")
+    print("Created stub CodeSignature/Entitlements.h")
+else:
+    print("CodeSignature/Entitlements.h already exists")
+
 print("All source fixes complete")
