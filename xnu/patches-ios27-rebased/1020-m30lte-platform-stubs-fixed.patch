@@ -17,8 +17,8 @@ index 0000000..917aec8
 +#include <arm/pmap/pmap.h>
 +#include <kern/kalloc.h>
 +#include <machine/machine_routines.h>
-+#include <kern/kdp.h>
-+#include <sys/kdp.h>
++#include <kdp/kdp.h>
++#include <kdp/kdp_common.h>
 +#include <machine/machine_routines.h>
 +
 +#ifdef ARM64_BOARD_CONFIG_M30LTE
@@ -119,7 +119,7 @@ index 0000000..917aec8
 + * Stub - implemented in platform-specific bringup code.
 + */
 +void
-+start_cpu(cpu_data_t cdp)
++start_cpu(void *cdp)
 +{
 +	/* Platform-specific CPU bringup */
 +	(void)cdp;
@@ -178,3 +178,4 @@ index 878b515..0739ab8 100644
  
  osfmk/arm64/WKdmDecompress_16k.s	standard
  osfmk/arm64/WKdmCompress_16k.s		standard
+
