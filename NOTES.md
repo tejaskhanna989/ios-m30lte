@@ -4429,3 +4429,51 @@ Current patch count: 38. Need to add patch for PPL disable and fix stubs.
 - Current patch count: 40.
 
 Action: Fix patch 1020 format, push new build.
+
+## 2026-12-05 — iOS 26.5 XNU 12377.121.6 ARM64 link investigation (MAIN only; no device ops)
+
+Goal: get the pinned XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) M30LTE ARM64
+kernel to link in CI on macos-26 / Xcode 26.6. No physical device operations.
+
+### Evidence-backed findings (each CI run logged)
+- Original "undefined vm_kernel_* / xcall_ack_timeout_abstime" blocker was NOT
+  proven to be a macOS-KDK symbol problem. Root cause was actually that the
+  kernel was never compiled far enough to define/link them. Do NOT assume KDK
+  incompatibility.
+- `patch_build_sh_ios.py` now removes KDKROOT from all kernel/libkernel/JSONDB/
+  installhdrs make invocations and drops the three `KDKROOT not found` hard
+  exits. Host tools (mig, ctf, libsyscall installhdrs, bootstrap/kmod
+  installhdrs) stay on the macOS SDK. Correct fix: reorder full-line
+  replacements BEFORE simple SDKROOT replacements, and preserve the double
+  escaped quote in the `running "📦 Building XNU kernel TARGET_CONFIGS=...\""
+  line (commit 2e32a04) — otherwise build.sh has a syntax error / unterminated
+  string.
+- Run 47489242158: `fatal error: 'TrustCache/API.h' file not found` from
+  EXPORT_HDRS copies of `pmap_cs.h` and `amfi.h`. Fix: `tools/fix_trustcache_stubs.py`
+  creates `EXTERNAL_HEADERS/TrustCache/API.h` stub and wraps both includes in
+  `__has_include`. Workflow calls it on the source tree.
+- Run 47490152557: dtrace/CTF tools failed to build under Xcode 26.6 (warnings
+  in ctfconvert/dwarf.c). Fix: `patch_build_sh.py` replaces `build_dtrace()`
+  with a no-op and makes `ctf_tool_overrides()` tolerant (empty overrides ->
+  xnu uses `xcrun -find`; CTF is debug metadata only, not needed for linking).
+- Run 47491470040: `build.sh: line 559: INCFLAGS_SDK: unbound variable`. Cause:
+  my `INCFLAGS_SDK="${INCFLAGS_SDK} -I..."` addition on make command lines under
+  `set -u`. Fix (commit ce60cfa): no command-line override; instead extend the
+  existing MakeInc.def INCFLAGS_SDK sed replacement to include
+  `-I$(SRCROOT)/EXTERNAL_HEADERS`. This also avoids clobbering the SDK header
+  paths that make would otherwise define.
+
+### Commit history this session
+- 9f63207 / 2e32a04: KDKROOT removal + quote fix in patch_build_sh_ios.py
+- cb17422: TrustCache stub script + workflow call
+- f449762: (superseded) command-line INCFLAGS_SDK attempt
+- 7a80e72 / 799267d: disable dtrace CTF tools build + tolerant ctf overrides
+- ce60cfa: MakeInc.def sed approach for EXTERNAL_HEADERS (current HEAD)
+
+CI runs: 47487434329 (syntax), 47487808182 (TrustCache), 47489242158 (TrustCache),
+47490152557 (CTF), 47491470040 (unbound var), 47492116532 (in progress at handoff).
+
+### Next concrete action
+Wait for run 47492116532. If kernel compile now proceeds, analyze next error
+(e.g. actual linker undefined symbols) and fix the specific source/config cause;
+do not add no-op stubs for kernel-internal VM/memory/sync symbols. No device ops.
