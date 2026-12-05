@@ -2,7 +2,7 @@ diff --git a/config/MASTER.arm64.iPhoneOS b/config/MASTER.arm64.iPhoneOS
 index xxxxxxx..yyyyyyy 100644
 --- a/config/MASTER.arm64.iPhoneOS
 +++ b/config/MASTER.arm64.iPhoneOS
-@@ -129,3 +129,12 @@ options   CONFIG_RESLIDE_SHARED_CACHE		# <reslide_shared_cache>
+@@ -129,3 +129,18 @@ options   CONFIG_RESLIDE_SHARED_CACHE		# <reslide_shared_cache>
  options   CONFIG_UBSAN_MINIMAL		# <ubsan_minimal>
  options   CONFIG_KERNEL_TBI		# <kernel_tbi>
  options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
@@ -15,6 +15,10 @@ index xxxxxxx..yyyyyyy 100644
 +options   NOS_ARM_PMAP
 +options   NOS_ARM_ASM
 +options   ARM64_BOARD_CONFIG_M30LTE
++# Disable SPTM, Exclaves, PPL - not present on Exynos 7904
++options   UCONFIG_SPTM
++options   UCONFIG_EXCLAVES
++options   UCONFIG_PMAP_PPL
 +#endif
 diff --git a/osfmk/kern/exclaves.c b/osfmk/kern/exclaves.c
 index xxxxxxx..yyyyyyy 100644
