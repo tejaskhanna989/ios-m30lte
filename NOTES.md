@@ -4492,3 +4492,16 @@ Fix (commit 7029413): replaced all fragile heredocs with a single committed
 script `tools/fix_sources_all.py` that does proc_reg.h dedup, stubs include fix,
 and TrustCache stub creation + conditional includes. Verified locally against
 a source copy. CI run 47493128703 in progress at handoff.
+
+### Pre-analysis of the original linker undefined symbols (evidence, not guess)
+In the pinned source `vm_kernel_builtinkmod_text`, `vm_kernel_builtinkmod_text_end`
+and `vm_last_phys` are DEFINED only in `osfmk/arm64/sptm/arm_init_sptm.c` and
+`osfmk/arm64/sptm/pmap/pmap.c` — i.e. SPTM-only files. Patch 1019 disables
+SPTM for M30LTE, so those files are NOT built, while non-SPTM consumers
+(`vm_resident.c`, `task_ref.c`, `arm_init.c`) still reference the symbols.
+`xcall_ack_timeout_abstime` IS defined in non-SPTM `osfmk/arm/arm_init.c:154`.
+`sysctl_vm_footprint_suspend` is defined in `bsd/vm/vm_unix.c:3098`.
+=> If the now-further-progressing build reaches the link and reports these as
+undefined, the evidence-backed fix is to define the SPTM-only globals in a
+non-SPTM translation unit compiled for M30LTE (real definitions, not no-op
+stubs), not to blame the macOS KDK. Verify from the actual link log first.
