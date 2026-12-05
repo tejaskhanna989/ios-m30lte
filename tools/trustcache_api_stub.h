@@ -56,6 +56,11 @@ typedef struct _TCTypeConfig {
     const char *entitlementValue;
 } TCTypeConfig_t;
 
+/* Static array for direct subscript access (kern_trustcache.c uses TCTypeConfig[idx].entitlementValue) */
+static const TCTypeConfig_t TCTypeConfig[kTCTypeTotal] = {
+    [0 ... kTCTypeTotal - 1] = { .entitlementValue = NULL }
+};
+
 static inline TCTypeConfig_t TCTypeConfig_get(uint32_t idx) {
     (void)idx; return (TCTypeConfig_t){0};
 }
