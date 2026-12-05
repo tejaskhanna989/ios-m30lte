@@ -96,7 +96,7 @@ jobs:
             xnu/patches-ios27-rebased/1008-skip-m30lte-force-load.patch
             xnu/patches-ios27-rebased/1010-disable-tightbeam-m30lte.patch
             xnu/patches-ios27-rebased/1012-m30lte-fixes.patch
-            xnu/patches-ios27-rebased/1014-m30lte-config-options-tightbeam.patch
+            xnu/patches-ios27-rebased/1015-m30lte-dedicated-master.patch
             xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
             xnu/patches-ios27-rebased/1017-m30lte-sart-stubs.patch
             xnu/patches-ios27-rebased/1017b-m30lte-uat-stubs.patch
