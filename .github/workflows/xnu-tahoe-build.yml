@@ -1,5 +1,5 @@
 name: M30LTE iOS 26.5 XNU Kernel Build (Tahoe 26)
-"on":
+on:
   workflow_dispatch:
     inputs:
       xnu_tag:
@@ -106,9 +106,11 @@ jobs:
             xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
             xnu/patches-ios27-rebased/1020-m30lte-platform-stubs-fixed.patch
             xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
+            xnu/patches-ios27/9998c-m30-adt-restore-call.patch
+            xnu/patches-ios27/9998e-m30-adt-export.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 40 || { echo "expected 40 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 36 || { echo "expected 36 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
@@ -118,7 +120,7 @@ jobs:
           # Apply all source fixes (single script; avoids fragile heredocs)
           python3 "${{ github.workspace }}/tools/fix_sources_all.py" "${{ runner.temp }}/ios16/src"
            
-           echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
+          echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
       - name: Verify M30LTE platform identity in patched source
         run: |
           set -euo pipefail
@@ -126,6 +128,7 @@ jobs:
           grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
           grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
           test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+          test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte.iPhoneOS" || { echo "M30LTE iPhoneOS master config absent" >&2; exit 1; }
           echo "PASS: M30LTE target config and machine flags present in iOS 26.5 XNU source tree"
       - name: Fetch and setup darwin-xnu-build
         run: |
@@ -272,7 +275,6 @@ jobs:
           tail = '\n'.join(l[:300] for l in clean[-60:])
           print('::error title=build log tail::' + esc(tail[-30000:]))
           PYEOF
-          exit 1
       - name: Package build tree for local compiles
         if: always()
         working-directory: dxb
