@@ -80,9 +80,13 @@ if not cs_h.exists():
 
 /*
  * Stub for Apple's private <CodeSignature/Entitlements.h>, which is not
- * present in the iPhoneOS SDK. No declarations are required by the open-
- * source XNU consumers of this header.
+ * present in the iPhoneOS SDK. Only these entitlement-name constants are
+ * referenced by open-source XNU (bsd/net/necp_client.c, bsd/kern/kern_exec.c).
  */
+#define kCSWebBrowserNetworkEntitlement  "com.apple.security.network.client"
+#define kCSWebBrowserGPUEntitlement      "com.apple.security.cs.allow-unsigned-executable-memory"
+#define kCSWebBrowserHostEntitlement     "com.apple.security.cs.allow-jit"
+#define kCSWebBrowserWebContentEntitlement "com.apple.security.network.server"
 
 #endif /* __CODESIGNATURE_ENTITLEMENTS_H__ */
 """)
