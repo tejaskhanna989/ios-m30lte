@@ -106,8 +106,8 @@ jobs:
             xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
             xnu/patches-ios27-rebased/1020-m30lte-platform-stubs-fixed.patch
             xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
-            xnu/patches-ios27/9998c-m30-adt-restore-call.patch
-            xnu/patches-ios27/9998e-m30-adt-export.patch
+            xnu/patches-ios27-rebased/9998c-m30-adt-restore-call.patch
+            xnu/patches-ios27-rebased/9998e-m30-adt-export.patch
           )
           COUNT=${#CORE_PATCHES[@]}
           test "$COUNT" -eq 36 || { echo "expected 36 core patches, got $COUNT" >&2; exit 1; }
