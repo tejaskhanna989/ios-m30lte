@@ -84,16 +84,18 @@ text = text.replace(libfh,
 #                     'xcodebuild install -sdk iphoneos -target ctfconvert -target ctfdump -target ctfmerge')
 # KEEP ctf tools on macosx since they're HOST tools
 
-# Other xcodebuild installhdrs calls (for bootstrap and kmod)
-xcodebuild_installhdrs_1 = 'xcodebuild installhdrs -sdk macosx ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
-assert text.count(xcodebuild_installhdrs_1) == 1, 'xcodebuild installhdrs 1 line not found'
-text = text.replace(xcodebuild_installhdrs_1,
-                    'xcodebuild installhdrs -sdk iphoneos ARCHS="arm64" VALID_ARCHS="arm64"')
+# Other xcodebuild installhdrs calls (for bootstrap and kmod) - these are HOST tools, keep macosx
+# xcodebuild_installhdrs_1 = 'xcodebuild installhdrs -sdk macosx ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
+# assert text.count(xcodebuild_installhdrs_1) == 1, 'xcodebuild installhdrs 1 line not found'
+# text = text.replace(xcodebuild_installhdrs_1,
+#                     'xcodebuild installhdrs -sdk iphoneos ARCHS="arm64" VALID_ARCHS="arm64"')
+# KEEP on macosx since it's a HOST tool
 
-xcodebuild_installhdrs_2 = 'xcodebuild installhdrs -sdk macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
-assert text.count(xcodebuild_installhdrs_2) == 1, 'xcodebuild installhdrs 2 line not found'
-text = text.replace(xcodebuild_installhdrs_2,
-                    'xcodebuild installhdrs -sdk iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64" VALID_ARCHS="arm64"')
+# xcodebuild_installhdrs_2 = 'xcodebuild installhdrs -sdk macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
+# assert text.count(xcodebuild_installhdrs_2) == 1, 'xcodebuild installhdrs 2 line not found'
+# text = text.replace(xcodebuild_installhdrs_2,
+#                     'xcodebuild installhdrs -sdk iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64" VALID_ARCHS="arm64"')
+# KEEP on macosx since it's a HOST tool
 
 # --- 3. Controlled compatibility include path for <Availability.h> ----------
 # Insert AFTER build.sh's existing xcconfig seds (which redirect Kernel.framework
