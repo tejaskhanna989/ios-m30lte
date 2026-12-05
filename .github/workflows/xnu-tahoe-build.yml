@@ -110,7 +110,7 @@ jobs:
             xnu/patches-ios27-rebased/9998e-m30-adt-export.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 36 || { echo "expected 36 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 42 || { echo "expected 42 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
