@@ -71,16 +71,18 @@ text = text.replace(libfh,
                     'xcodebuild install -target libfirehose_kernel -sdk iphoneos')
 
 # --- 3. Other xcodebuild invocations with -sdk macosx -------------------------
-# mig.xcodeproj
-mig = 'xcodebuild install -sdk macosx -project mig.xcodeproj'
-assert text.count(mig) == 1, 'mig xcodebuild line not found'
-text = text.replace(mig, 'xcodebuild install -sdk iphoneos -project mig.xcodeproj')
+# mig.xcodeproj - this is a HOST tool (runs on macOS), keep using macOS SDK
+# mig = 'xcodebuild install -sdk macosx -project mig.xcodeproj'
+# assert text.count(mig) == 1, 'mig xcodebuild line not found'
+# text = text.replace(mig, 'xcodebuild install -sdk iphoneos -project mig.xcodeproj')
+# KEEP mig on macosx since it's a HOST tool
 
-# ctf tools
-ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge'
-assert text.count(ctf) == 1, 'ctf xcodebuild line not found'
-text = text.replace(ctf,
-                    'xcodebuild install -sdk iphoneos -target ctfconvert -target ctfdump -target ctfmerge')
+# ctf tools - these are HOST tools, keep using macOS SDK
+# ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge'
+# assert text.count(ctf) == 1, 'ctf xcodebuild line not found'
+# text = text.replace(ctf,
+#                     'xcodebuild install -sdk iphoneos -target ctfconvert -target ctfdump -target ctfmerge')
+# KEEP ctf tools on macosx since they're HOST tools
 
 # Other xcodebuild installhdrs calls (for bootstrap and kmod)
 xcodebuild_installhdrs_1 = 'xcodebuild installhdrs -sdk macosx ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
