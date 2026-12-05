@@ -1,8 +1,8 @@
-diff --git a/config/MASTER.arm64.m30lte.iPhoneOS b/config/MASTER.arm64.m30lte.iPhoneOS
+diff --git a/config/MASTER.arm64.m30lte b/config/MASTER.arm64.m30lte
 new file mode 100644
 index 0000000..b754809
 --- /dev/null
-+++ b/config/MASTER.arm64.m30lte.iPhoneOS
++++ b/config/MASTER.arm64.m30lte
 @@ -0,0 +1,139 @@
 +# Mach Operating System
 +# Copyright (c) 1986 Carnegie-Mellon University
@@ -143,3 +143,4 @@ index 0000000..b754809
 +options   UCONFIG_SPTM
 +options   UCONFIG_EXCLAVES
 +options   UCONFIG_PMAP_PPL
+
