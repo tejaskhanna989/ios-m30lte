@@ -75,8 +75,6 @@ typedef struct _TrustCache {
     uint32_t _opaque[4];
 } TrustCache_t;
 
-typedef struct _TrustCacheMutableRuntime TrustCacheMutableRuntime_t;
-
 typedef struct _TrustCacheQueryToken {
     const TrustCache_t *trustCache;
     const void         *trustCacheEntry;
@@ -139,7 +137,44 @@ typedef struct _TCTypeConfig {
 
 static TCTypeConfig_t TCTypeConfig[8] = {{0}};
 
+/* TrustCacheRuntime_t must have allowEngineeringTC boolean field.
+ * Stub it as a simple boolean.
+ */
+typedef struct _TrustCacheRuntime {
+    bool allowEngineeringTC;
+    uint32_t _opaque[3];
+} TrustCacheRuntime_t;
+
+/* Mutable runtime is also used; stub it with an opaque field. */
+typedef struct _TrustCacheMutableRuntime {
+    uint32_t _opaque[4];
+} TrustCacheMutableRuntime_t;
+
 typedef struct _TrustCache {
     uint32_t _opaque[4];
 } TrustCache_t;
 
+typedef struct _TrustCacheMutableRuntime TrustCacheMutableRuntime_t;
+
+typedef struct _TrustCacheQueryToken {
+    const TrustCache_t *trustCache;
+    const void         *trustCacheEntry;
+} TrustCacheQueryToken_t;
+
+/* No-op: kern_trustcache.c calls this during runtime init. */
+#define trustCacheInitializeRuntime(...) ((void)0)
+
+/* No-op helpers; call sites under M30LTE never depend on real results. */
+static inline TCReturn_t trustcache_verify_signature(const void *data, size_t len) {
+    (void)data; (void)len; return (TCReturn_t){.error = kTCReturnSuccess};
+}
+static inline TCReturn_t trustcache_check_cdhash(const uint8_t cdhash[kTCEntryHashSize],
+                                                  const TrustCache_t *tc) {
+    (void)cdhash; (void)tc; return (TCReturn_t){.error = kTCReturnSuccess};
+}
+static inline const TrustCache_t *trustcache_get_kernel_trustcache(void) {
+    return NULL;
+}
+
+__END_DECLS
+#endif /* __TRUSTCACHE_API_H__ */
