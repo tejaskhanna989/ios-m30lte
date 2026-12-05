@@ -149,7 +149,8 @@ jobs:
            cp "${{ github.workspace }}/config/MASTER.arm64.m30lte" "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte"
            echo "Copied MASTER.arm64.m30lte config file"
            
-           echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"       - name: Verify M30LTE platform identity in patched source
+           echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
+      - name: Verify M30LTE platform identity in patched source
         run: |
           set -euo pipefail
           WORK="${{ runner.temp }}/ios16"
