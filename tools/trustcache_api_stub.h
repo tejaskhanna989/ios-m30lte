@@ -56,7 +56,9 @@ typedef struct _TCTypeConfig {
     const char *entitlementValue;
 } TCTypeConfig_t;
 
-static TCTypeConfig_t TCTypeConfig[8] = {{0}};
+static inline TCTypeConfig_t TCTypeConfig_get(uint32_t idx) {
+    (void)idx; return (TCTypeConfig_t){0};
+}
 
 /* TrustCacheRuntime_t must have allowEngineeringTC boolean field.
  * Stub it as a simple boolean.
@@ -135,7 +137,9 @@ typedef struct _TCTypeConfig {
     const char *entitlementValue;
 } TCTypeConfig_t;
 
-static TCTypeConfig_t TCTypeConfig[8] = {{0}};
+static inline TCTypeConfig_t TCTypeConfig_get(uint32_t idx) {
+    (void)idx; return (TCTypeConfig_t){0};
+}
 
 /* TrustCacheRuntime_t must have allowEngineeringTC boolean field.
  * Stub it as a simple boolean.
@@ -153,8 +157,6 @@ typedef struct _TrustCacheMutableRuntime {
 typedef struct _TrustCache {
     uint32_t _opaque[4];
 } TrustCache_t;
-
-typedef struct _TrustCacheMutableRuntime TrustCacheMutableRuntime_t;
 
 typedef struct _TrustCacheQueryToken {
     const TrustCache_t *trustCache;
