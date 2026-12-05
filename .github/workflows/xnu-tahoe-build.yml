@@ -145,6 +145,9 @@ jobs:
            PYEOF
            python3 /tmp/fix_stubs.py "${{ runner.temp }}/ios16/src/osfmk/arm64/m30lte_stubs.c"
            
+           # Fix TrustCache headers - create stubs and fix includes in pmap_cs.h and amfi.h
+           python3 "${{ github.workspace }}/tools/fix_trustcache_stubs.py" "${{ runner.temp }}/ios16/src"
+           
            # Copy MASTER.arm64.m30lte config file from repository
            cp "${{ github.workspace }}/config/MASTER.arm64.m30lte" "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte"
            echo "Copied MASTER.arm64.m30lte config file"
