@@ -155,3 +155,13 @@ new file mode 100644
 +options   CONFIG_UBSAN_MINIMAL		# <ubsan_minimal>
 +options   CONFIG_KERNEL_TBI		# <kernel_tbi>
 +options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
++
++# M30LTE (Exynos 7904): generic ARM64 implementation selection.
++# Disable Apple-specific features not present on Exynos 7904.
++options   NOS_ARM_PMAP
++options   NOS_ARM_ASM
++options   ARM64_BOARD_CONFIG_M30LTE
++# Disable SPTM, Exclaves, PPL - not present on Exynos 7904
++options   UCONFIG_SPTM
++options   UCONFIG_EXCLAVES
++options   UCONFIG_PMAP_PPL

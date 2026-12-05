@@ -96,7 +96,6 @@ jobs:
             xnu/patches-ios27-rebased/1008-skip-m30lte-force-load.patch
             xnu/patches-ios27-rebased/1010-disable-tightbeam-m30lte.patch
             xnu/patches-ios27-rebased/1012-m30lte-fixes.patch
-            xnu/patches-ios27-rebased/1015-m30lte-dedicated-master.patch
             xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
             xnu/patches-ios27-rebased/1017-m30lte-sart-stubs.patch
             xnu/patches-ios27-rebased/1017b-m30lte-uat-stubs.patch
@@ -106,7 +105,7 @@ jobs:
             xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 38 || { echo "expected 38 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 37 || { echo "expected 37 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
