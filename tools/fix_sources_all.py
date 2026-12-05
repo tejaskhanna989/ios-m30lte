@@ -8,20 +8,23 @@ from pathlib import Path
 
 SRC = Path(sys.argv[1])
 
-# 1. Remove duplicate M30LTE block from proc_reg.h (patch 0004 adds two)
+# 1. Remove duplicate M30LTE/EXYNOS block from proc_reg.h (patch 0004 adds two)
 proc = SRC / "osfmk/arm64/proc_reg.h"
 if not proc.exists():
     print(f"WARNING: {proc} not found (patches not applied?)")
     lines = []
 else:
     lines = proc.read_text().splitlines(keepends=True)
-idx = [i for i, l in enumerate(lines) if "#elif defined (M30LTE)" in l and "Exynos" in l]
+# Look for either M30LTE or EXYNOS7904 blocks with Exynos reference
+idx = [i for i, l in enumerate(lines) if ("#elif defined (M30LTE)" in l or "#elif defined (EXYNOS7904)" in l) and "Exynos" in l]
 if len(idx) == 2:
     del lines[idx[1]:idx[1] + 9]
     proc.write_text("".join(lines))
-    print("Fixed duplicate M30LTE block in proc_reg.h")
+    print("Fixed duplicate Exynos block in proc_reg.h")
+elif len(idx) == 0:
+    print("proc_reg.h: no duplicate Exynos blocks found (already fixed or different layout)")
 else:
-    print(f"proc_reg.h: expected 2 M30LTE blocks, found {len(idx)} (already fixed?)")
+    print(f"proc_reg.h: expected 2 Exynos blocks, found {len(idx)} (already fixed?)")
 
 # 2. Fix m30lte_stubs.c includes
 stubs = SRC / "osfmk/arm64/m30lte_stubs.c"
