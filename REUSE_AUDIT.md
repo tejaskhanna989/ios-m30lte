@@ -175,3 +175,13 @@ CI evidence:
   stub and PPL gating fix. Result pending.
 
 Do not merge to main until this run is green.
+
+### CI iteration log (experimental branch)
+
+- `47495332338` (CodeSignature stub + PPL gating fix): FAILED.
+  `bsd/net/necp_client.c:12241: error: use of undeclared identifier
+  'kCSWebBrowserNetworkEntitlement'` — the empty CodeSignature stub was
+  insufficient; XNU also consumes `kCSWebBrowser*` entitlement-name constants
+  there and in `bsd/kern/kern_exec.c`. Fix: define the four constants in the
+  stub (`tools/fix_sources_all.py`, commit `<<pending>>`).
+- `47496457514`: rerun with the constants fix. Result pending.
