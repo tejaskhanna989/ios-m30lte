@@ -44,6 +44,7 @@ typedef uint32_t TCType_t;
 
 typedef uint32_t TCQueryType_t;
 #define kTCQueryTypeTotal   1
+#define kTCQueryTypeStatic  0
 
 /* TCCapabilities_t is assignable from integer 0 in kern_trustcache.c */
 typedef uint32_t TCCapabilities_t;
