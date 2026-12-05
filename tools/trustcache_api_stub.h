@@ -18,7 +18,18 @@ __BEGIN_DECLS
 #define kUUIDSize        16
 #define kTCEntryHashSize 32
 
-typedef int      TCReturn_t;
+/* Real TCReturn_t is a struct carrying component/error/uniqueError fields. */
+typedef struct _TCReturn {
+    uint8_t  component;
+    uint8_t  error;
+    uint32_t uniqueError;
+} TCReturn_t;
+
+#define kTCReturnSuccess    0
+#define kTCReturnError      1
+#define kTCReturnDuplicate  2
+#define kTCReturnNotFound   3
+
 typedef uint32_t TCType_t;
 typedef uint32_t TCQueryType_t;
 
@@ -40,16 +51,20 @@ typedef struct _TrustCacheMutableRuntime {
 } TrustCacheMutableRuntime_t;
 
 typedef struct _TrustCacheQueryToken {
-    uint32_t _opaque[4];
+    const TrustCache_t *trustCache;
+    const void         *trustCacheEntry;
 } TrustCacheQueryToken_t;
+
+/* No-op: kern_trustcache.c calls this during runtime init. */
+#define trustCacheInitializeRuntime(...) ((void)0)
 
 /* No-op helpers; call sites under M30LTE never depend on real results. */
 static inline TCReturn_t trustcache_verify_signature(const void *data, size_t len) {
-    (void)data; (void)len; return 0;
+    (void)data; (void)len; return (TCReturn_t){.error = kTCReturnSuccess};
 }
 static inline TCReturn_t trustcache_check_cdhash(const uint8_t cdhash[kTCEntryHashSize],
                                                   const TrustCache_t *tc) {
-    (void)cdhash; (void)tc; return 0;
+    (void)cdhash; (void)tc; return (TCReturn_t){.error = kTCReturnSuccess};
 }
 static inline const TrustCache_t *trustcache_get_kernel_trustcache(void) {
     return NULL;
