@@ -4477,3 +4477,18 @@ CI runs: 47487434329 (syntax), 47487808182 (TrustCache), 47489242158 (TrustCache
 Wait for run 47492116532. If kernel compile now proceeds, analyze next error
 (e.g. actual linker undefined symbols) and fix the specific source/config cause;
 do not add no-op stubs for kernel-internal VM/memory/sync symbols. No device ops.
+
+### ROOT CAUSE of persistent TrustCache failure (2026-12-05, run 47492116532)
+The workflow's "Apply core M30LTE patch set" step had a BROKEN heredoc:
+`cat > /tmp/fix_stubs.py << 'PYEOF'` had its `PYEOF` terminator indented by
+one extra space after YAML de-indent, so the shell never terminated the heredoc.
+All subsequent lines — including `python3 /tmp/fix_stubs.py ...` and
+`python3 tools/fix_trustcache_stubs.py ...` — were swallowed as heredoc
+CONTENT and never executed. Evidence: "Fixed duplicate M30LTE block" appeared
+in CI log (first heredoc OK), but "Fixed m30lte_stubs.c includes" / "Created
+stub TrustCache/API.h" NEVER appeared. That is why TrustCache/API.h kept
+failing despite the fix script existing in the repo.
+Fix (commit 7029413): replaced all fragile heredocs with a single committed
+script `tools/fix_sources_all.py` that does proc_reg.h dedup, stubs include fix,
+and TrustCache stub creation + conditional includes. Verified locally against
+a source copy. CI run 47493128703 in progress at handoff.
