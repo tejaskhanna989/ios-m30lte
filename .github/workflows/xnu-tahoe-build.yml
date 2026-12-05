@@ -207,16 +207,62 @@ jobs:
                                       break
                               break
           
+          # Fix 5: Fix pmap_phys_write_disable function - replace with unified version
+          func_start = -1
+          for i, line in enumerate(lines):
+              if 'pmap_phys_write_disable(vm_address_t va)' in line and i > 0:
+                  if 'MARK_AS_PMAP_TEXT' in lines[i-1] and 'static void' in lines[i-1]:
+                      func_start = i - 1
+                      break
+          
+          if func_start >= 0:
+              brace_start = -1
+              for i in range(func_start, min(func_start+5, len(lines))):
+                  if '{' in lines[i]:
+                      brace_start = i
+                      break
+              
+              if brace_start >= 0:
+                  brace_count = 1
+                  func_end = -1
+                  for j in range(brace_start + 1, len(lines)):
+                      brace_count += lines[j].count('{')
+                      brace_count -= lines[j].count('}')
+                      if brace_count == 0:
+                          func_end = j
+                          break
+                  
+                  if func_end > brace_start:
+                      unified = [
+                          'MARK_AS_PMAP_TEXT void\n',
+                          'pmap_phys_write_disable(vm_address_t va)\n',
+                          '{\n',
+                          '#ifndef SOC_CONFIG_m30lte\n',
+                          '#if XNU_MONITOR\n',
+                          '\tpmap_ppl_lockdown_page(va, PVH_FLAG_LOCKDOWN_RO, true);\n',
+                          '#else /* XNU_MONITOR */\n',
+                          '\tpmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);\n',
+                          '#endif /* XNU_MONITOR */\n',
+                          '#else /* SOC_CONFIG_m30lte */\n',
+                          '\tpmap_page_protect(atop_kernel(kvtophys(va)), VM_PROT_READ);\n',
+                          '#endif /* SOC_CONFIG_m30lte */\n',
+                          '}\n',
+                          '\n'
+                      ]
+                      
+                      lines[func_start:func_end+1] = unified
+                      print("Fixed pmap_phys_write_disable function with unified version")
+          
           with open("${{ runner.temp }}/ios16/src/osfmk/arm/pmap/pmap.c", "w") as f:
               f.writelines(lines)
           print("Applied pmap.c fixes")
           PYEOF
           
-          # Fix m30lte_stubs.c includes
+          # Fix m30lte_stubs.c includes - add missing headers for cpu_data_t and kdp_fault_flags_t
           python3 << 'PYEOF'
           with open("${{ runner.temp }}/ios16/src/osfmk/arm64/m30lte_stubs.c", "r") as f:
               content = f.read()
-          content = content.replace('#include <kern/kdp.h>\n#include <sys/kdp.h>', '#include <kdp/kdp.h>')
+          content = content.replace('#include <kern/kdp.h>\n#include <sys/kdp.h>', '#include <kdp/kdp.h>\n#include <kdp/kdp_common.h>\n#include <machine/cpu_data.h>')
           with open("${{ runner.temp }}/ios16/src/osfmk/arm64/m30lte_stubs.c", "w") as f:
               f.write(content)
           print("Fixed m30lte_stubs.c includes")
