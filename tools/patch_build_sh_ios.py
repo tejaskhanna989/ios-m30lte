@@ -35,9 +35,16 @@ for i, line in enumerate(lines):
         # Replace only the SDKROOT=macosx part
         lines[i] = line.replace('SDKROOT=macosx', 'SDKROOT=iphoneos')
         found_installhdrs = True
+        print(f"Found and patched installhdrs at line {i+1}")
         break
 
-assert found_installhdrs, 'installhdrs line not found'
+if not found_installhdrs:
+    # Debug: print all lines containing installhdrs
+    for i, line in enumerate(lines):
+        if 'installhdrs' in line:
+            print(f"Line {i+1}: {line.strip()}")
+    raise AssertionError('installhdrs line not found')
+
 text = ''.join(lines)
 
 # --- 1. XNU kernel make invocations -----------------------------------------
