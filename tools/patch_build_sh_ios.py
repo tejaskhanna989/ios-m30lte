@@ -26,76 +26,96 @@ from pathlib import Path
 path = Path(sys.argv[1])
 text = path.read_text()
 
-# --- 0. installhdrs invocation (needs iOS SDK for proper headers) ----------
-# Find the line with "installhdrs SDKROOT=macosx" and replace SDKROOT=macosx with SDKROOT=iphoneos
-lines = text.splitlines(keepends=True)
-found_installhdrs = False
-for i, line in enumerate(lines):
-    if 'installhdrs SDKROOT=macosx' in line and 'ARCH_CONFIGS="X86_64 ARM64"' in line:
-        # Replace only the SDKROOT=macosx part
-        lines[i] = line.replace('SDKROOT=macosx', 'SDKROOT=iphoneos')
-        found_installhdrs = True
-        print(f"Found and patched installhdrs at line {i+1}")
-        break
+# --- 0. FIRST: Full-line replacements that include both SDKROOT and KDKROOT changes ---
+# These must be done BEFORE the simple SDKROOT replacements below
 
-if not found_installhdrs:
-    # Debug: print all lines containing installhdrs
-    for i, line in enumerate(lines):
-        if 'installhdrs' in line:
-            print(f"Line {i+1}: {line.strip()}")
-    raise AssertionError('installhdrs line not found')
+# Remove KDKROOT from JSONDB make - exact match from build.sh (before any modifications)
+json_db_make = 'make SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 BUILD_JSON_COMPILATION_DATABASE=1 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" KDKROOT="${KDKROOT}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}" || true'
+assert text.count(json_db_make) == 1, 'JSON DB make line not found'
+text = text.replace(json_db_make,
+                    'make SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 BUILD_JSON_COMPILATION_DATABASE=1 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}" || true')
 
-text = ''.join(lines)
-
-# --- 1. XNU kernel make invocations -----------------------------------------
-kernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=macosx TARGET_CONFIGS='
-assert text.count(kernel_make) == 1, 'kernel make line not uniquely found'
+# Remove KDKROOT from kernel make - exact match from build.sh
+kernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" KDKROOT="${KDKROOT}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"'
+assert text.count(kernel_make) == 1, 'kernel make line not found'
 text = text.replace(kernel_make,
-                    'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=iphoneos TARGET_CONFIGS=')
+                    'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"')
 
-jsondb_make = 'make SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 BUILD_JSON_COMPILATION_DATABASE=1'
-assert text.count(jsondb_make) == 1, 'jsondb make line not uniquely found'
-text = text.replace(jsondb_make,
-                    'make SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 BUILD_JSON_COMPILATION_DATABASE=1')
-
-# --- 1b. libkernel build invocation (linked into kernel, needs iOS SDK) ------
-libkernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0'
+# Remove KDKROOT from libkernel make - exact match from build.sh
+libkernel_make = 'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" KDKROOT="${KDKROOT}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"'
 assert text.count(libkernel_make) == 1, 'libkernel make line not uniquely found'
 text = text.replace(libkernel_make,
-                    'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0')
+                    'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" CONCISE=0 LOGCOLORS=y BUILD_WERROR=0 BUILD_LTO=0 SRCROOT="${SRCROOT}" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"')
 
-# --- 2. libfirehose target platform -----------------------------------------
+# Remove KDKROOT from installhdrs - exact match from build.sh
+installhdrs = 'make installhdrs SDKROOT=macosx ARCH_CONFIGS="X86_64 ARM64" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" KDKROOT="${KDKROOT}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"'
+assert text.count(installhdrs) == 1, 'installhdrs line not found'
+text = text.replace(installhdrs,
+                    'make installhdrs SDKROOT=iphoneos ARCH_CONFIGS="X86_64 ARM64" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}" TIGHTBEAMC=${TIGHTBEAMC} RC_DARWIN_KERNEL_VERSION=${RC_DARWIN_KERNEL_VERSION} MEMORY_SIZE="${MEMORY_SIZE_OVERRIDE}" SYSCTL_HW_PHYSICALCPU="${PHYS_CPU_OVERRIDE}" SYSCTL_HW_LOGICALCPU="${LOGICAL_CPU_OVERRIDE}" KERNEL_BUILDS_IN_PARALLEL="${KERNEL_PARALLELISM_OVERRIDE:-1}"')
+
+# Also need to update libfirehose xcodebuild to use iphoneos SDK
 libfh = 'xcodebuild install -target libfirehose_kernel -sdk macosx'
 assert text.count(libfh) == 1, 'libfirehose_kernel xcodebuild line not found'
 text = text.replace(libfh,
                     'xcodebuild install -target libfirehose_kernel -sdk iphoneos')
 
-# --- 3. Other xcodebuild invocations with -sdk macosx -------------------------
+# --- 1. Remove KDKROOT requirement from build.sh -------------------------
+# The macOS KDK doesn't have iOS kernel symbols. We need to build without KDKROOT.
+# Patch the build.sh to not require KDKROOT for kernel build.
+
+# Patch 1: Remove KDKROOT check in build_xnu() for JSONDB build
+json_db_kdk_check = '''            if [ ! -d "${KDKROOT}" ]; then
+                error "KDKROOT not found: ${KDKROOT} - please install from the Developer Portal"
+                exit 1
+            fi
+            ensure_hw_env_overrides
+            SRCROOT="${WORK_DIR}/xnu"
+            OBJROOT="${BUILD_DIR}/xnu-compiledb.obj"'''
+assert text.count(json_db_kdk_check) == 1, 'JSON DB KDK check not found'
+text = text.replace(json_db_kdk_check,
+                    'ensure_hw_env_overrides\n            SRCROOT="${WORK_DIR}/xnu"\n            OBJROOT="${BUILD_DIR}/xnu-compiledb.obj"')
+
+# Patch 2: Remove KDKROOT check in build_xnu() for regular kernel build
+kernel_kdk_check = '''else
+            running "📦 Building XNU kernel TARGET_CONFIGS=\\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\\""
+            if [ ! -d "${KDKROOT}" ]; then
+                error "KDKROOT not found: ${KDKROOT} - please install from the Developer Portal"
+                exit 1
+            fi
+            ensure_hw_env_overrides
+            SRCROOT="${WORK_DIR}/xnu"
+            OBJROOT="${BUILD_DIR}/xnu.obj"'''
+assert text.count(kernel_kdk_check) == 1, 'kernel KDK check not found'
+text = text.replace(kernel_kdk_check,
+                    'else\n            running "📦 Building XNU kernel TARGET_CONFIGS=\\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\\"\n            ensure_hw_env_overrides\n            SRCROOT="${WORK_DIR}/xnu"\n            OBJROOT="${BUILD_DIR}/xnu.obj"')
+
+# Patch 3: Remove KDKROOT check in libkernel build
+libkernel_kdk_check = '''if [ ! -f "${lib_archive}" ]; then
+        running "📦 Building XNU library libkernel.${KERNEL_TYPE}.a"
+        if [ ! -d "${KDKROOT}" ]; then
+            error "KDKROOT not found: ${KDKROOT} - please install from the Developer Portal"
+            exit 1
+        fi
+        SRCROOT="${WORK_DIR}/xnu"'''
+assert text.count(libkernel_kdk_check) == 1, 'libkernel KDK check not found'
+text = text.replace(libkernel_kdk_check,
+                    'if [ ! -f "${lib_archive}" ]; then\n        running "📦 Building XNU library libkernel.${KERNEL_TYPE}.a"\n        SRCROOT="${WORK_DIR}/xnu"')
+
+# --- 2. Other xcodebuild invocations with -sdk macosx -------------------------
+# These are HOST tools (mig, ctf, libsyscall, bootstrap, kmod) - keep using macOS SDK
+# We explicitly DO NOT patch these to iphoneos
+
 # mig.xcodeproj - this is a HOST tool (runs on macOS), keep using macOS SDK
-# mig = 'xcodebuild install -sdk macosx -project mig.xcodeproj'
-# assert text.count(mig) == 1, 'mig xcodebuild line not found'
-# text = text.replace(mig, 'xcodebuild install -sdk iphoneos -project mig.xcodeproj')
-# KEEP mig on macosx since it's a HOST tool
-
 # ctf tools - these are HOST tools, keep using macOS SDK
-# ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge'
-# assert text.count(ctf) == 1, 'ctf xcodebuild line not found'
-# text = text.replace(ctf,
-#                     'xcodebuild install -sdk iphoneos -target ctfconvert -target ctfdump -target ctfmerge')
-# KEEP ctf tools on macosx since they're HOST tools
+# xcodebuild installhdrs for bootstrap and kmod - HOST tools, keep macosx
+# libsyscall installhdrs - HOST tool (generates headers), keep macosx
 
-# Other xcodebuild installhdrs calls (for bootstrap and kmod) - these are HOST tools, keep macosx
-# xcodebuild_installhdrs_1 = 'xcodebuild installhdrs -sdk macosx ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
-# assert text.count(xcodebuild_installhdrs_1) == 1, 'xcodebuild installhdrs 1 line not found'
-# text = text.replace(xcodebuild_installhdrs_1,
-#                     'xcodebuild installhdrs -sdk iphoneos ARCHS="arm64" VALID_ARCHS="arm64"')
-# KEEP on macosx since it's a HOST tool
-
-# xcodebuild_installhdrs_2 = 'xcodebuild installhdrs -sdk macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
-# assert text.count(xcodebuild_installhdrs_2) == 1, 'xcodebuild installhdrs 2 line not found'
-# text = text.replace(xcodebuild_installhdrs_2,
-#                     'xcodebuild installhdrs -sdk iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64" VALID_ARCHS="arm64"')
-# KEEP on macosx since it's a HOST tool
+# libsyscall installhdrs - this is a HOST tool (generates headers), keep macosx
+libsyscall_installhdrs = 'xcodebuild installhdrs -sdk macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" FAKEROOT_DIR="${FAKEROOT_DIR}"'
+# This may or may not exist depending on build.sh version - try to replace if found
+if text.count(libsyscall_installhdrs) == 1:
+    # Keep it as-is (already using macosx SDK)
+    print("Kept libsyscall installhdrs on macosx (host tool)")
 
 # --- 3. Controlled compatibility include path for <Availability.h> ----------
 # Insert AFTER build.sh's existing xcconfig seds (which redirect Kernel.framework
