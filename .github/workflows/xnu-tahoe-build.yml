@@ -204,16 +204,22 @@ jobs:
           JSONDB: 0
           CODEQL: 0
           KC_FILTER: 'com.apple.driver.SEPHibernation|com.apple.driver.ExclavesAudioKext|com.apple.driver.AppleH11ANEInterface|com.apple.driver.AppleFirmwareKit|com.apple.driver.AppleARMWatchdogTimer'
+          # Force plain arm64 (not arm64e) for generic ARM64 targets like Exynos 7904
+          DISABLE_ARM64E: 1
+          TARGET_ARCH: arm64
         run: |
           set -o pipefail
           echo "=== Building XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) for M30LTE ==="
           echo "MACOS_VERSION=26.5 selects KDK_26.5_25F71.kdk"
           echo "MACHINE_CONFIG=M30LTE avoids macOS-only libVMAPPLE force-load"
+          echo "DISABLE_ARM64E=1 forces plain arm64 (not arm64e) for generic ARM64 targets"
           export MACOS_VERSION=26.5
           export RC_DARWIN_KERNEL_VERSION=25.5.0
           export KERNEL_CONFIG=DEVELOPMENT
           export ARCH_CONFIG=ARM64
           export MACHINE_CONFIG=M30LTE
+          export DISABLE_ARM64E=1
+          export TARGET_ARCH=arm64
           bash build.sh 2>&1 | tee ../build.log
       - name: Verify libfirehose_kernel is iOS arm64
         working-directory: dxb
