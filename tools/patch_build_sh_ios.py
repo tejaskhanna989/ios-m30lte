@@ -70,6 +70,29 @@ assert text.count(libfh) == 1, 'libfirehose_kernel xcodebuild line not found'
 text = text.replace(libfh,
                     'xcodebuild install -target libfirehose_kernel -sdk iphoneos')
 
+# --- 3. Other xcodebuild invocations with -sdk macosx -------------------------
+# mig.xcodeproj
+mig = 'xcodebuild install -sdk macosx -project mig.xcodeproj'
+assert text.count(mig) == 1, 'mig xcodebuild line not found'
+text = text.replace(mig, 'xcodebuild install -sdk iphoneos -project mig.xcodeproj')
+
+# ctf tools
+ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge'
+assert text.count(ctf) == 1, 'ctf xcodebuild line not found'
+text = text.replace(ctf,
+                    'xcodebuild install -sdk iphoneos -target ctfconvert -target ctfdump -target ctfmerge')
+
+# Other xcodebuild installhdrs calls (for bootstrap and kmod)
+xcodebuild_installhdrs_1 = 'xcodebuild installhdrs -sdk macosx ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
+assert text.count(xcodebuild_installhdrs_1) == 1, 'xcodebuild installhdrs 1 line not found'
+text = text.replace(xcodebuild_installhdrs_1,
+                    'xcodebuild installhdrs -sdk iphoneos ARCHS="arm64" VALID_ARCHS="arm64"')
+
+xcodebuild_installhdrs_2 = 'xcodebuild installhdrs -sdk macosx TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64 arm64e" VALID_ARCHS="arm64 arm64e"'
+assert text.count(xcodebuild_installhdrs_2) == 1, 'xcodebuild installhdrs 2 line not found'
+text = text.replace(xcodebuild_installhdrs_2,
+                    'xcodebuild installhdrs -sdk iphoneos TARGET_CONFIGS="$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG" ARCHS="arm64" VALID_ARCHS="arm64"')
+
 # --- 3. Controlled compatibility include path for <Availability.h> ----------
 # Insert AFTER build.sh's existing xcconfig seds (which redirect Kernel.framework
 # and usr/local/include to FAKEROOT_DIR), so append the macOS SDK usr/include to
