@@ -218,6 +218,7 @@ jobs:
           echo "=== Building XNU 12377.121.6 (iOS 26.5 / Darwin 25.5.0) for M30LTE ==="
           echo "XNU_LIB_ARCH_STRING=arm64 forces plain arm64 for library builds"
           echo "ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64 forces plain arm64 for kernel builds"
+          echo "XNU_TARGET=iphoneos forces iOS SDK (iphoneos) instead of macOS SDK"
           export MACOS_VERSION=26.5
           export RC_DARWIN_KERNEL_VERSION=25.5.0
           export KERNEL_CONFIG=DEVELOPMENT
@@ -225,6 +226,7 @@ jobs:
           export MACHINE_CONFIG=M30LTE
           export XNU_LIB_ARCH_STRING=arm64
           export ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG=arm64
+          export XNU_TARGET=iphoneos
           bash build.sh 2>&1 | tee ../build.log
       - name: Verify libfirehose_kernel is iOS arm64
         working-directory: dxb
