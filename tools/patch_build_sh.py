@@ -37,6 +37,12 @@ new_patches = (
 )
 text = text.replace(old_patches, new_patches)
 
+# Disable -Werror for CTF tools build (newer Xcode/clang is stricter)
+old_ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge ARCHS="arm64 x86_64" CODE_SIGN_IDENTITY="-" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}"'
+new_ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge ARCHS="arm64 x86_64" CODE_SIGN_IDENTITY="-" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" GCC_TREAT_WARNINGS_AS_ERRORS=NO'
+assert text.count(old_ctf) == 1, 'CTF tools xcodebuild line not found'
+text = text.replace(old_ctf, new_ctf)
+
 # Strict critical patch policy
 old_loop = (
     '        for PATCH in "${PATCH_DIR}"/*.patch; do\n'
