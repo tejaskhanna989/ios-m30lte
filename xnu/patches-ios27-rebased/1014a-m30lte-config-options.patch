@@ -1,0 +1,22 @@
+diff --git a/config/MASTER.arm64.iPhoneOS b/config/MASTER.arm64.iPhoneOS
+index xxxxxxx..yyyyyyy 100644
+--- a/config/MASTER.arm64.iPhoneOS
++++ b/config/MASTER.arm64.iPhoneOS
+@@ -130,3 +130,17 @@ options   CONFIG_RESLIDE_SHARED_CACHE		# <reslide_shared_cache>
+ options   CONFIG_UBSAN_MINIMAL		# <ubsan_minimal>
+ options   CONFIG_KERNEL_TBI		# <kernel_tbi>
+ options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
++
++# M30LTE (Exynos 7904) is a generic ARM64 SoC: enable the non-Apple
++# machine-dependent implementation files selected by these doconf options.
++# doconf passes -DSOC_CONFIG_m30lte for -soc m30lte, so this is M30LTE-only.
++# ARM64_BOARD_CONFIG_M30LTE is also consumed by the patch-set file gates.
++#if SOC_CONFIG_m30lte
++options   NOS_ARM_PMAP
++options   NOS_ARM_ASM
++options   ARM64_BOARD_CONFIG_M30LTE
++# Disable SPTM, Exclaves, PPL - not present on Exynos 7904
++options   UCONFIG_SPTM
++options   UCONFIG_EXCLAVES
++options   UCONFIG_PMAP_PPL
++#endif

@@ -1,0 +1,10 @@
+diff --git a/osfmk/kern/exclaves.c b/osfmk/kern/exclaves.c
+index xxxxxxx..yyyyyyy 100644
+--- a/osfmk/kern/exclaves.c
++++ b/osfmk/kern/exclaves.c
+@@ -3328,3 +3328,3 @@ exclaves_assert_invalid_th_exclaves_state(void)
+ 
+-#if __has_include(<Tightbeam/tightbeam.h>)
++#if __has_include(<Tightbeam/tightbeam.h>) && !defined(ARM64_BOARD_CONFIG_M30LTE)
+ 
+ #include <Tightbeam/tightbeam.h>
