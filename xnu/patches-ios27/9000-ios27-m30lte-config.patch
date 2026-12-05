@@ -14,7 +14,7 @@ diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
  MACHINE_FLAGS_ARM64_T8142 = -DARM64_BOARD_CONFIG_T8142 			-mcpu=apple-m4+memtag+predres2
  
  MACHINE_FLAGS_ARM64_VMAPPLE = -DARM64_BOARD_CONFIG_VMAPPLE              -march=armv8.5a+sme2
-+MACHINE_FLAGS_ARM64_M30LTE = -DARM64_BOARD_CONFIG_M30LTE -DSOC_CONFIG_m30lte			-march=armv8-a+crypto -fno-ptrauth-calls -D__ARM64E_PTRADDR_QUARTER=0
++MACHINE_FLAGS_ARM64_M30LTE = -DARM64_BOARD_CONFIG_M30LTE -DSOC_CONFIG_m30lte -DEXYNOS7904		-march=armv8-a+crypto -fno-ptrauth-calls -D__ARM64E_PTRADDR_QUARTER=0
  
  
  #
