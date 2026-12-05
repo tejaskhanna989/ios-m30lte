@@ -114,43 +114,8 @@ jobs:
             git -C "${{ runner.temp }}/ios16/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
             git -C "${{ runner.temp }}/ios16/src" apply "$ABS"
           done
-          # Fix duplicate M30LTE block in proc_reg.h (patch 0004 has duplicate)
-          python3 << 'PYEOF'
-          import sys
-          with open("${{ runner.temp }}/ios16/src/osfmk/arm64/proc_reg.h", "r") as f:
-              lines = f.readlines()
-          # Remove second M30LTE block (keep first one after APPLEACC8)
-          # Find the two M30LTE blocks
-          m30lte_indices = [i for i, line in enumerate(lines) if '#elif defined (M30LTE)' in line and 'Exynos' in line]
-          if len(m30lte_indices) == 2:
-              # Remove second block (9 lines starting from second match)
-              start = m30lte_indices[1]
-              del lines[start:start+9]
-              with open("${{ runner.temp }}/ios16/src/osfmk/arm64/proc_reg.h", "w") as f:
-                  f.writelines(lines)
-              print("Fixed duplicate M30LTE block in proc_reg.h")
-          else:
-              print(f"Expected 2 M30LTE blocks, found {len(m30lte_indices)}")
-              sys.exit(1)
-          PYEOF
-          # Fix m30lte_stubs.c includes - add missing headers for cpu_data_t and kdp_fault_flags_t
-                     cat > /tmp/fix_stubs.py << 'PYEOF'
-           import sys
-           with open(sys.argv[1], "r") as f:
-               content = f.read()
-           content = content.replace('#include <kern/kdp.h>\n#include <sys/kdp.h>', '#include <kdp/kdp.h>\n#include <kdp/kdp_common.h>\n#include <machine/cpu_data.h>')
-           with open(sys.argv[1], "w") as f:
-               f.write(content)
-           print("Fixed m30lte_stubs.c includes")
-           PYEOF
-           python3 /tmp/fix_stubs.py "${{ runner.temp }}/ios16/src/osfmk/arm64/m30lte_stubs.c"
-           
-           # Fix TrustCache headers - create stubs and fix includes in pmap_cs.h and amfi.h
-           python3 "${{ github.workspace }}/tools/fix_trustcache_stubs.py" "${{ runner.temp }}/ios16/src"
-           
-           # Copy MASTER.arm64.m30lte config file from repository
-           cp "${{ github.workspace }}/config/MASTER.arm64.m30lte" "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte"
-           echo "Copied MASTER.arm64.m30lte config file"
+          # Apply all source fixes (single script; avoids fragile heredocs)
+          python3 "${{ github.workspace }}/tools/fix_sources_all.py" "${{ runner.temp }}/ios16/src"
            
            echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
       - name: Verify M30LTE platform identity in patched source
