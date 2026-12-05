@@ -142,7 +142,6 @@ jobs:
               f.write(content)
           print("Fixed m30lte_stubs.c includes")
            PYEOF
-           
            # Copy MASTER.arm64.m30lte config file from repository
            cp "${{ github.workspace }}/config/MASTER.arm64.m30lte" "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte"
            echo "Copied MASTER.arm64.m30lte config file"
