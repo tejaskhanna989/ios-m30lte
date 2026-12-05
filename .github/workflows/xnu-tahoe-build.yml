@@ -66,51 +66,20 @@ jobs:
           set -euo pipefail
           WORK="${{ runner.temp }}/ios16"
           CORE_PATCHES=(
-            xnu/patches-ios27/0006-sweet-master-config-open-source-asm-pmap.patch
-            xnu/patches-ios27/0019-sweet-builtin-pthread.patch
-            xnu/patches-ios27/0020-sweet-portable-aes-cbc.patch
-            xnu/patches-ios27/0022-sweet-ramdisk-root-without-iomedia.patch
-            xnu/patches-ios27/0023-sweet-builtin-sha256-for-libkern.patch
-            xnu/patches-ios27/0024-sweet-mockfs-virtual-ramdisk-io.patch
-            xnu/patches-ios27/0025-sweet-builtin-amfi-no-entitlements.patch
-            xnu/patches-ios27/0028-sweet-ufs-root-device.patch
-            xnu/patches-ios27/0029-sweet-unsealed-root-volume.patch
-            xnu/patches-ios27/0042-sweet-short-exec-log.patch
-            xnu/patches-ios27/0048-sweet-devnull-tee.patch
-            xnu/patches-ios27/0049-sweet-iokit-trace.patch
-            xnu/patches-ios27/0052-sweet-hfs-rename-swap.patch
-            xnu/patches-ios27/0084-a5xelte-4k-user-va.patch
-            xnu/patches-ios27/0096-a5xelte-commpage-llsc.patch
-            xnu/patches-ios27/0099-a5xelte-architected-timer.patch
-            xnu/patches-ios27/0404-ios-memorystatus-swap-decl.patch
-            xnu/patches-ios27/0405-ios-m30lte-ubsan.patch
-            xnu/patches-ios27/0408-m30-ml-wait-max-cpus.patch
-            xnu/patches-ios27/0413-m30-accept-16k-code-directory.patch
-            xnu/patches-ios27/0414-m30-align-16k-cs-page-offset.patch
-            xnu/patches-ios27/0422-m30-loader-16k-initial-page.patch
             xnu/patches-ios27/9000-ios27-m30lte-config.patch
-            xnu/patches-ios27/9998b-m30-adt-restore.patch
-            xnu/patches-ios27/9999c-m30-cpu-id-fallback.patch
-            xnu/patches-ios27-rebased/0003-sweet-framebuffer-serial-console.patch
-            xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
-            xnu/patches-ios27-rebased/1008-skip-m30lte-force-load.patch
-            xnu/patches-ios27-rebased/1010-disable-tightbeam-m30lte.patch
-            xnu/patches-ios27-rebased/1012-m30lte-fixes.patch
             xnu/patches-ios27-rebased/1014a-m30lte-config-options.patch
             xnu/patches-ios27-rebased/1014b-m30lte-exclaves-tightbeam.patch
             xnu/patches-ios27-rebased/1014c-M30LTE-iphoneos-master-config.patch
+            xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
             xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
             xnu/patches-ios27-rebased/1017-m30lte-sart-stubs.patch
             xnu/patches-ios27-rebased/1017b-m30lte-uat-stubs.patch
             xnu/patches-ios27-rebased/1018-m30lte-sart-impl.patch
-            xnu/patches-ios27-rebased/1019-m30lte-disable-sptm.patch
-            xnu/patches-ios27-rebased/1020-m30lte-platform-stubs-fixed.patch
-            xnu/patches-ios27-rebased/1022-m30lte-pmap-ppl-guards.patch
-            xnu/patches-ios27-rebased/9998c-m30-adt-restore-call.patch
+            xnu/patches-ios27-rebased/1016-m30lte-amcc-stubs.patch
             xnu/patches-ios27-rebased/9998e-m30-adt-export.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 42 || { echo "expected 42 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 11 || { echo "expected 11 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
@@ -128,7 +97,7 @@ jobs:
           grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
           grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
           test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
-          test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.m30lte.iPhoneOS" || { echo "M30LTE iPhoneOS master config absent" >&2; exit 1; }
+          test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE.iPhoneOS" || { echo "M30LTE iPhoneOS master config absent" >&2; exit 1; }
           echo "PASS: M30LTE target config and machine flags present in iOS 26.5 XNU source tree"
       - name: Fetch and setup darwin-xnu-build
         run: |
@@ -182,7 +151,6 @@ jobs:
           CODEQL: 0
           KC_FILTER: 'com.apple.driver.SEPHibernation|com.apple.driver.ExclavesAudioKext|com.apple.driver.AppleH11ANEInterface|com.apple.driver.AppleFirmwareKit|com.apple.driver.AppleARMWatchdogTimer'
           # Force plain arm64 (not arm64e) for generic ARM64 targets like Exynos 7904
-          # XNU build system defaults to arm64e for arm64; override to plain arm64
           XNU_LIB_ARCH_STRING: arm64
           ARCH_STRING_FOR_CURRENT_MACHINE_CONFIG: arm64
         run: |
