@@ -43,45 +43,8 @@ tc_dir = SRC / "EXTERNAL_HEADERS/TrustCache"
 tc_dir.mkdir(parents=True, exist_ok=True)
 api = tc_dir / "API.h"
 if not api.exists():
-    api.write_text("""#ifndef __TRUSTCACHE_API_H__
-#define __TRUSTCACHE_API_H__
-
-#include <sys/cdefs.h>
-#include <stdint.h>
-#include <stdbool.h>
-#include <mach/mach_types.h>
-
-__BEGIN_DECLS
-
-typedef struct trustcache_entry {
-    uint8_t hash[32];
-    uint32_t type;
-    uint32_t flags;
-} trustcache_entry_t;
-
-typedef struct trustcache {
-    uint32_t magic;
-    uint32_t version;
-    uint32_t entry_count;
-    trustcache_entry_t entries[];
-} trustcache_t;
-
-#define TRUSTCACHE_MAGIC 0x74727573
-#define TRUSTCACHE_VERSION 1
-
-static inline int trustcache_verify_signature(const void* data, size_t len) {
-    return 0;
-}
-static inline int trustcache_check_cdhash(const void* cdhash, const trustcache_t* tc) {
-    return 0;
-}
-static inline const trustcache_t* trustcache_get_kernel_trustcache(void) {
-    return NULL;
-}
-
-__END_DECLS
-#endif /* __TRUSTCACHE_API_H__ */
-""")
+    stub_src = Path(__file__).resolve().parent / "trustcache_api_stub.h"
+    api.write_text(stub_src.read_text())
     print("Created stub TrustCache/API.h")
 else:
     print("TrustCache/API.h already exists")

@@ -1,0 +1,59 @@
+#ifndef __TRUSTCACHE_API_H__
+#define __TRUSTCACHE_API_H__
+
+/*
+ * Minimal TrustCache/API.h stub for building open-source XNU outside of
+ * Apple's internal SDK. The real header is private; these definitions match
+ * the surface consumed by libkern/libkern/amfi/amfi.h and osfmk/vm/pmap_cs.h
+ * in xnu-12377.121.6. All types are opaque stand-ins — no TrustCache
+ * functionality is implemented (M30LTE has no Apple secure-boot hardware).
+ */
+
+#include <sys/cdefs.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+__BEGIN_DECLS
+
+#define kUUIDSize        16
+#define kTCEntryHashSize 32
+
+typedef int      TCReturn_t;
+typedef uint32_t TCType_t;
+typedef uint32_t TCQueryType_t;
+
+typedef struct _TCCapabilities {
+    uint32_t version;
+    uint64_t flags;
+} TCCapabilities_t;
+
+typedef struct _TrustCache {
+    uint32_t _opaque[4];
+} TrustCache_t;
+
+typedef struct _TrustCacheRuntime {
+    uint32_t _opaque[4];
+} TrustCacheRuntime_t;
+
+typedef struct _TrustCacheMutableRuntime {
+    uint32_t _opaque[4];
+} TrustCacheMutableRuntime_t;
+
+typedef struct _TrustCacheQueryToken {
+    uint32_t _opaque[4];
+} TrustCacheQueryToken_t;
+
+/* No-op helpers; call sites under M30LTE never depend on real results. */
+static inline TCReturn_t trustcache_verify_signature(const void *data, size_t len) {
+    (void)data; (void)len; return 0;
+}
+static inline TCReturn_t trustcache_check_cdhash(const uint8_t cdhash[kTCEntryHashSize],
+                                                  const TrustCache_t *tc) {
+    (void)cdhash; (void)tc; return 0;
+}
+static inline const TrustCache_t *trustcache_get_kernel_trustcache(void) {
+    return NULL;
+}
+
+__END_DECLS
+#endif /* __TRUSTCACHE_API_H__ */
