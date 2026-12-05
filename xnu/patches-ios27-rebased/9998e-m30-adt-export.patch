@@ -6,7 +6,7 @@ index 60f4224..8f60b2b 100644
  	proc_reg.h \
  	tlb.h \
  	x86_64_compat.h \
-+	sweet_early_adt_readback.h  \
++	sweet_early_adt_readback.h \
  	$(ARM_HEADER_FILES)
  
  # Headers installed into System.framework/PrivateHeaders
