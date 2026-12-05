@@ -37,11 +37,45 @@ new_patches = (
 )
 text = text.replace(old_patches, new_patches)
 
-# Disable -Werror for CTF tools build (newer Xcode/clang is stricter)
-old_ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge ARCHS="arm64 x86_64" CODE_SIGN_IDENTITY="-" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}"'
-new_ctf = 'xcodebuild install -sdk macosx -target ctfconvert -target ctfdump -target ctfmerge ARCHS="arm64 x86_64" CODE_SIGN_IDENTITY="-" OBJROOT="${OBJROOT}" SYMROOT="${SYMROOT}" DSTROOT="${DSTROOT}" GCC_TREAT_WARNINGS_AS_ERRORS=NO'
-assert text.count(old_ctf) == 1, 'CTF tools xcodebuild line not found'
-text = text.replace(old_ctf, new_ctf)
+# Disable building dtrace/CTF tools - they fail on macOS 26+ and we can use Xcode's built-in tools
+# Locate the function by markers to avoid backslash-escaping issues
+dtrace_start = text.find('build_dtrace() {')
+dtrace_end = text.find('build_availabilityversions()', dtrace_start)
+assert dtrace_start >= 0 and dtrace_end > dtrace_start, 'build_dtrace function markers not found'
+new_dtrace = ('build_dtrace() {\n'
+              '    # Skip building dtrace/CTF tools - use Xcode\'s built-in tools instead\n'
+              '    # The build will use xcrun -find to locate them\n'
+              '    running "📦 Skipping dtrace build (using Xcode ctf tools)"\n'
+              '    return 0\n'
+              '}\n\n')
+text = text[:dtrace_start] + new_dtrace + text[dtrace_end:]
+
+# Make ctf_tool_overrides tolerant when fakeroot ctf tools are absent (dtrace build skipped).
+# xnu falls back to `xcrun -find`, which disables CTF generation if unavailable. CTF is debug
+# metadata only and does not affect whether the kernel links.
+ctf_start = text.find('ctf_tool_overrides() {')
+ctf_end = text.find('kernel_version_env()', ctf_start)
+assert ctf_start >= 0 and ctf_end > ctf_start, 'ctf_tool_overrides function markers not found'
+new_ctf_fn = ('ctf_tool_overrides() {\n'
+              '    local all_present=1\n'
+              '    local tool\n'
+              '    for tool in ctfconvert ctfmerge ctfdump; do\n'
+              '        if [ ! -x "${FAKEROOT_DIR}/usr/local/bin/${tool}" ]; then\n'
+              '            all_present=0\n'
+              '        fi\n'
+              '    done\n'
+              '    if [ "$all_present" -eq 1 ]; then\n'
+              '        CTF_TOOL_OVERRIDES=(\n'
+              '            "CTFCONVERT=${FAKEROOT_DIR}/usr/local/bin/ctfconvert"\n'
+              '            "CTFMERGE=${FAKEROOT_DIR}/usr/local/bin/ctfmerge"\n'
+              '            "CTFDUMP=${FAKEROOT_DIR}/usr/local/bin/ctfdump"\n'
+              '        )\n'
+              '    else\n'
+              '        info "CTF tools not in fakeroot; letting xnu use xcrun -find fallback (CTF disabled)"\n'
+              '        CTF_TOOL_OVERRIDES=()\n'
+              '    fi\n'
+              '}\n\n')
+text = text[:ctf_start] + new_ctf_fn + text[ctf_end:]
 
 # Strict critical patch policy
 old_loop = (
