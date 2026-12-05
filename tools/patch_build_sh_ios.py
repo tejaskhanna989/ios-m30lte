@@ -76,8 +76,9 @@ text = text.replace(json_db_kdk_check,
                     'ensure_hw_env_overrides\n            SRCROOT="${WORK_DIR}/xnu"\n            OBJROOT="${BUILD_DIR}/xnu-compiledb.obj"')
 
 # Patch 2: Remove KDKROOT check in build_xnu() for regular kernel build
+# Note: The original has TWO escaped quotes at the end: \"$MACHINE_CONFIG\""
 kernel_kdk_check = '''else
-            running "📦 Building XNU kernel TARGET_CONFIGS=\\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\\""
+            running "📦 Building XNU kernel TARGET_CONFIGS=\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\""
             if [ ! -d "${KDKROOT}" ]; then
                 error "KDKROOT not found: ${KDKROOT} - please install from the Developer Portal"
                 exit 1
@@ -87,7 +88,7 @@ kernel_kdk_check = '''else
             OBJROOT="${BUILD_DIR}/xnu.obj"'''
 assert text.count(kernel_kdk_check) == 1, 'kernel KDK check not found'
 text = text.replace(kernel_kdk_check,
-                    'else\n            running "📦 Building XNU kernel TARGET_CONFIGS=\\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\\"\n            ensure_hw_env_overrides\n            SRCROOT="${WORK_DIR}/xnu"\n            OBJROOT="${BUILD_DIR}/xnu.obj"')
+                    'else\n            running "📦 Building XNU kernel TARGET_CONFIGS=\\"$KERNEL_CONFIG $ARCH_CONFIG $MACHINE_CONFIG\\""\n            ensure_hw_env_overrides\n            SRCROOT="${WORK_DIR}/xnu"\n            OBJROOT="${BUILD_DIR}/xnu.obj"')
 
 # Patch 3: Remove KDKROOT check in libkernel build
 libkernel_kdk_check = '''if [ ! -f "${lib_archive}" ]; then
