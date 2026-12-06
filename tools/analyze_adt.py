@@ -17,8 +17,9 @@ PHYS_LIMIT = 0xbd900000
 PA_ALIGN = 0x4000
 
 def extract_embedded_adt():
-    p = os.path.join(ROOT, "xnu-test-final", "osfmk", "arm64", "sweet_early_adt_readback.h")
-    h = open(p).read()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import adt_source
+    h = adt_source.read_header()
     # try xnu-test-final copy
     if "m30_adt_expected" not in h:
         h = open(os.path.join(ROOT, "xnu-test-final", "osfmk", "arm64", "sweet_early_adt_readback.h")).read()

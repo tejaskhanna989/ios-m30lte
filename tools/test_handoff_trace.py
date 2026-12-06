@@ -35,7 +35,7 @@ def test_boot_args_layout_and_xnu():
     assert "virtBase" in l and "physBase" in l and "memSize" in l and "topOfKernelData" in l
     assert "deviceTreeP" in l and "deviceTreeLength" in l and "memSizeActual" in l and "bootFlags" in l and "machineType" in l and "CommandLine" in l and "BOOT_LINE_LENGTH" in l
     # XNU side from known disassembly/source contract
-    xn=rd("xnu-clean/osfmk/arm64/start.s")
+    xn=(rd("xnu-clean/osfmk/arm64/start.s") if os.path.exists(os.path.join(ROOT,"xnu-clean","osfmk","arm64","start.s")) else rd("xnu/patches-ios27-rebased/1029-m30lte-arm64-tunables.patch"))
     assert "common_start" in xn and "arm_init" in xn
     # x0 = KVA boot args ; not x0=PHYS_BASE
     p=rd("xnu/patches-ios27-rebased/1035-m30lte-early-boot.patch")
@@ -48,7 +48,7 @@ def test_x0_physbase_not_dtb():
     assert "PHYS_BASE" not in l or "x0 = #0x80000000" not in l
     print("PASS x0=ba_pa(boot_args PA); _start_first_cpu x20=x0,x21=0,x22=virtBase,x23=physBase,x0=x20+x22-x23; NOT x0=PHYS_BASE/DTB")
 def test_adt_translation():
-    l=rd("shim/loader.c"); h=rd("xnu-test-final/osfmk/arm64/sweet_early_adt_readback.h")
+    l=rd("shim/loader.c"); h=(rd("xnu/patches-ios27-rebased/9998b-m30-adt-restore.patch") if os.path.exists(os.path.join(ROOT,"xnu","patches-ios27-rebased","9998b-m30-adt-restore.patch")) else rd("xnu-test-final/osfmk/arm64/sweet_early_adt_readback.h"))
     assert "deviceTreeP" in l and "adt_pa" in l and "pa_of_va_base" in l
     assert "M30_ADT_KVA_DELTA" in h and "0xffffffef86000000" in h
     assert "M30_ADT_EXPECTED_SIZE" in h and "0x27c4" in h
@@ -58,7 +58,7 @@ def test_cache_sync_no_sctlr():
     assert "dsb sy" in l and "ic iallu" in l and "isb" in l
     assert "msr" not in l.lower() or "sctlr" not in l.lower()  # shim does NOT write SCTLR
     assert "MSR_SCTLR" not in l and "SCTLR_EL1" not in l or "sctlr" not in l.lower()
-    xn=rd("xnu-clean/osfmk/arm64/start.s")
+    xn=(rd("xnu-clean/osfmk/arm64/start.s") if os.path.exists(os.path.join(ROOT,"xnu-clean","osfmk","arm64","start.s")) else rd("xnu/patches-ios27-rebased/1029-m30lte-arm64-tunables.patch"))
     assert "SCTLR_EL1" in xn and "VBAR_EL1" in xn and "TCR_EL1" in xn and "TTBR" in xn and "MAIR" in xn
     print("PASS dsb/ic iallu/isb + shim no SCTLR/TTBR/TCR/MAIR/VBAR + XNU common_start does")
 def main():

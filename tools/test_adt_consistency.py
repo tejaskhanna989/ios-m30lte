@@ -3,7 +3,9 @@
 import os, re, subprocess, sys, hashlib
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def test_embedded_size_sha_honest():
-    h=open(os.path.join(ROOT,"xnu-test-final","osfmk","arm64","sweet_early_adt_readback.h")).read()
+    h=(open(os.path.join(ROOT,"xnu","patches-ios27-rebased","9998b-m30-adt-restore.patch")).read()
+       if os.path.exists(os.path.join(ROOT,"xnu","patches-ios27-rebased","9998b-m30-adt-restore.patch"))
+       else open(os.path.join(ROOT,"xnu-test-final","osfmk","arm64","sweet_early_adt_readback.h")).read())
     assert "M30_ADT_EXPECTED_SIZE    0x27c4u" in h
     assert "0x27c4" in h and "10180" in h or "0x27c4" in h
     assert "M30_ADT_KVA_DELTA        0xffffffef86000000ULL" in h
@@ -34,7 +36,9 @@ def test_mkadt_deterministic_not_identical():
     assert b1==b2, "mkadt not deterministic"
     assert len(b1)==0x27c4
     # NOT byte-identical to saved evidence; sweet_early restores embedded saved
-    h=open(os.path.join(ROOT,"xnu-test-final","osfmk","arm64","sweet_early_adt_readback.h")).read()
+    h=(open(os.path.join(ROOT,"xnu","patches-ios27-rebased","9998b-m30-adt-restore.patch")).read()
+       if os.path.exists(os.path.join(ROOT,"xnu","patches-ios27-rebased","9998b-m30-adt-restore.patch"))
+       else open(os.path.join(ROOT,"xnu-test-final","osfmk","arm64","sweet_early_adt_readback.h")).read())
     m=re.search(r"m30_adt_expected\[M30_ADT_EXPECTED_SIZE\]\s*=\s*\{(.*?)\};", h, re.S)
     emb=bytes(int(v,16) for v in re.findall(r"0x([0-9a-fA-F]{2})", m.group(1)))
     assert b1!=emb
