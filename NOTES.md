@@ -4505,3 +4505,57 @@ SPTM for M30LTE, so those files are NOT built, while non-SPTM consumers
 undefined, the evidence-backed fix is to define the SPTM-only globals in a
 non-SPTM translation unit compiled for M30LTE (real definitions, not no-op
 stubs), not to blame the macOS KDK. Verify from the actual link log first.
+
+## 2026-12-06 — pmap non-monitor blockers fixed; next blocker is start.s tunables (REUSE-EXPERIMENTAL)
+
+### Commit / branch
+- Branch `reuse-experimental`, fix commit `ad1c6cbfd2d6e483b206826cf967ea5b2646e094`
+  (`pmap: add non-monitor lockdown helpers for M30LTE`), on top of `5d03c1c`.
+- New patch: `xnu/patches-ios27-rebased/1028-m30lte-pmap-nomonitor.patch`.
+- `CORE_PATCHES` count is now 13 (0004 + 9000 + ... + 1027 + 1028).
+
+### What 1028 fixes
+M30LTE is a monitor-less build: `XNU_MONITOR` is 0 because the Exynos board config
+does not define it (only Apple PPL SoCs do), and `NOS_ARM_PMAP` is set. The open
+source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap:
+- `ptep_get_iommu()` in the two `pmap_page_protect` IOMMU panic diagnostics:
+  replaced with `(void *)pte_p` (the decoded IOMMU id is unavailable; the pte
+  pointer is still valid diagnostic data).
+- `pmap_phys_write_disable()` used in `pmap_enter()` before its static definition:
+  added a `MARK_AS_PMAP_TEXT static` forward declaration, which also removes the
+  later "static declaration follows non-static declaration" error.
+- `pmap_ppl_lockdown_pages()` / `pmap_ppl_unlockdown_pages()`: implemented for
+  `!XNU_MONITOR` over `pmap_page_protect()`, matching the existing
+  `pmap_phys_write_disable()` non-monitor path. Lockdown makes mappings RO
+  (`VM_PROT_READ`) unless `ppl_writable`, in which case the kernel remains the
+  writer (`READ|WRITE`) because there is no PPL physical aperture. Unlockdown
+  restores `VM_PROT_ALL`. These are real page-protection operations, not empty
+  stubs; monitor builds are untouched.
+
+### CI result (run 47619826419, head `ad1c6cb`)
+- https://github.com/tejaskhanna989/ios-m30lte/actions/runs/47619826419 — FAILED.
+- All five previous pmap.c errors are GONE from the CI error annotations.
+  The build advanced past `pmap.c` and now fails at a different object.
+- First actual error now:
+  `osfmk/arm64/start.s:36:10: fatal error: 'arm64/tunables/tunables.s' file not found`
+  (preceded by `make[7]: *** [start.o] Error 1`).
+- No kernel produced. `build/xnu.obj/kernel.development.m30lte` absent.
+  Artifacts: only `xnu-kernel-framework-ios26.5` (22,857,334 B); no
+  `xnu-kernel-binary-ios26.5`, no `xnu-buildtree-ios26.5`.
+
+### Why start.s fails and next concrete action
+- `osfmk/arm64/tunables/tunables.s` is not in the pinned open-source tarball at
+  all (Apple-internal per-SoC CPU tunables). `start.s` includes it unconditionally
+  and invokes `APPLY_TUNABLES`.
+- Known minimal non-Apple fix (verified `git apply --check` against the post-core
+  simulated tree):
+  UniXNU `patches/xnu-12377/apple-only-cpu-tunables.patch`:
+  https://raw.githubusercontent.com/UniXNU/UniXNU/main/patches/xnu-12377/apple-only-cpu-tunables.patch
+  It wraps both the `#include <arm64/tunables/tunables.s>` and the
+  `mrs MIDR_EL1` / `APPLY_TUNABLES` block in `#if defined(APPLE_ARM64_ARCH_FAMILY)`.
+  Exynos 7904 does not define `APPLE_ARM64_ARCH_FAMILY`; Apple targets keep the
+  original behavior.
+- Next: add that as the next core patch (~`1029-m30lte-arm64-tunables.patch`),
+  bump the count to 14, rerun CI, then continue to the next first error.
+- No device operations; no flash/boot/partition writes performed this session.
+
