@@ -1,11 +1,11 @@
 diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 --- a/osfmk/arm64/start.s
 +++ b/osfmk/arm64/start.s
-@@ -783,5 +783,14 @@ common_start:
- 	// Initialization common to all non-virtual Apple targets
- #endif  // APPLE_ARM64_ARCH_FAMILY
+@@ -786,5 +786,14 @@ common_start:
+ 	APPLY_TUNABLES x12, x13, x14
+ #endif
  
-+#if defined(APPLE_ARM64_ARCH_FAMILY) && defined(CURRENT_MACHINE_CONFIG_M30LTE)
++#if defined(APPLE_ARM64_ARCH_FAMILY) && defined(ARM64_BOARD_CONFIG_M30LTE)
 +	/* M30LTE early boot support */
 +	/*
 +	 * x0 = device tree physical address (PHYS_BASE) for bootloader DTB handoff
