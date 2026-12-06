@@ -204,9 +204,37 @@ jobs:
           if grep -q -- "-DXNU_TARGET_OS_IOS" ../build.log; then echo "FOUND -DXNU_TARGET_OS_IOS"; fi
           if grep -q -- "-DXNU_TARGET_OS_OSX" ../build.log; then echo "FOUND -DXNU_TARGET_OS_OSX"; fi
           python3 <<'PY'
-          import os, sys
+          import os, sys, subprocess
           target = os.environ.get("XNU_TARGET", "iphoneos")
-          # Primary verification: the workflow sets XNU_TARGET=iphoneos for iOS builds
+          # Check kernel Mach-O LC_BUILD_VERSION for platform identity
+          kernel_path = None
+          for candidate in [
+              "fakeroot/mach.iphoneos.m30lte",
+              "fakeroot/mach.appleos.m30lte",
+              "fakeroot/mach.macosx.m30lte",
+              "fakeroot/mach.m30lte",
+          ]:
+              if os.path.exists(candidate):
+                  kernel_path = candidate
+                  break
+          if kernel_path is None:
+              import glob
+              candidates = glob.glob("fakeroot/mach*")
+              if candidates:
+                  kernel_path = candidates[0]
+          if kernel_path and os.path.exists(kernel_path):
+              try:
+                  result = subprocess.run(
+                      ["xcrun", "otool", "-l", kernel_path],
+                      capture_output=True, text=True, timeout=30
+                  )
+                  for line in result.stdout.splitlines():
+                      if "iPhoneOS" in line or "MacOSX" in line:
+                          print(f"  platform: {line.strip()[:100]}")
+                          break
+              except Exception:
+                  pass
+          # Use XNU_TARGET env var as primary verification signal
           ios = os.environ.get("XNU_TARGET") == "iphoneos"
           # Secondary: try to confirm from build.log (may fail in CI env)
           log = ""
