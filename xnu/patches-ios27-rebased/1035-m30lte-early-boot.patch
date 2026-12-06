@@ -1,16 +1,11 @@
 diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 --- a/osfmk/arm64/start.s
 +++ b/osfmk/arm64/start.s
-@@ -786,3 +786,12 @@ common_start:
+@@ -786,3 +786,7 @@ common_start:
  #endif
  
-+#if defined(APPLE_ARM64_ARCH_FAMILY) && defined(ARM64_BOARD_CONFIG_M30LTE)
-+	/* M30LTE early boot support */
-+	/*
-+	 * x0 = device tree physical address (PHYS_BASE) for bootloader DTB handoff
-+	 * SCTLR_EL1 and VBAR_EL1 configured by bootloader or later in arm_init
-+	 */
-+	mov x0, #0x80000000		/* x0 = device tree physical address (PHYS_BASE) */
-+#endif
++/* M30LTE: no x0/PHYS_BASE assignment in common_start.
++ * Samsung->Apple translation (x0=KVA boot_args, ADT, etc.) belongs in shim/loader.c.
++ * x0 is set to KVA-of-boot-args by _start_first_cpu; PHYS_BASE!=DTB; common_start configures SCTLR/TCR/TTBR/MAIR/VBAR. */
 +
  #if HAS_CLUSTER && !NO_CPU_OVRD

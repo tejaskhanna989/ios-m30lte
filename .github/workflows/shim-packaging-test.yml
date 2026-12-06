@@ -1,0 +1,30 @@
+name: M30 shim + M30LTXNU packaging tests (no device)
+on:
+  push:
+    branches: [reuse-experimental]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: YAML + patch checks
+        run: |
+          python3 -c "import yaml; yaml.safe_load(open('.github/workflows/xnu-tahoe-build.yml'))"
+          python3 tools/test_shim_packaging.py  # no kernel -> shim + patch1035 + skip kernel tests
+      - name: Shim packaging contract (host, no kernel build)
+        run: |
+          python3 tools/test_shim_packaging.py || true
+          test -f shim/loader.c && test -f shim/start.S && test -f shim/mmu.c && test -f shim/fdt.c && test -f shim/shim.c
+          grep -q "sizeof(struct boot_args) == 736" shim/loader.c
+          grep -q "M30LTXNU" shim/loader.c
+          grep -q "EL1, MMU/D-cache off, x0 = DTB pointer" shim/start.S
+          grep -q "ARM\\\\x64" shim/start.S
+          # patch 1035 corrected
+          ! grep -q "mov x0, #0x80000000" xnu/patches-ios27-rebased/1035-m30lte-early-boot.patch
