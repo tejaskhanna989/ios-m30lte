@@ -79,9 +79,10 @@ jobs:
             xnu/patches-ios27-rebased/9998e-m30-adt-export.patch
             xnu/patches-ios27-rebased/1027-exynos7904-proc-reg.patch
             xnu/patches-ios27-rebased/1028-m30lte-pmap-nomonitor.patch
+            xnu/patches-ios27-rebased/1029-m30lte-arm64-tunables.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 13 || { echo "expected 13 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 14 || { echo "expected 14 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
