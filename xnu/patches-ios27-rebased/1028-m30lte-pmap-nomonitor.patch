@@ -1,0 +1,62 @@
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index 19e7e67..a63588b 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -4948,12 +4948,12 @@ pmap_page_protect_options_with_flush_range(
+ #if XNU_MONITOR
+ 			if (__improbable(pvh_flags & PVH_FLAG_LOCKDOWN_MASK)) {
+ 				panic("pmap_page_protect: ppnum 0x%x locked down, cannot be owned by iommu %p, pve_p=%p",
+-				    ppnum, ptep_get_iommu(pte_p), pve_p);
++				    ppnum, (void *)pte_p, pve_p);
+ 			}
+ #endif
+ 			if (remove && (options & PMAP_OPTIONS_COMPRESSOR)) {
+ 				panic("pmap_page_protect: attempt to compress ppnum 0x%x owned by iommu %p, pve_p=%p",
+-				    ppnum, ptep_get_iommu(pte_p), pve_p);
++				    ppnum, (void *)pte_p, pve_p);
+ 			}
+ 			goto protect_skip_pve_pass1;
+ 		}
+@@ -6180,6 +6180,8 @@ pmap_construct_pte(
+ 	return pte;
+ }
+ 
++MARK_AS_PMAP_TEXT static void pmap_phys_write_disable(vm_address_t va);
++
+ MARK_AS_PMAP_TEXT kern_return_t
+ pmap_enter_options_internal(
+ 	pmap_t pmap,
+@@ -12234,6 +12236,33 @@ pmap_unpin_kernel_pages(vm_offset_t kva __unused, size_t nbytes __unused)
+ {
+ }
+ 
++/*
++ * The plural page-range lockdown helpers are only provided by the closed-source
++ * PPL pmap for monitor builds. For a monitor-less (NOS_ARM_PMAP / no XNU_MONITOR)
++ * build there is no PPL lockdown state, so implement them over the same generic
++ * VM primitive used by pmap_phys_write_disable()'s non-monitor path.
++ *
++ * ppl_writable only controls whether the PPL may write through its physical
++ * aperture; without a PPL the kernel is the writer, so leave those pages
++ * writable. Otherwise make every mapping of the range read-only.
++ */
++MARK_AS_PMAP_TEXT static void
++pmap_ppl_lockdown_pages(vm_address_t kva, vm_size_t size, uint64_t lockdown_flag __unused, bool ppl_writable)
++{
++	for (vm_size_t offset = 0; offset < size; offset += PAGE_SIZE) {
++		pmap_page_protect(atop_kernel(kvtophys(kva + offset)),
++		    ppl_writable ? (VM_PROT_READ | VM_PROT_WRITE) : VM_PROT_READ);
++	}
++}
++
++MARK_AS_PMAP_TEXT static void
++pmap_ppl_unlockdown_pages(vm_address_t kva, vm_size_t size, uint64_t lockdown_flag __unused, bool ppl_writable __unused)
++{
++	for (vm_size_t offset = 0; offset < size; offset += PAGE_SIZE) {
++		pmap_page_protect(atop_kernel(kvtophys(kva + offset)), VM_PROT_ALL);
++	}
++}
++
+ #endif /* !XNU_MONITOR */
+ 
+ 
