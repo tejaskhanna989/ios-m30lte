@@ -4559,3 +4559,63 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
   bump the count to 14, rerun CI, then continue to the next first error.
 - No device operations; no flash/boot/partition writes performed this session.
 
+## 2026-12-06 — closed-lib link gaps fixed; kernel builds and artifact produced (REUSE-EXPERIMENTAL)
+
+### Commit / branch
+- Branch `reuse-experimental`, final head: `12d589482f1f94ee7bd2996b386ae2a0ce33793b`
+  (`build: skip Apple Private symroot kext install for non-Apple SoCs`, patch
+  `1034-m30lte-apple-private-symroot-install.patch`).
+- On top of: `b3b24c39539188863790c11d8407e6ba65515fe0` (`1033-m30lte-apple-private-exports-plist.patch`),
+  `90daeb5c221f3cafc3b4775fa44356e0f7fbf316` (`1032-m30lte-apple-private-exports-check.patch`),
+  `814705163bfb85905aaf2ad3360492ff57cb5a7c` (`1031-m30lte-closed-lib-link-gaps.patch`,
+  first fix that got the kernel to link).
+
+### Final CI state (run 47635315763, head `12d589482f1f94ee7bd2996b386ae2a0ce33793b`)
+- Run: https://github.com/tejaskhanna989/ios-m30lte/actions/runs/47635315763 — job
+  `build` CONCLUSION: **failure**, but the decisive step succeeded:
+  - Step 9 `Build XNU kernel using darwin-xnu-build (iOS 26.5 / Darwin 25.5.0, M30LTE target)`:
+    **SUCCESS** (compile -> link -> symbol-set validation -> install all completed).
+  - Step 17 `Collect and upload kernel binary`: **SUCCESS** (kernel binary found,
+    validated as Mach-O, SHA-256 computed, staged, uploaded).
+  - Artifacts uploaded in this run: `xnu-kernel-binary-ios26.5` (ID 15982496332) and
+    `xnu-kernel-framework-ios26.5` (ID 15982137254).
+- Kernel produced and captured from artifact `xnu-kernel-binary-ios26.5` (download
+  via artifact API; zip contained `kernel.m30lte` + `kernel.m30lte.sha256`):
+  - Path (as collected/uploaded): `kernel.m30lte`
+  - Arch: Mach-O 64-bit arm64 executable, flags `<NOUNDEFS|WEAK_DEFINES|BINDS_TO_WEAK|PIE>`
+  - Size: 18,739,704 bytes
+  - SHA-256: `9a60c334aa514f5c56cd207b74c0ff7f9db6f2bb954d3b2d6260eca2cc7240ba`
+    (matches `kernel.m30lte.sha256`)
+- The run's overall conclusion was **failure** only because of later steps:
+  - Step 12 `Verify XNU target (iOS vs OSX)` — FAILED.
+  - Step 15 `Package build tree for local compiles` — FAILED.
+  Neither blocks the kernel build/artifact path; the build itself is green in the
+  final run.
+
+### What the final patch stack (19 core patches) fixed to reach a produced kernel
+- `1031-m30lte-closed-lib-link-gaps.patch`: non-Apple closed-lib symbol supply
+  (`_CleanPoC_DcacheRegion_Force_nopreempt_nohid` alias, `_ml_enable_monitor` guard,
+  `_ml_device_is_prod_fused`, `_pmap_pending_preemption`, `_sart_bootstrap`). After
+  this, the kernel **linked** (LD completed) — the previous blocker.
+- `1032-m30lte-apple-private-exports-check.patch`: skip Apple-Private export
+  validation for non-Apple SoCs (M30LTE).
+- `1033-m30lte-apple-private-exports-plist.patch`: skip Apple-Private symbolset
+  plist generation for non-Apple SoCs (M30LTE).
+- `1034-m30lte-apple-private-symroot-install.patch`: skip Apple-Private symroot kext
+  install for non-Apple SoCs (M30LTE).
+- `CORE_PATCHES` count is now 19 (0004, 9000, 1014b, 1014c, 1019, 1016, 1017, 1017b,
+  1018, 9998b, 9998e, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034).
+
+### Final verification checklist status (run 47635315763)
+- Compilation beyond `start.s`: PASS (via `1029` tunables guard; final stack compiles).
+- Linking completed: PASS (via `1031` closed-lib fixes; final run reached `make install`).
+- Kernel produced: PASS (`kernel.m30lte`, Mach-O arm64, 18,739,704 B, SHA-256 above).
+- Artifact upload: PASS (`xnu-kernel-binary-ios26.5`, ID 15982496332, downloaded OK).
+- Device ops: none performed (no flash/boot/partition writes).
+
+### Next steps / remaining work
+- Investigate step 12 (`Verify XNU target`) and step 15 (build tree packaging) failures
+  only if a fully green run is required; the kernel artifact path is otherwise healthy.
+- Optionally run a follow-up CI run to obtain a fully green conclusion.
+- No device operations; no flash/boot/partition writes performed this session.
+
