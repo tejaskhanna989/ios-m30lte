@@ -296,10 +296,9 @@ jobs:
           ls -la buildtree.tgz
       - uses: actions/upload-artifact@v4
         if: always()
-        working-directory: dxb
         with:
           name: xnu-build-tree-ios26.5
-          path: buildtree.tgz
+          path: dxb/buildtree.tgz
           retention-days: 1
       - name: Collect and upload kernel binary
         if: always()
