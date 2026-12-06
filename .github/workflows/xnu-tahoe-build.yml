@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: xnu-ios16-tahoe-${{ github.ref }}
+  group: xnu-ios26.5-tahoe-${{ github.ref }}
   cancel-in-progress: true
 env:
   DXB_REPO: https://github.com/blacktop/darwin-xnu-build
@@ -49,22 +49,22 @@ jobs:
       - name: Fetch and verify pinned iOS 26.5 XNU source
         run: |
           set -euo pipefail
-          WORK="${{ runner.temp }}/ios16"
-          mkdir -p "${{ runner.temp }}/ios16"
+          WORK="${{ runner.temp }}/ios26.5"
+          mkdir -p "${{ runner.temp }}/ios26.5"
           URL="https://github.com/apple-oss-distributions/xnu/archive/refs/tags/${TAG}.tar.gz"
           echo "xnu_tag=$TAG xnu_commit=$COMMIT url=$URL"
-          curl -fL --retry 3 -o "${{ runner.temp }}/ios16/xnu.tar.gz" "$URL"
-          GOT=$(sha256sum "${{ runner.temp }}/ios16/xnu.tar.gz" | cut -d' ' -f1)
+          curl -fL --retry 3 -o "${{ runner.temp }}/ios26.5/xnu.tar.gz" "$URL"
+          GOT=$(sha256sum "${{ runner.temp }}/ios26.5/xnu.tar.gz" | cut -d' ' -f1)
           echo "tarball_sha256=$GOT"
           test "$GOT" = "$TAR_SHA" || { echo "tarball hash mismatch" >&2; exit 1; }
-          mkdir -p "${{ runner.temp }}/ios16/src"
-          tar xzf "${{ runner.temp }}/ios16/xnu.tar.gz" -C "${{ runner.temp }}/ios16/src" --strip-components=1
-          echo "source_files=$(find "${{ runner.temp }}/ios16/src" -type f | wc -l)"
-          printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios16/provenance.txt"
+          mkdir -p "${{ runner.temp }}/ios26.5/src"
+          tar xzf "${{ runner.temp }}/ios26.5/xnu.tar.gz" -C "${{ runner.temp }}/ios26.5/src" --strip-components=1
+          echo "source_files=$(find "${{ runner.temp }}/ios26.5/src" -type f | wc -l)"
+          printf '%s\n' "tag=$TAG" "commit=$COMMIT" "tarball_sha256=$GOT" > "${{ runner.temp }}/ios26.5/provenance.txt"
       - name: Apply core M30LTE patch set (minimal working set)
         run: |
           set -euo pipefail
-          WORK="${{ runner.temp }}/ios16"
+          WORK="${{ runner.temp }}/ios26.5"
           CORE_PATCHES=(
             xnu/patches-ios27/9000-ios27-m30lte-config.patch
             xnu/patches-ios27-rebased/1014b-m30lte-exclaves-tightbeam.patch
@@ -83,28 +83,28 @@ jobs:
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
-            git -C "${{ runner.temp }}/ios16/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
-            git -C "${{ runner.temp }}/ios16/src" apply "$ABS"
+            git -C "${{ runner.temp }}/ios26.5/src" apply --check "$ABS" || { echo "patch no longer applies: $p" >&2; exit 1; }
+            git -C "${{ runner.temp }}/ios26.5/src" apply "$ABS"
           done
           # Apply all source fixes (single script; avoids fragile heredocs)
-          python3 "${{ github.workspace }}/tools/fix_sources_all.py" "${{ runner.temp }}/ios16/src"
+          python3 "${{ github.workspace }}/tools/fix_sources_all.py" "${{ runner.temp }}/ios26.5/src"
            
-          echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios16/applied.txt"
+          echo "applied_patches=$COUNT" | tee "${{ runner.temp }}/ios26.5/applied.txt"
       - name: Verify M30LTE platform identity in patched source
         run: |
           set -euo pipefail
-          WORK="${{ runner.temp }}/ios16"
-          grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
-          grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios16/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
-          test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
-          test -f "${{ runner.temp }}/ios16/src/config/MASTER.arm64.M30LTE.iPhoneOS" || { echo "M30LTE iPhoneOS master config absent" >&2; exit 1; }
+          WORK="${{ runner.temp }}/ios26.5"
+          grep -q 'SUPPORTED_ARM64_MACHINE_CONFIGS.*M30LTE' "${{ runner.temp }}/ios26.5/src/makedefs/MakeInc.def" || { echo "M30LTE machine config absent" >&2; exit 1; }
+          grep -q 'MACHINE_FLAGS_ARM64_M30LTE' "${{ runner.temp }}/ios26.5/src/makedefs/MakeInc.def" || { echo "M30LTE machine flags absent" >&2; exit 1; }
+          test -f "${{ runner.temp }}/ios26.5/src/config/MASTER.arm64.M30LTE" || { echo "M30LTE master config absent" >&2; exit 1; }
+          test -f "${{ runner.temp }}/ios26.5/src/config/MASTER.arm64.M30LTE.iPhoneOS" || { echo "M30LTE iPhoneOS master config absent" >&2; exit 1; }
           echo "PASS: M30LTE target config and machine flags present in iOS 26.5 XNU source tree"
       - name: Fetch and setup darwin-xnu-build
         run: |
           git init -q dxb
           git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
           git -C dxb checkout -q FETCH_HEAD
-          cp -r "${{ runner.temp }}/ios16/src" dxb/xnu
+          cp -r "${{ runner.temp }}/ios26.5/src" dxb/xnu
           python3 tools/patch_build_sh.py dxb/build.sh M30LTE
           python3 tools/patch_build_sh_ios.py dxb/build.sh
           echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
@@ -259,7 +259,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xnu-buildtree-ios16
+          name: xnu-buildtree-ios26.5
           path: buildtree.tgz
           retention-days: 1
       - name: Collect and upload kernel binary
@@ -280,7 +280,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xnu-kernel-binary-ios16
+          name: xnu-kernel-binary-ios26.5
           path: dxb/kernel.m30lte
           if-no-files-found: warn
           retention-days: 1
@@ -295,7 +295,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xnu-kernel-ios16
+          name: xnu-kernel-framework-ios26.5
           path: dxb/fakeroot/
           if-no-files-found: warn
           retention-days: 1
