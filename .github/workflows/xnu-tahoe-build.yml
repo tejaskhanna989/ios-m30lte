@@ -262,12 +262,14 @@ jobs:
             --exclude='*.o' --exclude='*.cpo' --exclude='*.a' --exclude='*.dSYM' \
             --exclude='.git' \
             -C . build/xnu.obj fakeroot/usr/local/include xnu \
-            -C .. sdk-kernel-platform
+            -C . sdk-kernel-platform
+          test -s buildtree.tgz
+          tar tzf buildtree.tgz > /dev/null
           ls -la buildtree.tgz
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: xnu-buildtree-ios26.5
+          name: xnu-build-tree-ios26.5
           path: buildtree.tgz
           retention-days: 1
       - name: Collect and upload kernel binary
