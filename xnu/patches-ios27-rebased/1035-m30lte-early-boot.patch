@@ -1,5 +1,5 @@
 diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
-index 6aa6fe4..410e906 100644
+index 6aa6fe4..a1b2c3d 100644
 --- a/osfmk/arm64/start.s
 +++ b/osfmk/arm64/start.s
 @@ -33,6 +33,8 @@
@@ -9,32 +9,24 @@ index 6aa6fe4..410e906 100644
 +#endif
  
  #if __ARM_KERNEL_PROTECT__
-@@ -783,6 +785,36 @@ common_start:
+@@ -783,6 +785,20 @@ common_start:
  	// Initialization common to all non-virtual Apple targets
  #endif  // APPLE_ARM64_ARCH_FAMILY
  
 +#if defined(APPLE_ARM64_ARCH_FAMILY) && defined(CURRENT_MACHINE_CONFIG_M30LTE)
 +	/* M30LTE early boot support */
 +	/*
-+	 * x0 already contains return address from previous frame
-+	 * Set up x0 = PHYS_BASE (device tree physical address)
-+	 * Enable SCTLR_EL1 (MMU/IRQ primitives for bring-up)
-+	 * Configure VBAR_EL1 for vector handling
-+	 * x0 = PHYS_BASE for bootloader device tree handoff
++	 * x0 = device tree physical address (PHYS_BASE) for bootloader DTB handoff
++	 * SCTLR_EL1 and VBAR_EL1 configured by bootloader or later in arm_init
 +	 */
 +	mov x0, #0x80000000		/* x0 = device tree physical address (PHYS_BASE) */
-+	msr SCTLR_EL1, x21		/* enable MMU/IRQ (SCTLR from common_start) */
-+	msr VBAR_EL1, x22		/* vector base from common_start */
-+
-+	/* x0 = PHYS_BASE for bootloader device tree handoff */
-+	/* SCTLR_EL1 and VBAR_EL1 already configured above */
 +#endif
- 
- 
++
  
  #if HAS_CLUSTER && !NO_CPU_OVRD
-@@ -816,6 +850,6 @@ common_start:
+@@ -816,6 +830,6 @@ common_start:
  	// Return to arm_init()
  	ret
  
  Ltrampoline:
+ 
