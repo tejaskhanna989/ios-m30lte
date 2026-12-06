@@ -1,0 +1,17 @@
+diff --git a/config/Makefile b/config/Makefile
+index fea379d..9cc7716 100644
+--- a/config/Makefile
++++ b/config/Makefile
+@@ -119,7 +119,11 @@ KEXT_SYMBOL_SET_COMPONENTS := $(filter-out Private,$(SYMBOL_COMPONENT_LIST))
+ endif
+ $(foreach symbolset,$(KEXT_SYMBOL_SET_COMPONENTS),$(eval $(call symbol_set_template,$(symbolset))))
+ $(foreach plist,$(KEXT_PLIST_LIST),$(eval $(call kext_plist_template,$(plist))))
+-$(foreach symbolset,$(SYMBOL_SET_PLIST_COMPONENT_LIST),$(eval $(call symbol_set_plist_template,$(symbolset))))
++KEXT_SYMBOL_SET_PLIST_COMPONENTS := $(SYMBOL_SET_PLIST_COMPONENT_LIST)
++ifeq ($(filter t% arm64% x86_64%,$(CURRENT_MACHINE_CONFIG_LC)),)
++KEXT_SYMBOL_SET_PLIST_COMPONENTS := $(filter-out Private,$(SYMBOL_SET_PLIST_COMPONENT_LIST))
++endif
++$(foreach symbolset,$(KEXT_SYMBOL_SET_PLIST_COMPONENTS),$(eval $(call symbol_set_plist_template,$(symbolset))))
+ 
+ $(OBJPATH)/symbolsets.plist: $(SYMBOL_SET_PLIST_BUILD)
+ 	$(_v)$(SOURCE)/generate_combined_symbolsets_plist.sh $@ $^ $(_vstdout)

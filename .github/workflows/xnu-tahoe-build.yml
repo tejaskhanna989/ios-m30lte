@@ -83,9 +83,10 @@ jobs:
             xnu/patches-ios27-rebased/1030-m30lte-optional-kernel-support.patch
             xnu/patches-ios27-rebased/1031-m30lte-closed-lib-link-gaps.patch
             xnu/patches-ios27-rebased/1032-m30lte-apple-private-exports-check.patch
+            xnu/patches-ios27-rebased/1033-m30lte-apple-private-exports-plist.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 17 || { echo "expected 17 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 18 || { echo "expected 18 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
