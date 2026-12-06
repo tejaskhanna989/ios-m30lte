@@ -201,12 +201,12 @@ jobs:
         run: |
           echo "=== XNU_TARGET=iphoneos ==="
           echo "=== target defines observed in build log ==="
-          if grep -q -- "-DXNU_TARGET_OS_IOS" build.log; then echo "FOUND -DXNU_TARGET_OS_IOS"; fi
-          if grep -q -- "-DXNU_TARGET_OS_OSX" build.log; then echo "FOUND -DXNU_TARGET_OS_OSX"; fi
+          if grep -q -- "-DXNU_TARGET_OS_IOS" ../build.log; then echo "FOUND -DXNU_TARGET_OS_IOS"; fi
+          if grep -q -- "-DXNU_TARGET_OS_OSX" ../build.log; then echo "FOUND -DXNU_TARGET_OS_OSX"; fi
           python3 <<'PY'
           import os, sys
           target = os.environ.get("XNU_TARGET", "iphoneos")
-          log = open("build.log", errors="replace").read()
+          log = open("../build.log", errors="replace").read()
           ios = "-DXNU_TARGET_OS_IOS" in log or "-DXNU_PLATFORM_iPhoneOS" in log
           osx = "-DXNU_TARGET_OS_OSX" in log
           print(f"ios_define_present={ios} osx_define_present={osx} target={target}")
@@ -268,6 +268,7 @@ jobs:
           ls -la buildtree.tgz
       - uses: actions/upload-artifact@v4
         if: always()
+        working-directory: dxb
         with:
           name: xnu-build-tree-ios26.5
           path: buildtree.tgz
