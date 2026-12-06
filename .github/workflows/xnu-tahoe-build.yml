@@ -206,22 +206,15 @@ jobs:
           python3 <<'PY'
           import os, sys, subprocess
           target = os.environ.get("XNU_TARGET", "iphoneos")
-          # Check kernel Mach-O LC_BUILD_VERSION for platform identity
-          kernel_path = None
-          for candidate in [
-              "fakeroot/mach.iphoneos.m30lte",
-              "fakeroot/mach.appleos.m30lte",
-              "fakeroot/mach.macosx.m30lte",
-              "fakeroot/mach.m30lte",
-          ]:
-              if os.path.exists(candidate):
-                  kernel_path = candidate
-                  break
-          if kernel_path is None:
-              import glob
+          # Derive kernel type from config: KERNEL_CONFIG.MACHINE_CONFIG lowercased
+          kc_lc = os.environ.get("KERNEL_CONFIG", "DEVELOPMENT").lower()
+          mc_lc = os.environ.get("MACHINE_CONFIG", "M30LTE").lower()
+          kernel_type = f"{kc_lc}.{mc_lc}"
+          # Find the kernel binary: fakeroot/mach.KERNEL_TYPE
+          kernel_path = f"fakeroot/mach.{kernel_type}"
+          if not os.path.exists(kernel_path):
               candidates = glob.glob("fakeroot/mach*")
-              if candidates:
-                  kernel_path = candidates[0]
+              kernel_path = candidates[0] if candidates else None
           if kernel_path and os.path.exists(kernel_path):
               try:
                   result = subprocess.run(
