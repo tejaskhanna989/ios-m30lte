@@ -1,8 +1,7 @@
 diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 --- a/osfmk/arm64/start.s
 +++ b/osfmk/arm64/start.s
-@@ -786,5 +786,14 @@ common_start:
- 	APPLY_TUNABLES x12, x13, x14
+@@ -786,3 +786,12 @@ common_start:
  #endif
  
 +#if defined(APPLE_ARM64_ARCH_FAMILY) && defined(ARM64_BOARD_CONFIG_M30LTE)
@@ -14,5 +13,4 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 +	mov x0, #0x80000000		/* x0 = device tree physical address (PHYS_BASE) */
 +#endif
 +
- 
  #if HAS_CLUSTER && !NO_CPU_OVRD
