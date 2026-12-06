@@ -66,6 +66,7 @@ jobs:
           set -euo pipefail
           WORK="${{ runner.temp }}/ios26.5"
           CORE_PATCHES=(
+            xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch
             xnu/patches-ios27/9000-ios27-m30lte-config.patch
             xnu/patches-ios27-rebased/1014b-m30lte-exclaves-tightbeam.patch
             xnu/patches-ios27-rebased/1014c-M30LTE-iphoneos-master-config.patch
@@ -79,7 +80,7 @@ jobs:
             xnu/patches-ios27-rebased/1027-exynos7904-proc-reg.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 11 || { echo "expected 11 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 12 || { echo "expected 12 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
