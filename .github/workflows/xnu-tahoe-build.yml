@@ -81,9 +81,10 @@ jobs:
             xnu/patches-ios27-rebased/1028-m30lte-pmap-nomonitor.patch
             xnu/patches-ios27-rebased/1029-m30lte-arm64-tunables.patch
             xnu/patches-ios27-rebased/1030-m30lte-optional-kernel-support.patch
+            xnu/patches-ios27-rebased/1031-m30lte-closed-lib-link-gaps.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 15 || { echo "expected 15 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 16 || { echo "expected 16 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"

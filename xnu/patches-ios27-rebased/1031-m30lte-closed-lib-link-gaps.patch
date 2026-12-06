@@ -1,0 +1,82 @@
+diff --git a/osfmk/arm/machine_routines_common.c b/osfmk/arm/machine_routines_common.c
+index b65f76c..ad7ebec 100644
+--- a/osfmk/arm/machine_routines_common.c
++++ b/osfmk/arm/machine_routines_common.c
+@@ -1542,3 +1542,15 @@ machine_init(void)
+ 	}
+ 	ml_lockdown_init();
+ }
++
++#if !defined(APPLE_ARM64_ARCH_FAMILY)
++/*
++ * Non-Apple SoCs have no Apple hardware fuses. Report production-fused,
++ * matching the x86 behavior; this only feeds engineering device-tree data.
++ */
++boolean_t
++ml_device_is_prod_fused(void)
++{
++	return TRUE;
++}
++#endif /* !defined(APPLE_ARM64_ARCH_FAMILY) */
+diff --git a/osfmk/arm/pmap/pmap.c b/osfmk/arm/pmap/pmap.c
+index 19e7e67..fb733d7 100644
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -15271,3 +15271,16 @@ pmap_test_text_corruption_internal(pmap_paddr_t pa)
+ 	return KERN_SUCCESS;
+ }
+ #endif /* DEVELOPMENT || DEBUG */
++
++#if SCHED_HYGIENE_DEBUG && (DEBUG || DEVELOPMENT)
++/*
++ * The public source only provides the inline urgent-AST check; Apple's
++ * richer monitor-aware variant ships in the closed pmap. On a monitor-less
++ * build the urgent AST is the complete pending-preemption condition.
++ */
++bool
++pmap_pending_preemption(void)
++{
++	return _pmap_pending_preemption_real();
++}
++#endif /* SCHED_HYGIENE_DEBUG && (DEBUG || DEVELOPMENT) */
+diff --git a/osfmk/arm64/arm_vm_init.c b/osfmk/arm64/arm_vm_init.c
+index 756af52..0ac4b57 100644
+--- a/osfmk/arm64/arm_vm_init.c
++++ b/osfmk/arm64/arm_vm_init.c
+@@ -2164,7 +2164,9 @@ arm_vm_init(uint64_t memory_size, boot_args * args)
+ 	arm_vm_physmap_init(args);
+ 	set_mmu_ttb_alternate(cpu_ttep & TTBR_BADDR_MASK);
+ 
++#if XNU_MONITOR
+ 	ml_enable_monitor();
++#endif
+ 
+ 	set_mmu_ttb(invalid_ttep & TTBR_BADDR_MASK);
+ 
+diff --git a/osfmk/arm64/caches_asm.s b/osfmk/arm64/caches_asm.s
+index 1588830..58a91a8 100644
+--- a/osfmk/arm64/caches_asm.s
++++ b/osfmk/arm64/caches_asm.s
+@@ -304,6 +304,10 @@ L_cpudr_loop:
+  */
+ 	.text
+ 	.align 2
++#if !defined(APPLE_ARM64_ARCH_FAMILY)
++	.globl EXT(CleanPoC_DcacheRegion_Force_nopreempt_nohid)
++LEXT(CleanPoC_DcacheRegion_Force_nopreempt_nohid)
++#endif
+ LEXT(CleanPoC_DcacheRegion_internal)
+ 	dsb		sy
+ 	CLEANPOC_DCACHEREGION
+diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
+index 878b515..ba3fcd6 100644
+--- a/osfmk/conf/files.arm64
++++ b/osfmk/conf/files.arm64
+@@ -13,6 +13,7 @@ osfmk/arm/pmap/pmap_data.c		optional nos_arm_pmap
+ osfmk/arm/pmap/pmap_iommu.c		optional nos_arm_pmap
+ osfmk/arm/pmap/pmap_misc.c		optional nos_arm_pmap
+ osfmk/arm/pmap/pmap_ppl_interface.c	optional nos_arm_pmap
++osfmk/arm64/ppl/sart.c			optional nos_arm_pmap
+ 
+ osfmk/arm64/sptm/pmap/pmap.c		optional nos_arm_asm config_sptm
+ osfmk/arm64/sptm/pmap/pmap_cs.c		optional nos_arm_asm config_sptm
