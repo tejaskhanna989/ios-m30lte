@@ -20,6 +20,12 @@ jobs:
         run: |
           python3 -c "import yaml; yaml.safe_load(open('.github/workflows/xnu-tahoe-build.yml'))"
           python3 tools/test_shim_packaging.py  # no kernel -> shim + patch1035 + skip kernel tests
+      - name: Phase 4 Exynos7904 + ADT + handoff tests
+        run: |
+          python3 tools/test_exynos7904.py
+          python3 tools/test_adt_consistency.py
+          python3 tools/test_handoff_trace.py
+          python3 tools/analyze_adt.py
       - name: Shim packaging contract (host, no kernel build)
         run: |
           python3 tools/test_shim_packaging.py || true

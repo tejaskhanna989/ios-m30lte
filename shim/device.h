@@ -1,7 +1,7 @@
 /*
  * Device abstraction for the boot shim.
  *
- * ios-m30 was written for the Galaxy M30 (m30, Samsung Exynos 7885).
+ * Targets the Galaxy M30 SM-M305F (m30lte, Samsung Exynos 7904 / S5E7904).
  * This header adds a struct device_config so the same shim source can be
  * built for other devices (starting with the Galaxy M30 / m30lte).
  *
@@ -27,7 +27,7 @@ struct device_config {
 	uint64_t fb_size;
 	int fb_w, fb_h, fb_stride;
 
-	/* GICv3 */
+	/* GICv2 (arm,cortex-a15-gic; HAS_GIC_V2=1) */
 	uint64_t gicd_base, gicd_size;
 	uint64_t gicr_base, gicr_size;
 	int vtimer_intid, ptimer_intid, sgi_intid;
@@ -48,10 +48,18 @@ struct device_config {
 	uint32_t restart_magic;
 	uint64_t pshold;
 
-	/* CPU topology */
+	/* Evidence tracking */
+	const char *evidence_source;	/* where values came from; NOT hardware-verified unless hardware_verified */
+	int hardware_verified;		/* 0 until proven on real SM-M305F; loader rejects unresolved-for-boot */
+	const char *unresolved;		/* comma-list of unresolved hardware facts */
+
+/* CPU topology */
 	int nr_cpus;
 	int nr_clusters;
 	int cluster0_cpus, cluster1_cpus;
 };
 
 extern const struct device_config *dev;
+
+/* M30 hardware-readiness gate; rejects unresolved facts. */
+int m30lte_hardware_ready(const struct device_config *d, const char **why);

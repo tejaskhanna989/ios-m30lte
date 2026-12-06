@@ -2,7 +2,7 @@
 """Build the minimal Apple Device Tree that the M30LTE xnu needs to boot.
 
 Only values supported by the saved M30 tree are emitted. Usage:
-mkadt.py OUT.adt [--dump] [--qemu]
+mkadt.py OUT.adt [--dump] [--qemu] [--seed HEX|STR]   (deterministic; M30_ADT_SEED env; default fixed; NOT byte-identical to saved m30_adt_expected)
 """
 import os, struct, sys
 
@@ -57,9 +57,17 @@ def node(name, props=(), children=()):
 
 
 def build(seed=None, qemu=False):
+    # deterministic by default (fixed 64-byte seed); override via seed arg / M30_ADT_SEED hex
     phys_base, mem_size = PHYS_BASE, MEM_SIZE
     gicd, gicc = (QEMU_GICD, QEMU_GICR) if qemu else (GICD, GICC)
-    seed = seed if seed is not None else os.urandom(64)
+    if seed is None:
+        env = os.environ.get('M30_ADT_SEED')
+        if env:
+            raw = bytes.fromhex(env) if all(c in '0123456789abcdefABCDEF' for c in env) and len(env) % 2 == 0 else env.encode()
+            seed = raw + b'\x00' * 64
+            seed = seed[:64]
+        else:
+            seed = b'\x00' * 64  # deterministic default; was os.urandom(64). NOT byte-identical to saved m30_adt_expected.
     phandle = iter(range(1, 1000))
     ph = lambda: ('AAPL,phandle', u32(next(phandle)))
 
@@ -158,7 +166,12 @@ def build(seed=None, qemu=False):
 
 
 if __name__ == '__main__':
-    root = build(qemu='--qemu' in sys.argv)
+    seed_arg = None
+    if '--seed' in sys.argv:
+        i = sys.argv.index('--seed')
+        v = sys.argv[i + 1]
+        seed_arg = bytes.fromhex(v) if (len(v) % 2 == 0 and all(c in '0123456789abcdefABCDEF' for c in v)) else v.encode()
+    root = build(qemu='--qemu' in sys.argv, seed=seed_arg)
     blob = adt.serialize(root)
     # Pad the ADT to exactly M30_ADT_EXPECTED_SIZE (0x27c4 = 10180 bytes)
     # The kernel expects exactly this size for the embedded ADT.
