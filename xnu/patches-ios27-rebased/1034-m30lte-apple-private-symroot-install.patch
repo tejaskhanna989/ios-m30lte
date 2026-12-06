@@ -1,0 +1,13 @@
+diff --git a/config/Makefile b/config/Makefile
+index fea379d..b9cefea 100644
+--- a/config/Makefile
++++ b/config/Makefile
+@@ -173,7 +173,7 @@ $$(SYMROOT_SYSTEM_KEXT_PATH)/$(1).kext/$(1): $$(addsuffix /config/$(1).symbolset
+ SYMROOT_INSTALL_KEXT_MACHO_FILES += $$(SYMROOT_SYSTEM_KEXT_PATH)/$(1).kext/$(1)
+ DSTROOT_INSTALL_KEXT_MACHO_FILES += $$(DSTROOT_SYSTEM_KEXT_PATH)/$(1).kext/$(1)
+ endef
+-$(foreach symbolset,$(SYMBOL_COMPONENT_LIST),$(eval $(call symroot_symbol_set_template,$(symbolset))))
++$(foreach symbolset,$(KEXT_SYMBOL_SET_COMPONENTS),$(eval $(call symroot_symbol_set_template,$(symbolset))))
+ 
+ $(SYMROOT_INSTALL_KEXT_PLISTS): $(SYMROOT)/% : $(TARGET)/%
+ 	$(_v)$(MKDIR) $(@D)
