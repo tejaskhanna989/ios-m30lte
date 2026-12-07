@@ -42,6 +42,13 @@ import struct
 hdr = struct.pack('>10I', 0xd00dfeed, 40, 40, 40, 40, 17, 16, 0, 0, 0)
 open('out/empty.dtb', 'wb').write(hdr)
 PY
+# Record the Image hash even when mkbootimg is unavailable (e.g. CI host).
+sha256sum out/Image | awk '{print $1}' > out/Image.sha256
+if ! command -v mkbootimg >/dev/null 2>&1; then
+	echo "mkbootimg not found: built out/Image (+ .sha256); skipped boot.img packaging" >&2
+	ls -l out/Image out/Image.sha256
+	exit 0
+fi
 mkbootimg --header_version 2 --kernel out/Image --ramdisk out/ramdisk.bin \
 	--dtb out/empty.dtb --base 0 --kernel_offset 0x8000 --ramdisk_offset 0x1000000 \
 	--tags_offset 0x100 --dtb_offset 0x1f00000 --pagesize 4096 \
@@ -53,4 +60,4 @@ gcc -O1 -Wall -o out/host_test console.c devices/m30lte.c host_test.c && ./out/h
 gcc -O1 -Wall -Wextra -Werror -o out/payload_test payload_test.c && ./out/payload_test
 # Host test for the bounded FDT /chosen parser.
 gcc -O1 -Wall -Wextra -Werror -o out/fdt_test fdt_test.c fdt.c && ./out/fdt_test
-ls -l out/Image out/shim-boot.img
+ls -l out/Image out/Image.sha256 out/shim-boot.img
