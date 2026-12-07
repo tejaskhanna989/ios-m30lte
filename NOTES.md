@@ -4710,3 +4710,22 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
 - Physical boot remains unverified (readiness gate rejects unresolved values);
   no device operations were performed.
 - Remaining hardware-dependent blockers unchanged (see `docs/M30_BOOT_PACKAGE.md`).
+
+## 2026-12-07 — QEMU early-boot diagnostic (shim -> payload -> XNU) recorded
+
+- Ran `python3 tools/qemu-m30lte.py /tmp/payload-qemu.bin /tmp/qemu_run --secs 20`
+  against the QEMU `virt` board with the QEMU ADT (`mkadt.py --qemu`) and the
+  verified M30 kernel (`/tmp/m30art/kernel/kernel.m30lte`, sha256 `93545a9a…`).
+- Result: run reached `phys_base=0x80000000 boot_args=0x822ec000 entry=0x81508488`;
+  QEMU reported status `not_decoded` (framebuffer console text not decodable in
+  this run). `qemu.log` (254 MB) shows repeated exceptions: `Taking exception 1
+  [Undefined Instruction] ... from EL1 to EL1 ... ELR=0x200 ... PC=0x200 ... ESR
+  0x0/0x2000000` — fault loop early in the boot path under the generic QEMU
+  `virt` machine.
+- This is emulator-only evidence, not hardware evidence; no physical device
+  operation was performed. Generic QEMU is explicitly non-authoritative for M30
+  values (see docs/QEMU_TESTING.md, NOTES.md).
+
+### Next steps / remaining work
+- Physical M30 bootloader handoff remains the only unverified link; see
+  docs/M30_BOOT_PACKAGE.md section 5.
