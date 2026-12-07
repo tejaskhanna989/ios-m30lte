@@ -4982,3 +4982,144 @@ NO unlock. NO factory reset. NO iOS-16 restoration. NO branch merge/reset.
 + preserved recover refs + tag pushed. iOS 26.5 + XNU + Darwin + SDK +
 boot_args + ADT + payload + shim + packaging + CI + verifier +
 LC_BUILD_VERSION intact. Physical boot NOT claimed.
+
+## 2026-12-07 — Next controlled boot attempt: BLOCKED before write; artifacts rebuilt + verified
+
+### Requested authorization
+User explicitly authorized test BOOT flashes + controlled boot attempts +
+rollback BOOT restore for iOS-M30LTE on Samsung Galaxy M30 SM-M305F
+(`m30lte`, Exynos 7904 / S5E7904); iOS 26.5 not iOS 16. **No write
+performed.** Conditions checked first; a required safeguard failed.
+
+### Baseline checked
+- Repo `/home/tejas/Projects/m30lte-ios`, branch `reuse-experimental`, HEAD
+  `51111073b3f419c3026ad36a1424aef709aeae46` (clean except pre-existing
+  `.v55_check`; nothing else uncommitted in committed history).
+- Legacy Exynos restoration commit `7b4404890cb43451a8644dc700a4c12ad7c19df0`
+  + record `5111107`; recoverable `recover/pre-legacy-exynos-restore` + tag.
+- Kernel: iOS 26.5 XNU `xnu-12377.121.6`, Darwin 25.5.0; `LC_BUILD_VERSION
+  platform=ios minos=26.5.0 sdk=26.5.0`. Kernel artifact `16049012117`
+  (`xnu-kernel-binary-ios26.5`, `kernel.m30lte`, 18,739,704 B); kernel SHA-256
+  **`f44519bcaddc84f7771686db2049b262bf62734975eb2666089b290888581c70`**
+  — re-downloaded + verifier re-run PASS; local copy `.tmp/kart/kernel.m30lte`
+  checksum match; known-good `a42c4b…3de7a6`, `93545a9a…07a6c` preserved.
+- Shim CI artifact `16047373147`; shim-artifact `Image`
+  `726a759f…596f179`; previous test image `shim-boot.img` `9c073572…`.
+- Previous attempt: test `BOOT` flash accepted upload; reboot → user
+  reported **boot loop**; device fell back to **recovery**; no XNU/shim
+  markers in captured pstore; **no rollback performed**; nothing re-flashed.
+
+### Blocking safeguards (STOP before any write; nothing written this session)
+1. **No physical device connected.** `adb devices` empty; `fastboot devices`
+   empty; `heimdall detect` no download-mode; `lsusb` no Samsung device;
+   `adb kill-server`/restart attempted; cannot verify **SM-M305F** identity,
+   `m30lte`, `ro.product.device`, bootloader `M305FDDU8CVK1`, serial
+   `320081735bb166a3`, current mode (recovery/download/system), or `adb`
+   recovery logs. Cannot confirm `BOOT` is writable.
+2. **Original BOOT backup + rollback image not available/found.** No readable
+   backup at `m30-boot-original/boot.img`, `backup/`, `recovery/`, repo,
+   `/home/tejas`, `/tmp`, `/root`, `/opt`, `/srv`, `/mnt`, `/var/tmp`, or
+   home; `.gitignore` lists `m30-boot-original/`, `backup/`, `recovery/`
+   (device dumps not in git); `m30-boot-original` checksum recorded
+   historically `469c12d2d304ff4b2f07ea89ff1bc329a77f8f73037420aa260c9e68db441e78`
+   (NOTES 2026-11-18; also `469c12d2...441e78`) but **not re-readable or
+   re-verified**; **original BOOT backup was skipped per user in previous
+   session**; no original-BOOT recovery image proven. Because no original
+   BOOT backup + tested rollback + currently flashed content readback exist,
+   writing BOOT would leave rollback unproven → stop.
+3. **No new recovery logs pulled.** Device absent. Preserved failed-boot
+   pstore + recovery evidence unchanged (checksums verified; nothing
+   overwritten).
+
+### Failed-boot pstore + recovery evidence preserved (this session did not modify)
+- `validation/bootlog/pmsg-20261207T085510Z.bin` `3da452cb…f4eb`
+- `validation/bootlog/pmsg-20261207T085530Z.bin` `3da452cb…f4eb`
+- `validation/bootlog/bootlog-20261207T085510Z.jsonl` `b3bf89f5…a8b`
+- `validation/bootlog/bootlog-20261207T085530Z.jsonl` `3832fcaf…e23`
+- `pstore_logs/pmsg-ramoops-0` `3079f366…d4f`
+- Re-inspected `m30_bootlog inspect` (27 records) + merged export; content
+  matches; pstore contains recovery/adbd + `ArmToArm64Assembler` + history;
+  **no shim execution marker, no `M30LTE EARLY`, no XNU `_start_first_cpu`,
+  no `arm_init`, no `m30_early`, no `M30 IRT`, no userspace**; no XNU
+  progress; cannot claim XNU entry.
+- Recovery observed read-only in recovery session: `/cache/recovery/` has
+  `intent`, `last_log.gz`, `log.gz`, `recovery.fstab`, `storage.fstab`,
+  `.version`; `/sys/class/recovery/state` absent. Not pulled this session
+  (no device).
+
+### Compare previous failure vs restored Exynos initialization
+- Previous pstore shows recovery-mode adbd restarts + `ArmToArm64Assembler`
+  + `cutils-trace`; absence of shim/XNU markers cannot separate shim-not-
+  executed vs shim-ran-without-XNU vs XNU-hung-pre-pmsg because shim
+  console is framebuffer-only, not pstore; no XNU `0406` pmsg mirror output
+  present. No concrete handoff/startup/GICv2/timer/CPU/boot-image defect
+  shown by the evidence; cannot pick another attempt; **must not blindly
+  repeat same failed image.** Software-side conflicts already removed in
+  restoration commit `7b44048` (duplicate `EXYNOS7904` proc-reg; restored
+  single `M30LTE` cache-line; removed `-DEXYNOS7904`; corrected `main`
+  accidental duplicate; kept `UCONFIG_PMAP_PPL` + `1028` rather than
+  conflicting `1021/1022`; iOS-26.5 layers intact); CI green.
+
+### Build + verify (no device; done offline; iOS 26.5 NOT iOS 16)
+- **Shim + payload rebuilt.** `tools/mkadt.py` authoritative ADT
+  `m30_adt_expected` 10,180 B sha256 `2dc36c05…577`; `mkpayload.py` +
+  `.tmp/kart/kernel.m30lte` + `/tmp/m30_auth.adt` → `/tmp/m30_payload.bin`
+  sha256 `e45396825827aa329097da2527da017795a5bc493e68fac9ca2d4b6325b89470`;
+  cmdline `debug=0xc serial=3 cpus=1 keepsyms=1`.
+- **`bash shim/build.sh /tmp/m30_payload.bin`.** Final test BOOT image
+  copied to `.tmp/first-boot-final/shim-boot-7b44048-dd84072b2a6f9feb.img`.
+- **Checksums (`.tmp/first-boot-final/checksums.txt`; verified):**
+  - `shim/out/shim-boot.img` (source; copied artifact in `.tmp/first-boot-final/`)
+  - **`shim-boot.img` (BOOT flashable) 18,944,000 B sha256
+    `dd84072b2a6f9feb9d7af6607d9c03364fa9c7ab4cdaa03b3971364d30847f50`**
+  - shim `Image` 184,320 B sha256
+    `8d4fde07ba7c9bc4d8b56f1828b6c10462c449e471818757bcdf374c2f52a782`
+  - payload sha256 `e45396825827aa329097da2527da017795a5bc493e68fac9ca2d4b6325b89470`
+  - kernel `kernel.m30lte` 18,739,704 B sha256
+    `f44519bcaddc84f7771686db2049b262bf62734975eb2666089b290888581c70`
+- Boot-image structure readable (`unpack_bootimg`, **NOT** acceptance
+  proof): `ANDROID!`, header v2, page 4096, kernel 184,320 B, ramdisk
+  18,751,328 B, kernel_offset `0x8000`, ramdisk_offset `0x1000000`, `base
+  0`, `dtb_offset`, `tags_offset`, repo `mkbootimg`. **Samsung S-Boot/ABL
+  acceptance, shim load address, boot-image acceptance NOT verified.**
+- **Tests:** `test_exynos7904` 6/6; `test_adt_consistency` 7/7;
+  `test_handoff_trace` 7/7; `test_shim_packaging` 4/4; shim payload/FDT/
+  payload validator + `-Werror` + ABS-reloc rejected; `mkadt`; `mkpayload`;
+  kernel verifier PASS + `LC_BUILD_VERSION ios/26.5/26.5`; iOS 26.5 (not
+  iOS 16); `m30lte` target. Final kernel `LC_BUILD_VERSION` rechecked.
+- **Final image intended ONLY for SM-M305F `m30lte`; checksum verified;
+  no device identity re-verified because no device attached.**
+- Shim artifact `16047373147`, kernel artifact `16049012117`; shim CI
+  `47793536441` + `47793570165`; kernel CI `47793564001`. No new artifacts
+  required this session; no CI re-run needed (no source changes).
+
+### Milestones (honest distinction; nothing beyond is claimed)
+1. Samsung accepting image — **previous session: accepted upload; current
+   session: no attempt**; NOT proof of XNU.
+2. Shim executing — **not confirmed**.
+3. XNU entry — **not confirmed**.
+4. `arm_init` + subsequent kernel init — **not confirmed**.
+5. Native iOS userspace starting — **not confirmed**.
+**Physical attempts this session:** 0. **Physical attempts in project so
+far (relevant):** 1 prior test BOOT + controlled boot attempt in earlier
+session (boot loop→recovery; no XNU evidence; no rollback); other
+historical attempts on `main` not repeated. **Do not call boot successful.**
+
+### Rollback
+- Not performed this session. Original BOOT backup + rollback image **not
+  verified available**; cannot restore verified original BOOT. Because no
+  write occurred, no rollback was needed. Protective preconditions for any
+  future write: device `m30lte`/SM-M305F verified; exact image checksum;
+  original BOOT readback backup `469c12d2…441e78` verified readable + saved
+  outside repo; rollback `heimdall flash --BOOT <original-BOOT-backup>` /
+  Odin BOOT-only restore ready + readback checksum match; write only BOOT.
+
+### Data protections (confirmed)
+**No physical device operations this session.** No BOOT write. No flashing.
+No reboot. **USERDATA never written, formatted, erased, or wiped. SYSTEM
+never written. RECOVERY never written.** No bootloader changes. No
+repartitioning. No unlocking. No factory reset. No rollback. Original BOOT
+backup preserved. Original BOOT backup `469c12d2…` not modified; no other
+artifact/checksum removed. Only BOOT would ever be written in future, after
+all safeguards. Nothing claimed booted. No branch merge/reset; `main`,
+`arena`, others untouched.
