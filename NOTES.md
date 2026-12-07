@@ -4729,3 +4729,143 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
 ### Next steps / remaining work
 - Physical M30 bootloader handoff remains the only unverified link; see
   docs/M30_BOOT_PACKAGE.md section 5.
+
+## 2026-12-07 — Restore legacy Exynos 7904 implementation on iOS 26.5 (reuse-experimental; no device ops)
+
+### Objective
+Restore the older, proven Exynos 7904 platform implementation from `main`
+(donor; not modified; no merge/reset), replacing conflicting newer Exynos
+implementation in `reuse-experimental`, while preserving NON-NEGOTIABLE iOS
+26.5: XNU `xnu-12377.121.6` source, `M30LTE`, Darwin 25.5.0, iPhoneOS/iOS
+SDK, `LC_BUILD_VERSION platform=ios minos=26.5 sdk=26.5`, current boot_args,
+ADT/payload packaging, shim/boot packaging, CI, verifier. Samsung Galaxy M30
+SM-M305F `m30lte`, Exynos 7904/S5E7904. No A30/A55; no invented hardware;
+`hardware_verified=0`; UNRESOLVED retained. Target remains iOS 26.5, not
+iOS 16. No physical device operations/flashing/reboot/partition writes.
+
+### Recoverable reference
+- Branch `recover/pre-legacy-exynos-restore` + tag
+  `recover/pre-legacy-exynos-restore-41785d5` at baseline HEAD
+  `41785d5bfdb865344d527cb8f8cbb494c3d5f642`. Preserved; pushed to origin.
+- Existing artifacts/checksums preserved incl. `a42c4b…3de7a6`, `93545a9a…07a6c`,
+  artifact `16040835717`, shim `Image` `8d4fde07…`; original BOOT backup
+  untouched (checksum historically `469c12d2…441e78`, not re-read; **boot
+  backup check skipped per user**); nothing in `main`, `arena`, other
+  branches, `pstore`, `validation`, `docs` prior history was removed.
+
+### Inventory (evidence)
+- `git diff main reuse-experimental`; `git diff --name-status`; merge-base
+  `e5f4147`; main tip `e5f4147`; reuse-experimental baseline `41785d5`.
+- Nothing was removed going `main`→`reuse-experimental`. XNU source trees
+  (`osfmk`, `bsd`, `pexpert`, `iokit`, `libkern`, `libsa`, `san`, `security`,
+  `config`), `xnu/osfmk/arm64/m30_early.c`, `config/MASTER.arm64.m30lte`
+  identical; `patches-minimal/*` identical; most rebased patches identical.
+- reuse-experimental additions: `shim/*`, `docs/M30_BOOT_PACKAGE.md`, tools
+  (ADT/handoff/shim/kernel verifier; `adt_source`, `analyze_adt`,
+  `mkadt`, `mkpayload`, `qemu-m30lte`, `verify_m30_kernel`, `test_*`), new
+  patches `1014a/1014b/1014c`, `1028`, `1029`, `1030-1035`, `9998b`, and
+  `xnu-clean`, `docs`, `.tmp`, CI shim test; iOS26.5 workflow updates.
+- Differing platform patches restored/corrected vs `main`, NOT reverted when
+  revert would break: `0004` reuse version restores `#elif defined (M30LTE)`
+  `MMU_I_CLINE=6`/`MMU_CLINE=6`, `M30LTE` board config (GICv2 `HAS_GIC_V2=1`
+  `HAS_GIC_V3=0`, `NO_MONITOR`, `NO_ECORE`, `ARM_ARCH_TIMER`, MPIDR,
+  `MAX_*`, `M30LTE_VTIMER_INTID=27`, `GIC_SPURIOUS_IRQ`, …), `M30LTE.h`,
+  `#if !VMAPPLE && !defined(M30LTE)`, removes `main`'s accidental duplicate
+  `#elif defined(M30LTE)`. `main` `1014` is corrupt; reuse `1014` corrected
+  + `1014a/1014b/1014c`. `9000` reuse extends `main`. `9998e` reuse repairs
+  `main`. `main` corrupt/old `1014`, conflicting `1021`/`1022`, `1024`
+  not restored over working iOS26.5 `1028`. `M30LTE` name; no M20LTE copy.
+
+### Changes in this commit
+1. `xnu/patches-ios27-rebased/1027-exynos7904-proc-reg.patch` — **deleted**.
+   Newer `#elif defined(EXYNOS7904)` `MMU_I_CLINE/MMU_CLINE` branch is
+   incompatible/duplicate with restored `#elif defined(M30LTE)`; `M30LTE`
+   branch comes first; removing avoids duplicate/conflicting init. Verified
+   `EXYNOS7904` referenced nowhere else after removing `-DEXYNOS7904`.
+2. `xnu/patches-ios27/9000-ios27-m30lte-config.patch` — **remove
+   `-DEXYNOS7904`.** Keep `-DARM64_BOARD_CONFIG_M30LTE`, `-DSOC_CONFIG_m30lte`,
+   `-march=armv8-a+crypto`, `-fno-ptrauth-calls`,
+   `-D__ARM64E_PTRADDR_QUARTER=0`; keep `MACHINE_FLAGS_ARM64_M30LTE`; keep
+   `M30LTE`; keep `UCONFIG_SPTM`, `UCONFIG_EXCLAVES`, `UCONFIG_PMAP_PPL`,
+   `NOS_ARM_PMAP`, `NOS_ARM_ASM`, `ARM64_BOARD_CONFIG_M30LTE`; keep
+   `MASTER.arm64.M30LTE[.iPhoneOS]`. No hardware values changed.
+3. `.github/workflows/xnu-tahoe-build.yml` — **remove
+   `xnu/patches-ios27-rebased/1027-exynos7904-proc-reg.patch`** from
+   `CORE_PATCHES`; `COUNT -eq 19`→`COUNT -eq 18`. No CI/iOS26.5/verifier
+   weakening. No build-system iOS16/iOS26.5 changes.
+4. Docs `docs/LEGACY_EXYNOS7904_RESTORATION.md` (full inventory, replaced
+   files, adapted functions, evidence, CI, blockers); this NOTES entry.
+5. No change to `m30_early.c`, `proc_reg.h`, `start.s`, `M30LTE.h`,
+   `board_config.h`, `mkadt`, `mkpayload`, `shim`, `tools/verify_m30_kernel`,
+   `tools/test_exynos7904`, `tools/fix_sources_all`, `docs/M30_BOOT_PACKAGE`.
+
+### What remains from `main`'s older proven implementation / already restored
+- `patches-minimal/0085-a5xelte-board-target`, `0086-a5xelte-gicv2-platform`,
+  `0099-a5xelte-architected-timer`, `0101`, `0104`, `0108`, `0110`,
+  `0400-m30lte-board-target`, `0402-m30lte-board-config-header`,
+  `0403-m30lte-hardware-overrides`, `9999d`, `0004`, `1015`, `1016`, `1017`,
+  `1017b`, `1018`, `1019`, `1020`, `1023`, `1024`, `1012`, `1010`, `1008`,
+  `0089`, `0091`, `0093`, `0104`, `0003`, `9998e`, etc.; corrected `0004`
+  single `#elif defined(M30LTE)` + `MMU_I_CLINE=MMU_CLINE=6`. See
+  `docs/LEGACY_EXYNOS7904_RESTORATION.md`.
+- Adapted functions: `m30_early_putc`, `m30_early_string`, `m30_early_mark`,
+  `m30_early_panic`, `m30_early_disable`, `m30_early_clear_row`,
+  `m30_secondary_entry`, `m30_device`, `m30lte_hardware_ready`, M30LTE
+  `common_start` adjustments, `m30_adt_restore`, `sweet_early_adt_readback`,
+  `m30_payload_validate`, `mkadt`/`mkpayload`, etc. (full list in doc).
+
+### Validation (local, no device; no kernel build on Linux/macOS-less host)
+- Final 18-patch list applied in order to pristine `xnu-clean` XNU 12377.121.6
+  scratch: **ALL-APPLIED-CLEAN**; `fix_sources_all.py` run; exactly one
+  `#elif defined (M30LTE)` Exynos proc_reg block; no `EXYNOS7904`;
+  `MMU_I_CLINE=6`; `MMU_CLINE=6`. `git apply` rejects `main` `1014`
+  corrupt; `main` `0004` accidental duplicate verified; `main` `1021`/`1022`
+  conflict analysis.
+- `tools/test_exynos7904.py` **6/6**; `tools/test_adt_consistency.py` **7/7**;
+  `tools/test_handoff_trace.py` **7/7**; `tools/test_shim_packaging.py` **4/4**.
+- `shim/build.sh` + payload + FDT + payload validator PASS; `mkadt` ADT sha
+  `2dc36c05…`; `mkpayload`; shim `Image` `8d4fde07…`; `Image.sha256`;
+  `shim-boot.img`; `LC_BUILD_VERSION` checks.
+- `tools/verify_m30_kernel.py` **PASS** `93545a9a…`, `a42c4b…`;
+  `LC_BUILD_VERSION platform=ios minos=26.5.0 sdk=26.5.0`; independent
+  `LC_BUILD_VERSION platform=2(ios) minos=26.5.0 sdk=26.5.0`; non-Mach-O
+  rejected; not iOS 16. Prior shim CI `47773098834` + kernel CI `47773100137`
+  remain; NEW runs recorded below when complete.
+- `python3 -m py_compile`; `yaml.safe_load`. No physical-device checks.
+
+### Failed-boot pstore + recovery evidence preserved (unchanged; checksums in doc)
+- `validation/bootlog/pmsg-20261207T085510Z.bin` sha256 `3da452cb…f4eb`
+- `validation/bootlog/pmsg-20261207T085530Z.bin` sha256 `3da452cb…f4eb`
+- `validation/bootlog/bootlog-20261207T085510Z.jsonl` sha256 `b3bf89f5…a8b`
+- `validation/bootlog/bootlog-20261207T085530Z.jsonl` sha256 `3832fcaf…e23`
+- `pstore_logs/pmsg-ramoops-0` sha256 `3079f366…4f`
+- Failed boot: test BOOT image flashed (`9c073572…24`); rebooted; user
+  reported **boot loop**; device in **recovery**; pstore pulled read-only;
+  recovery `/cache/recovery/{intent,last_log.gz,log.gz,...}` observed
+  read-only; no recovery logs pulled this assignment; no rollback; no
+  re-flash/re-reboot. No XNU progress claimed. Device not touched this
+  assignment. Original recovery/logs/artifacts not overwritten. User's
+  pstore capture watcher + `tools/m30_bootlog.py` + `0406` preserved;
+  credit user invention.
+
+### CI runs / artifacts / checksums
+- Kernel + shim runs for THIS commit appended below (run IDs, artifact IDs,
+  checksums, conclusions) once runs complete. Prior preserved green:
+  kernel `47773100137`, artifact `16040835717`; shim `47773098834`; known
+  kernel checksums `a42c4b…`, `93545a9a…`; etc.
+
+### Remaining hardware blockers (see doc for full list)
+ABL incoming regs/EL/MMU; real DTB + initrd + address + `/chosen`; shim
+load address; memory map/reservations; `M30_ADT_KVA_DELTA`; `deviceTreeP`
+ADT PA/KVA on hardware; restart `restart_reason`/`restart_magic`; `PSHOLD`;
+`machineType`; `CNTFRQ_EL0`; PSCI; GICv2 bases/INTIDs verified; eMMC
+verified; framebuffer verified; `m30lte` secure/boot contract; Odin/Heimdall
++ ABL BOOT v2 acceptance; **original BOOT rollback verified on hardware;
+physical boot + XNU execution + iOS 26.5 boot on SM-M305F NOT achieved in
+this assignment.**
+
+### Scope
+No merge/reset; no main/arena modifications; no device ops. `.v55_check`
+submodule-dirty mode change at checkout was pre-existing, untracked junk not
+committed; `.tmp`, `xnu-clean`, `xnu-test-final`, scratch outputs not
+committed. No claim physical boot.
