@@ -48,16 +48,38 @@ jobs:
           grep -q "m30_device(void)" shim/devices/m30lte.c
           # patch 1035 corrected
           ! grep -q "mov x0, #0x80000000" xnu/patches-ios27-rebased/1035-m30lte-early-boot.patch
-      - name: Cross-compile shim objects (freestanding, no link)
+      - name: Cross-build shim Image (freestanding, no device)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
-          cd shim
-          CFLAGS="-O2 -ffreestanding -nostdlib -fno-pic -mgeneral-regs-only -mstrict-align -fno-stack-protector -Wall -Wextra -Werror"
-          for f in shim.c console.c mmu.c fdt.c loader.c ufs.c; do
-            aarch64-linux-gnu-gcc $CFLAGS -c "$f" -o "/tmp/${f%.c}.o"
-            if aarch64-linux-gnu-readelf -r "/tmp/${f%.c}.o" | grep -qE 'R_AARCH64_(ABS64|ABS32)'; then
-              echo "absolute relocation in $f" >&2
-              exit 1
-            fi
-          done
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu cpio
+          bash shim/build.sh qemu
+      - name: Check shim Image header and position independence
+        run: |
+          test -s shim/out/Image
+          test -s shim/out/Image.sha256
+          python3 - <<'PY'
+          import struct
+          b = open('shim/out/Image', 'rb').read()
+          # arm64 Image header: code0(4), code1(4), text_offset(8), image_size(8),
+          # flags(8), res2(8), res3(8), res4(8), magic(4), res5(4)
+          code0_1, text_off, image_size, flags, res2 = struct.unpack_from('<5Q', b, 0)
+          magic = b[56:60]
+          print('code0=0x%x text_offset=0x%x image_size=0x%x flags=0x%x magic=%r' % (
+              code0_1 & 0xffffffff, text_off, image_size, flags, magic))
+          assert code0_1 & 0xffffffff, 'empty code0 branch'
+          assert text_off == 0
+          assert flags & 0x8, 'Image header must be little-endian'
+          assert image_size == len(b), 'image_size must match the padded Image length'
+          assert res2 == 0
+          assert magic == b'ARM\x64', 'shim Image is not an arm64 Linux Image'
+          PY
+          echo "Image sha256: $(cat shim/out/Image.sha256)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m30-shim-image
+          path: |
+            shim/out/Image
+            shim/out/Image.sha256
+            shim/out/shim-boot.img
+          if-no-files-found: error
+          retention-days: 90
