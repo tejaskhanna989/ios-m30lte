@@ -4688,3 +4688,25 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
 - Wait for kernel CI run `47773100137` to complete green; record artifact ID + SHA-256.
 - Confirm both `a42c4b…` and `93545a9a…` kernel artifacts are retained (90-day retention).
 - Physical boot remains unverified (readiness gate rejects unresolved values).
+
+## 2026-12-07 — kernel CI green after verifier fix (REUSE-EXPERIMENTAL)
+
+- Kernel CI run `47773100137` (workflow `M30LTE iOS 26.5 XNU Kernel Build (Tahoe 26)`,
+  head `a2fa050755adf05a3ace06d5019163e83d99fa4b`) → **success** (finished
+  2026-12-07T07:57:53Z).
+- The run rebuilt the kernel from the same 19-patch stack and the
+  "Verify exact M30 kernel binary" step (now with `set -o pipefail`) plus the
+  corrected verifier → **PASS**, including the hard
+  `LC_BUILD_VERSION platform=ios minos=26.5.0 sdk=26.5.0` assertion.
+- Kernel binary artifact `xnu-kernel-binary-ios26.5` (id `16040835717`) retained,
+  not expired (expires 2027-03-07), i.e. 90-day retention is effective.
+- Prior successful artifacts preserved: kernel `a42c4b7575…` (run `47665913145`,
+  artifact `15995317469`) and kernel `93545a9aac2…` (run `47671893346`, artifact
+  `15995317469`); both SHA-256 verified locally with the corrected verifier.
+- Commits on `reuse-experimental` after the defect fix: `a2fa050` (verifier),
+  `9f817ed` (NOTES).
+
+### Next steps / remaining work
+- Physical boot remains unverified (readiness gate rejects unresolved values);
+  no device operations were performed.
+- Remaining hardware-dependent blockers unchanged (see `docs/M30_BOOT_PACKAGE.md`).
