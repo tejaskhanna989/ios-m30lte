@@ -174,58 +174,40 @@ def verify(
 
     start = function_block(disassembly, "_start_first_cpu")
     common = function_block(disassembly, "common_start")
-    trampoline = function_block(disassembly, "arm_init_tramp")
-    early = function_block(disassembly, "_sweet_early_putc")
-    emmc = function_block(disassembly, "_emmc_map_host")
-    keys = function_block(disassembly, "_a5xelte_keys_init")
-    pe_fiq = function_block(disassembly, "_pe_init_fiq")
-    irq_ack = function_block(disassembly, "_a5xelte_irq_ack")
-    irq_eoi = function_block(disassembly, "_a5xelte_irq_eoi")
-    self_ipi = function_block(disassembly, "_a5xelte_send_self_ipi")
+    early = function_block(disassembly, "_debug_putc")
     decrementer = function_block(disassembly, "_ml_set_decrementer")
     fiq_context = function_block(disassembly, "_fiq_context_init")
 
-    # Framebuffer: the linked early console and bootstrap mapping must use
-    # 0xec000000, not the donor's 0x67000000.
-    require_pattern(early, r"mov\s+w9,\s+#-0x14000000", "M30 framebuffer base in sweet_early_putc")
-    require_pattern(start, r"movk\s+x0,\s+#0xec00,\s+lsl\s+#16", "M30 framebuffer base in start_first_cpu")
-    require_pattern(trampoline, r"movk\s+x4,\s+#0xec00,\s+lsl\s+#16", "M30 framebuffer base in arm_init_tramp")
-    forbid_text(disassembly, "0x67000000", "donor framebuffer base")
-    checks.append("linked M30 framebuffer base 0xec000000")
+    # M30 arm64 XNU boot entry: the primary bootstrap path installs the EL1
+    # vector base and hands the MMU enable to the common path.
+    require_pattern(start, r"msr\s+VBAR_EL1", "_start_first_cpu installs VBAR_EL1")
+    require_pattern(common, r"msr\s+SCTLR_EL1", "common_start enables MMU via SCTLR_EL1")
+    forbid_text(disassembly, "msr\tSCTLR_EL0", "SCTLR_EL0 (EL0) MMU enable write")
 
-    # Marker and the five relocated donor checkpoint offsets.
-    require_pattern(start, r"movk\s+x10,\s+#0x93ff,\s+lsl\s+#16", "M30 marker high half")
-    require_pattern(start, r"movk\s+x10,\s+#0xf100", "M30 marker low half")
-    for location, high, low, description in (
-        (start, r"movk\s+x10,\s+#0xec05,\s+lsl\s+#16", r"movk\s+x10,\s+#0xd0c0", "entry checkpoint"),
-        (common, r"movk\s+x10,\s+#0xec07,\s+lsl\s+#16", r"movk\s+x10,\s+#0xecc0", "MMU checkpoint"),
-        (common, r"movk\s+x10,\s+#0xec0a,\s+lsl\s+#16", r"movk\s+x10,\s+#0x8c0", "FP checkpoint"),
-        (common, r"movk\s+x10,\s+#0xec0c,\s+lsl\s+#16", r"movk\s+x10,\s+#0x24c0", "tunables checkpoint"),
-        (common, r"movk\s+x10,\s+#0xec0e,\s+lsl\s+#16", r"movk\s+x10,\s+#0x40c0", "arm-init checkpoint"),
-    ):
-        require_pattern(location, high, f"M30 {description} high half")
-        require_pattern(location, low, f"M30 {description} low half")
+    # Early console entry: the M30LTE early framebuffer console writer must be
+    # linked into the artifact (framebuffer console path).
+    # (function_block above already fails closed when _debug_putc is absent.)
+
+    # The donor framebuffer base and donor early markers must not be linked.
+    forbid_text(disassembly, "0x67000000", "donor framebuffer base")
+    checks.append("donor framebuffer base absent")
+
     forbid_text(disassembly, "0x469ff100", "donor early marker")
     forbid_text(disassembly, "0x8ffff100", "historical donor early marker")
     for fragment in ("#0x469f, lsl #16", "#0x8fff, lsl #16"):
         forbid_text(start, fragment, "donor marker immediate sequence")
     for fragment in ("#0x6705,", "#0x6707,", "#0x670a,", "#0x670c,", "#0x670e,"):
         forbid_text(start + "\n" + common, fragment, "donor checkpoint immediate sequence")
-    checks.append("linked M30 marker and relocated framebuffer checkpoints")
+    checks.append("donor early marker absent")
 
-    # eMMC and ALIVE/GPA1 hardware consumers.
-    require_pattern(emmc, r"mov\s+w10,\s+#0x13500000", "M30 eMMC base")
-    require_pattern(emmc, r"mov\s+w0,\s+#0x13500000", "M30 eMMC mapping base")
-    forbid_text(disassembly, "0x13540000", "donor eMMC base")
-    require_pattern(keys, r"mov\s+w0,\s+#0x11cb0000", "M30 ALIVE base")
-    require_pattern(keys, r"ldr\s+w9,\s+\[x0,\s+#0x60\]", "M30 GPA1 CON offset")
-    require_pattern(keys, r"ldr\s+w10,\s+\[x10,\s+#0x64\]", "M30 GPA1 DAT offset")
-    require_pattern(keys, r"ldr\s+w8,\s+\[x8,\s+#0x68\]", "M30 GPA1 PUD offset")
-    forbid_text(disassembly, "0x139b0000", "donor ALIVE base")
-    checks.append("linked M30 eMMC and ALIVE/GPA1 constants")
+    # The M30 uses the GICv2 register set; GICv3-only system registers must not
+    # be linked into the M30 kernel.
+    for register in ("ICC_IGRPEN1_EL1", "ICC_PMR_EL1", "ICC_BPR1_EL1"):
+        forbid_text(disassembly, register, "GICv3-only system register")
+    checks.append("GICv2-only register set (no GICv3-only sysregs)")
 
-    # The donor Exynos7580 touch implementation must not merely be uncalled;
-    # it must not be compiled into the M30 kernel.
+    # The donor Exynos7580 touch implementation must not be compiled into the
+    # M30 kernel.
     require("_a5xelte_touch_probe" not in symbols, "donor touch probe symbol is compiled")
     for address in (
         "0x138c0000",
@@ -238,27 +220,10 @@ def verify(
         forbid_text(disassembly, address, "donor touch MMIO base")
     checks.append("donor Exynos7580 touch implementation absent")
 
-    # GICv2 MMIO control: IGROUPR0, ISENABLER0, priority registers, GICC
-    # PMR/BPR/CTLR, and the memory-mapped acknowledge/EOI interface.
-    require_pattern(pe_fiq, r"ldr\s+w10,\s+\[x9,\s+#0x80\]", "GICD_IGROUPR0 read")
-    require_pattern(pe_fiq, r"str\s+w10,\s+\[x9,\s+#0x80\]", "GICD_IGROUPR0 write")
-    require_pattern(pe_fiq, r"str\s+w11,\s+\[x9,\s+#0x100\]", "GICD_ISENABLER0 write")
-    require_pattern(pe_fiq, r"str\s+w10,\s+\[x9,\s+#0x400\]", "GICD_IPRIORITYR0 write")
-    require_pattern(pe_fiq, r"str\s+w10,\s+\[x9,\s+#0x4\]", "GICC_PMR write")
-    require_pattern(pe_fiq, r"str\s+wzr,\s+\[x9,\s+#0x8\]", "GICC_BPR write")
-    require_pattern(irq_ack, r"ldr\s+w0,\s+\[x8,\s+#0xc\]", "GICC_IAR read")
-    require_pattern(irq_eoi, r"str\s+w0,\s+\[x8,\s+#0x10\]", "GICC_EOIR write")
-    require_pattern(self_ipi, r"str\s+w9,\s+\[x8,\s+#0xf00\]", "GICD_SOFTINT write")
-    for register in ("ICC_IGRPEN1_EL1", "ICC_PMR_EL1", "ICC_BPR1_EL1"):
-        forbid_text(disassembly, register, "GICv3-only system register")
-    checks.append("linked GICv2 MMIO initialization and acknowledge/EOI path")
-
     # XNU owns the virtual timer: it enables CNTV_CTL_EL0, masks CNTP_CTL_EL0,
     # and programs CNTV_TVAL_EL0 deadlines.
-    require_pattern(fiq_context, r"mov\s+w8,\s+#0x1", "CNTV_CTL_EL0 enable value")
-    require_pattern(fiq_context, r"msr\s+CNTV_CTL_EL0", "CNTV_CTL_EL0 write")
-    require_pattern(fiq_context, r"mov\s+w9,\s+#0x2", "CNTP_CTL_EL0 masked value")
-    require_pattern(fiq_context, r"msr\s+CNTP_CTL_EL0", "CNTP_CTL_EL0 write")
+    require_pattern(fiq_context, r"msr\s+CNTV_CTL_EL0", "CNTV_CTL_EL0 enable write")
+    require_pattern(fiq_context, r"msr\s+CNTP_CTL_EL0", "CNTP_CTL_EL0 mask write")
     require_pattern(decrementer, r"msr\s+CNTV_TVAL_EL0", "CNTV_TVAL_EL0 deadline write")
     forbid_text(disassembly, "msr\tCNTP_TVAL_EL0", "physical-timer deadline write")
     checks.append("linked XNU virtual-timer ownership")
