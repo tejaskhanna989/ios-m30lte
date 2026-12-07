@@ -4869,3 +4869,116 @@ No merge/reset; no main/arena modifications; no device ops. `.v55_check`
 submodule-dirty mode change at checkout was pre-existing, untracked junk not
 committed; `.tmp`, `xnu-clean`, `xnu-test-final`, scratch outputs not
 committed. No claim physical boot.
+
+## 2026-12-07 — CI + artifacts for legacy Exynos restoration commit `7b44048`
+
+### Commit / branch
+- Restoration commit: `7b4404890cb43451a8644dc700a4c12ad7c19df0`
+  `Restore legacy Exynos 7904 proc-reg; drop conflicting EXYNOS7904 path
+  (iOS 26.5 kept)`, pushed to `reuse-experimental`.
+- Recoverable reference branch `recover/pre-legacy-exynos-restore` + tag
+  `recover/pre-legacy-exynos-restore-41785d5` → `41785d5…`, pushed.
+- No merge into `main`/`arena`; `main` unmodified; no reset; no physical
+  device ops. iOS 26.5 preserved. This record commit adds no code.
+
+### Kernel CI (this restoration)
+- Run `47793564001`, workflow `M30LTE iOS 26.5 XNU Kernel Build (Tahoe
+  26)`, `workflow_dispatch`, `reuse-experimental`, head `7b440489…` →
+  **success** (build 19m1s). 
+- Steps green incl. `Apply core M30LTE patch set` (**18** patches; was 19;
+  removed `1027`), `Verify M30LTE platform identity`, `Build XNU kernel …
+  iOS 26.5 / Darwin 25.5.0, M30LTE`, `Verify libfirehose_kernel`,
+  `Verify XNU target (iOS vs OSX)`, **`Verify exact M30 kernel binary`**.
+- `LC_BUILD_VERSION platform=ios minos=26.5.0 sdk=26.5.0`; verifier output
+  `"result": "PASS"`; **not iOS 16.** Re-run locally on downloaded artifact
+  → PASS.
+- Kernel artifact `xnu-kernel-binary-ios26.5` **id `16049012117`**,
+  `kernel.m30lte`, **18,739,704 B**, SHA-256
+  **`f44519bcaddc84f7771686db2049b262bf62734975eb2666089b290888581c70`**;
+  artifact `kernel.m30lte.sha256`; inner checksum matches; `expired=false`;
+  expires `2027-03-07` (90-day retention); `.sha256` file sha `d8b65f96…`.
+- Additional artifacts: `xnu-kernel-framework-ios26.5` id `16049048429`;
+  `xnu-build-tree-ios26.5` id `16049735757`. 
+- Annotations are non-fatal build-log `X`-prefixed noise + Node.js-20
+  deprecation; conclusion `success`. Pre-existing failure noise inside
+  successful `install` steps not a check failure.
+- Known-good preserved: `a42c4b…3de7a6`, `93545a9a…07a6c`, `a42c4b…`
+  artifact `15995317469`, `93545a9a…` artifact `15995317469`, kernel CI
+  `47773100137` artifact `16040835717`, etc.
+
+### Shim CI (this restoration commit `7b44048`)
+- Run `47793536441` (push) → **success**; run `47793570165`
+  (workflow_dispatch) → **success**; workflow `M30 shim + M30LTXNU
+  packaging tests (no device)`; head `7b440489…`.
+- Artifact `m30-shim-image` **id `16047373147`**; `Image` **SHA-256
+  `726a759f85ed5f0e0db310d9aac20a70e137d15bb7ea70defa9d1bfb67e67496`**;
+  `Image.sha256` contains `726a759f…`; `expired=false`; `expires_at`
+  `2027-03-07`. CI builds `bash shim/build.sh qemu`.
+- Local shim build `bash shim/build.sh /tmp/m30_payload.bin`:
+  `Image` `8d4fde07ba7c9bc4d8b56f1828b6c10462c449e471818757bcdf374c2f52a782`;
+  `Image.sha256`; `shim-boot.img`
+  `9c0735725c0bc20fb9965f1c653098c846bf23a20b20efc102cd4cc932d72624`
+  (18,944,000 B); `Image` 184,320 B. `shim-boot.img` local build in working
+  tree; not committed (`shim/out/` git-ignored); not flashed.
+- Tests (local + CI): payload validator malformed/truncated/overlap/bounds/
+  ADT rejected; FDT `/chosen` nesting/root isolation/misalignment/truncation;
+  shim `-Werror`; ABS reloc rejected; `mkadt` `2dc36c05…`; `mkpayload`
+  roundtrip; boot_args 1152 / `bootFlags@1136` / `memSizeActual@1144` /
+  seg table `0x448`; `LC_BUILD_VERSION`; etc.
+
+### What was replaced / restored / adapted (full list in
+### `docs/LEGACY_EXYNOS7904_RESTORATION.md`)
+- `xnu/patches-ios27-rebased/1027-exynos7904-proc-reg.patch` **deleted**;
+  `#elif defined(EXYNOS7904)` duplicate proc_reg cache-line path removed.
+- `xnu/patches-ios27-rebased/0004-m30lte-machine-config.patch` proven
+  `#elif defined(M30LTE)` `MMU_I_CLINE=6` `MMU_CLINE=6`; accidental
+  duplicate removed (vs `main`); `M30LTE` board config incl. GICv2
+  `HAS_GIC_V2=1`, `HAS_GIC_V3=0`, `NO_MONITOR`, `NO_ECORE`, `ARM_ARCH_TIMER`,
+  `M30LTE_VTIMER_INTID=27`, `GIC_SPURIOUS_IRQ`, `M30LTE_IPI_SGI`, `M30LTE.h`;
+  `#if !VMAPPLE && !defined(M30LTE)`.
+- `xnu/patches-ios27/9000-ios27-m30lte-config.patch` **`-DEXYNOS7904`
+  removed**; `-DARM64_BOARD_CONFIG_M30LTE`, `-DSOC_CONFIG_m30lte`; `M30LTE`;
+  `UCONFIG_SPTM`, `UCONFIG_EXCLAVES`, `UCONFIG_PMAP_PPL`, `NOS_ARM_PMAP`,
+  `NOS_ARM_ASM`, `MACHINE_FLAGS_ARM64_M30LTE`, `MASTER.arm64.M30LTE*`.
+- `xnu/patches-minimal/*` proven `0400`, `0402`, `0403`, `0085`, `0086`,
+  `0099`, `0101`, `0104`, `0108`, `0110`, `9999d`, `0004`, etc.; rebased
+  `1015`, `1016`, `1017`, `1017b`, `1018`, `1019`, `1020`, `1023`, `1024`,
+  `1012`, `1010`, `1008`, `9998b`, `9998e`, `9999c` lineage checked; `main`
+  `1014` **corrupt** → reuse corrected `1014`+`1014a/b/c`; `main` `0004`
+  accidental duplicate → removed; `main` `1021`/`1022` **conflicts** with
+  `UCONFIG_PMAP_PPL` + `1028-pmap-nomonitor` → not restored; `main` `1024`
+  duplicate-fix → safety in `fix_sources_all`. No iOS-16 restoration.
+- `m30_early.c` `m30_early_putc`/`m30_early_mark`/`m30_early_panic`/
+  `m30_early_disable`/`m30_secondary_entry`; `m30_device`;
+  `m30lte_hardware_ready`; `m30_payload_validate`; shim `m30lte_config`;
+  `m30_adt_restore`; `deviceTreeP`; `boot_args`; `mkadt`; `mkpayload`;
+  `M30LTE` name; `m30lte`; no hardware invention.
+
+### Preserved failed-boot pstore + recovery + artifacts
+- `validation/bootlog/pmsg-20261207T085510Z.bin` `3da452cb…`
+- `validation/bootlog/pmsg-20261207T085530Z.bin` `3da452cb…`
+- `validation/bootlog/bootlog-20261207T085510Z.jsonl` `b3bf89f5…`
+- `validation/bootlog/bootlog-20261207T085530Z.jsonl` `3832fcaf…`
+- `pstore_logs/pmsg-ramoops-0` `3079f366…`
+- Original BOOT backup `469c12d2…441e78` reference preserved; not read/
+  written/flashed this assignment (boot backup check **skipped per user**);
+  no rollback; no retry; no reboot; no re-flash. Device currently in
+  **recovery** from the earlier failed test boot; not touched this assignment.
+- Failed test-boot image `shim-boot.img` `9c073572…`; boot loop→recovery
+  reported; no XNU progress evidence; not claiming iOS boot. Recovery
+  `/cache/recovery/*` observed read-only earlier; no recovery log pull.
+- `docs/M30_BOOT_PACKAGE.md`, `docs/LEGACY_EXYNOS7904_RESTORATION.md`,
+  `tools/m30_bootlog.py`, pstore `0406`, `m30-patch-evidence`,
+  `m30-kernel-identity`, `xnu/patches*`, `shim`, verifier, preserved
+  artifacts `/tmp`, checksums, NOTES history intact. `.v55_check` pre-existing
+  submodule-dirty mode change untouched; scratch `.tmp`, `xnu-clean`,
+  `xnu-test-final`, `shim/out`, `out`, patch scratch not committed.
+
+### Scope checklist (all confirmed)
+NO physical device operations. NO flashing. NO reboot. NO BOOT write. NO
+USERDATA. NO SYSTEM. NO RECOVERY. NO bootloader change. NO repartition.
+NO unlock. NO factory reset. NO iOS-16 restoration. NO branch merge/reset.
+`main`, `arena`, `origin/main`, all other branches unmodified. `reuse-experimental`
++ preserved recover refs + tag pushed. iOS 26.5 + XNU + Darwin + SDK +
+boot_args + ADT + payload + shim + packaging + CI + verifier +
+LC_BUILD_VERSION intact. Physical boot NOT claimed.

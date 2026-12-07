@@ -216,11 +216,59 @@ Samsung Galaxy M30 SM-M305F (`m30lte`, Exynos 7904 / S5E7904)
   minos=26.5.0 sdk=26.5.0`, donor-absence, GICv2-only, virtual-timer;
   independent raw parse `LC_BUILD_VERSION platform=2 (ios) minos=26.5.0
   sdk=26.5.0`. Non-Mach-O input rejected. **Not iOS 16.**
-- `python3 -m py_compile`, workflow YAML `yaml.safe_load`. Shim CI + kernel
-  CI results (run IDs / artifacts / checksums) appended when runs complete.
+- `python3 -m py_compile`, workflow YAML `yaml.safe_load`. CI results
+  (run IDs / artifacts / checksums) in *CI runs* below.
 - iOS 26.5 kernel *compile* not possible on this Linux host (no Xcode +
   iPhoneOS SDK; XNU build is `macos-26` CI); kernel binary checks were run
   on the previously CI-built verified artifacts; **no physical boot.**
+
+## CI runs / artifacts / checksums (this restoration commit `7b44048`)
+
+**Commit SHA:** `7b4404890cb43451a8644dc700a4c12ad7c19df0`
+(+ follow-up record commit; no code changes) on `reuse-experimental`.
+Recoverable: `recover/pre-legacy-exynos-restore`, tag
+`recover/pre-legacy-exynos-restore-41785d5` → `41785d5bfdb865344d527cb8f8cbb494c3d5f642`.
+
+### Kernel — run `47793564001`, **success**
+- Workflow `M30LTE iOS 26.5 XNU Kernel Build (Tahoe 26)`, `workflow_dispatch`,
+  `reuse-experimental`, head `7b4404890cb43451a8644dc700a4c12ad7c19df0`.
+- Steps green: patched-source verify; `Apply core M30LTE patch set` count
+  **18**; build iOS 26.5 / Darwin 25.5.0 `M30LTE`; `Verify XNU target`;
+  `Verify exact M30 kernel binary`.
+- `LC_BUILD_VERSION platform=ios minos=26.5.0 sdk=26.5.0`; verifier
+  `"result": "PASS"`; re-run locally on downloaded `kernel.m30lte` PASS;
+  independent raw `LC_BUILD_VERSION platform=2 (ios) minos=26.5.0 sdk=26.5.0`.
+- Artifact `xnu-kernel-binary-ios26.5`, id **`16049012117`**,
+  `kernel.m30lte`, **18,739,704 B**, SHA-256
+  **`f44519bcaddc84f7771686db2049b262bf62734975eb2666089b290888581c70`**;
+  `kernel.m30lte.sha256`; inner checksum match; `expired=false`; expires
+  `2027-03-07`. Additional artifacts `xnu-kernel-framework-ios26.5`
+  `16049048429`, `xnu-build-tree-ios26.5` `16049735757`.
+- Preserved prior kernels `a42c4b75750ccb00a202d214ead5bb483246b01f3760e6bab4350bf3953de7a6`,
+  `93545a9aac2e03b2558bba9361d2bd46b1f09e2b389c80d8a45d7982adb07a6c`,
+  artifacts `15995317469`, `16040835717` (`47773100137`); nothing removed.
+
+### Shim — runs `47793536441` (push) + `47793570165` (dispatch), **success**
+- Workflow `M30 shim + M30LTXNU packaging tests (no device)`, head `7b440489…`.
+- Artifact `m30-shim-image`, id **`16047373147`**; `Image`, `Image.sha256`;
+  SHA-256 **`726a759f85ed5f0e0db310d9aac20a70e137d15bb7ea70defa9d1bfb67e67496`**;
+  `Image.sha256` value `726a759f…`; `expired=false`; `expires_at`
+  `2027-03-07`. CI `bash shim/build.sh qemu`.
+- Local `bash shim/build.sh /tmp/m30_payload.bin`: `Image` `8d4fde07…`;
+  `Image.sha256`; `shim-boot.img` `9c073572…`; tests listed above.
+- Prior shim green `47773098834`, `47763208705`, artifacts incl.
+  `16047373147`; checksums in NOTES + this doc; nothing removed.
+
+### Failures remaining
+- No failed checks in CI runs `47793564001`, `47793536441`, `47793570165`
+  for this commit. Non-fatal annotations (Node.js-20 deprecation; `X`-prefixed
+  log lines inside successful steps; macOS capacity notice) noted. Earlier
+  failed-boot pstore + recovery evidence preserved below.
+- **Remaining blockers are hardware-only** (list above); no software test
+  failing. Physical SM-M305F boot + XNU execution + iOS 26.5 boot **not
+  claimed**; physical rollback + original BOOT checksum readback + hardware
+  values unresolved pending read-only evidence + controlled attempt (NOT
+  authorized/performed in this assignment).
 
 ## Failed-boot pstore + recovery evidence (preserved; nothing overwritten)
 This assignment does not authorize physical device operations. Failed-boot
