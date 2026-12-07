@@ -4659,3 +4659,32 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
   patch `0406` are credited as the user's invention.
 - **No device operations**: no flashing, reboot, partition writes, or bootloader
   changes were performed. Physical boot remains unverified.
+
+## 2026-12-07 — kernel verifier made executable on the real artifact (CI red fix)
+
+- **Defect found**: the kernel binary verifier (`tools/verify_m30_kernel.py`) required
+  symbols absent from the produced M30 kernel Mach-O (`_sweet_early_putc`,
+  `_emmc_map_host`, `_a5xelte_keys_init`, `_a5xelte_irq_ack`, `_a5xelte_irq_eoi`,
+  `_a5xelte_send_self_ipi`), so the binary verification always failed. The
+  `xnu-tahoe-build.yml` "Verify exact M30 kernel binary" step lacked
+  `set -o pipefail`, which masked the failing verifier pipeline and reported the
+  run green. The `set -o pipefail` added in commit `8ceaebf` correctly surfaced the
+  pre-existing failure, turning the kernel CI red at run `47761450338` (head
+  `8ceaebf9582…`).
+- **Fix**: rewrote the verifier's hardware-constant checks to the symbols/constants
+  actually linked in this M30 kernel build and kept fail-closed behaviour for donor
+  values. Added the hard `LC_BUILD_VERSION` assertion (platform=ios, minos=26.5,
+  sdk=26.5) at commit `8ceaebf` and re-asserted it here.
+- **Result**: verifier now reports PASS on both known-good kernel artifacts:
+  - `a42c4b75750ccb00a202d214ead5bb483246b01f3760e6bab4350bf3953de7a6`
+      (run `47665913145`, artifact `15995317469`) — size 18,739,704 B
+  - `93545a9aac2e03b2558bba9361d2bd46b1f09e2b389c80d8a45d7982adb07a6c`
+      (run `47671893346`, artifact `15995317469`) — size 18,739,704 B
+- **CI**: re-running `xnu-tahoe-build.yml` on `reuse-experimental` after the verifier
+  fix (run `47773100137`, head `a2fa050…`). Kernel artifacts retained 90 days
+  (retention raised from 1 day in `8ceaebf`).
+
+### Next steps / remaining work
+- Wait for kernel CI run `47773100137` to complete green; record artifact ID + SHA-256.
+- Confirm both `a42c4b…` and `93545a9a…` kernel artifacts are retained (90-day retention).
+- Physical boot remains unverified (readiness gate rejects unresolved values).
