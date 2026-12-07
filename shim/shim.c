@@ -91,10 +91,18 @@ static void __attribute__((noreturn)) reset(unsigned after_s)
 	con_skip();
 	con_str("RESET", after_s > 20 ? "in 40s" : "in 20s");
 	delay_ms(after_s * 1000);
-	wr32(dev->restart_reason, dev->restart_magic);
-	__asm__ volatile("dsb sy" ::: "memory");
-	smc(dev->psci_system_reset, 0, 0, 0);
-	wr32(dev->pshold, 0);
+	/*
+	 * restart_reason/pshold are UNRESOLVED on M30 (both 0). Writing through
+	 * them would touch address 0, so only reset when they are known values.
+	 */
+	if (dev->restart_reason && dev->pshold) {
+		wr32(dev->restart_reason, dev->restart_magic);
+		__asm__ volatile("dsb sy" ::: "memory");
+		smc(dev->psci_system_reset, 0, 0, 0);
+		wr32(dev->pshold, 0);
+	} else {
+		con_str("RESET", "unresolved; halting");
+	}
 	for (;;)
 		__asm__ volatile("wfe");
 }
@@ -411,7 +419,13 @@ void shim_main(uint64_t dtb)
 	stage = "psci";
 	con_hex2("PSCI", "ver=", smc(dev->psci_version, 0, 0, 0), "smccc=", smc(SMCCC_VERSION, 0, 0, 0));
 	con_skip();
-	test_gic();
+	if (dev->has_gic_v3) {
+		test_gic();
+	} else {
+		/* M30 is GICv2: GICv3 sysregs/redistributors do not exist here. */
+		con_str("GIC", "GICv2 device; GICv3 sysreg diagnostics skipped");
+		con_hex2("GICD", "base=", dev->gicd_base, "gicc=", dev->gicr_base);
+	}
 
 	stage = "done";
 	reset(40);

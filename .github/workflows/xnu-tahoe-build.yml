@@ -87,7 +87,7 @@ jobs:
             xnu/patches-ios27-rebased/1034-m30lte-apple-private-symroot-install.patch
           )
           COUNT=${#CORE_PATCHES[@]}
-          test "$COUNT" -eq 19 || { echo "expected 20 core patches, got $COUNT" >&2; exit 1; }
+          test "$COUNT" -eq 19 || { echo "expected 19 core patches, got $COUNT" >&2; exit 1; }
           for p in "${CORE_PATCHES[@]}"; do
             ABS="$(realpath "$p")"
             echo "APPLY $(basename "$p")"
@@ -204,7 +204,7 @@ jobs:
           if grep -q -- "-DXNU_TARGET_OS_IOS" ../build.log; then echo "FOUND -DXNU_TARGET_OS_IOS"; fi
           if grep -q -- "-DXNU_TARGET_OS_OSX" ../build.log; then echo "FOUND -DXNU_TARGET_OS_OSX"; fi
           python3 <<'PY'
-          import os, sys, subprocess
+          import glob, os, sys, subprocess
           target = os.environ.get("XNU_TARGET", "iphoneos")
           # Derive kernel type from config: KERNEL_CONFIG.MACHINE_CONFIG lowercased
           kc_lc = os.environ.get("KERNEL_CONFIG", "DEVELOPMENT").lower()
@@ -250,6 +250,7 @@ jobs:
       - name: Verify exact M30 kernel binary
         working-directory: dxb
         run: |
+          set -o pipefail
           kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
           kernel="fakeroot/mach.${kc}.m30lte"
           echo "kernel path: $kernel"
@@ -299,7 +300,7 @@ jobs:
         with:
           name: xnu-build-tree-ios26.5
           path: dxb/buildtree.tgz
-          retention-days: 1
+          retention-days: 7
       - name: Collect and upload kernel binary
         if: always()
         working-directory: dxb
@@ -350,6 +351,36 @@ jobs:
           xcrun lipo -info kernel.m30lte || true
           echo "=== Mach-O build version ==="
           otool -l kernel.m30lte 2>/dev/null | grep -A4 -m1 'LC_BUILD_VERSION' || true
+          python3 - <<'PY'
+          import struct, sys
+          data = open('kernel.m30lte', 'rb').read()
+          magic, _cputype, _cpusub, _ftype, ncmds, _sz, _fl, _ = struct.unpack_from('<8I', data, 0)
+          if magic != 0xfeedfacf:
+              sys.exit('kernel is not a 64-bit Mach-O')
+          off, build = 32, None
+          for _ in range(ncmds):
+              cmd, size = struct.unpack_from('<II', data, off)
+              if cmd == 0x32:
+                  platform, minos, sdk, _ntools = struct.unpack_from('<4I', data, off + 8)
+                  build = (platform, minos, sdk)
+                  break
+              off += size
+          if build is None:
+              sys.exit('kernel has no LC_BUILD_VERSION')
+          platform, minos, sdk = build
+          names = {1: 'macos', 2: 'ios', 3: 'tvos', 4: 'watchos', 5: 'bridgeos',
+                   6: 'maccatalyst', 7: 'iossimulator', 8: 'tvossimulator',
+                   9: 'watchossimulator', 10: 'driverkit'}
+          def txt(v):
+              return '%d.%d.%d' % (v >> 16, (v >> 8) & 0xff, v & 0xff)
+          print('LC_BUILD_VERSION platform=%s minos=%s sdk=%s' % (names.get(platform, platform), txt(minos), txt(sdk)))
+          if platform != 2:
+              sys.exit('LC_BUILD_VERSION platform is not ios')
+          if not txt(minos).startswith('26.5.'):
+              sys.exit('LC_BUILD_VERSION minos is not 26.5.x')
+          if not txt(sdk).startswith('26.5.'):
+              sys.exit('LC_BUILD_VERSION sdk is not 26.5.x')
+          PY
           echo "=== SHA-256 ==="
           shasum -a 256 kernel.m30lte | tee kernel.m30lte.sha256
           echo "=== Size ==="
@@ -363,7 +394,7 @@ jobs:
             dxb/kernel.m30lte
             dxb/kernel.m30lte.sha256
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 90
       - name: Collect
         if: always()
         working-directory: dxb

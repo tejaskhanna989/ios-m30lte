@@ -27,7 +27,7 @@ def test_evidence_not_fabricated():
 def test_values_from_M30_evidence():
     m = open(os.path.join(ROOT,"shim","devices","m30lte.c")).read()
     # values traceable to mkadt/saved-ADT/patches; NOT copied from A30/A55 7885
-    for tok in ["0x80000000UL","0x3DA00000UL","0xEC000000UL","0x12301000UL","0x12302000UL",
+    for tok in ["0x80000000UL","0x3D900000UL","0xEC000000UL","0x12301000UL","0x12302000UL",
                 "0x13500000UL","0x00001000UL","nr_cpus = 8","nr_clusters = 2","cluster0_cpus = 6","cluster1_cpus = 2",
                 "has_ufs = 0","samsung,dw-mshc","arm,cortex-a15-gic","HAS_GIC_V2","vtimer_intid = 27",
                 "GICv2","PHYS_BASE!=DTB","PHYS_BASE=RAM base"]:
@@ -39,9 +39,12 @@ def test_loader_rejects_unresolved():
     m = open(os.path.join(ROOT,"shim","devices","m30lte.c")).read()
     assert "m30lte_hardware_ready" in m and "hardware_verified" in m
     assert "rejects unresolved" in m.lower() or "reject" in m.lower()
-    # loader recovered rejects unsupported
+    # loader rejects unsupported handoff via the shared pure validator
     l = open(os.path.join(ROOT,"shim","loader.c")).read()
-    assert "no M30LTXNU payload" in l and "bad payload header" in l and "ramdisk overlaps kernel memory" in l
+    p = open(os.path.join(ROOT,"shim","payload.h")).read()
+    assert "m30_payload_validate" in l and "m30_payload_validate" in p
+    assert "no M30LTXNU payload" in p and "bad payload version" in p
+    assert "entry not in a segment" in p and "segment destinations overlap" in p
     assert "no initrd in /chosen" in l
     print("PASS loader rejects unresolved + unsupported handoff (m30lte_hardware_ready + loader checks)")
 

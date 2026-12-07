@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Host-side tests for M30 shim + M30LTXNU packaging contract (no device).
 
-Verifies: recovered shim layout, Apple boot_args 736B, ADT 0x27c4, M30LTXNU v1,
-segment/relocation/overlap/bounds, PHYS_BASE!=DTB, x0=KVA-boot-args contract,
-LC_UNIXTHREAD entry, PIE, LC_BUILD_VERSION note, patch1035 corrected.
+Verifies: recovered shim layout, XNU 12377 boot_args (1024 cmdline / 1152 bytes),
+ADT 0x27c4, M30LTXNU v1, segment/relocation/overlap/bounds, PHYS_BASE!=DTB,
+x0=physical-boot_args contract, LC_UNIXTHREAD entry, PIE, LC_BUILD_VERSION note,
+payload.h validator host test, patch1035 corrected.
 """
 import os, struct, sys, subprocess
 
@@ -15,10 +16,15 @@ def test_shim_recovered():
     shim = os.path.join(ROOT, "shim", "loader.c")
     assert os.path.exists(shim), "shim/loader.c missing"
     s = open(shim).read()
-    assert "M30LTXNU" in s and "sizeof(struct boot_args) == 736" in s
-    assert "x0 = boot_args (physical)" in s or "x0=boot_args" in s or "boot_args_pa" in s
-    assert "MMU and caches off" in s or "MMU and caches off" in s
+    assert "m30_payload_validate" in s and "payload.h" in s
+    assert "sizeof(struct boot_args) == 1152" in s
+    assert "offsetof(struct boot_args, bootFlags) == 1136" in s
+    assert "offsetof(struct boot_args, memSizeActual) == 1144" in s
+    assert "x0 = boot_args (physical)" in s or "boot_args_pa" in s
+    assert "MMU and caches off" in s
     assert "PHYS_BASE" not in s or "x0 = #0x80000000" not in s
+    # Validator is pure and exercised on the host.
+    assert os.path.exists(os.path.join(ROOT, "shim", "payload_test.c"))
     st = open(os.path.join(ROOT, "shim", "start.S")).read()
     assert "EL1" in st and "x0 = DTB pointer" in st and "ARM\\x64" in st
     assert "vbar_el1" in st and "mmu" in st.lower()
@@ -89,13 +95,13 @@ def test_mkpayload_roundtrip():
     virt_base, entry_va, adt_off, adt_size, kernel_end, phys_base, mem_size = struct.unpack_from('<7Q', p, 0x10)
     assert adt_size == 0x27c4, hex(adt_size)
     assert os.path.getsize(adt) == 0x27c4
-    assert phys_base == 0x80000000 and mem_size == 0x3DA00000, (hex(phys_base), hex(mem_size))
-    # PHYS_BASE is RAM base, NOT DTB address! ADT sits in RAM. 
+    assert phys_base == 0x80000000 and mem_size == 0x3D900000, (hex(phys_base), hex(mem_size))
+    # PHYS_BASE is RAM base, NOT DTB address! ADT sits in RAM.
     assert adt_size == 0x27c4
-    # boot_args 736 layout contract (shim)
-    assert 736 == 0x2e0
-    # seg table at 0x2a8, nsegs
-    segs = [struct.unpack_from('<4Q', p, 0x2a8 + 32*i) for i in range(nsegs)]
+    # boot_args layout matches XNU 12377: 1024-byte CommandLine, 1152 total.
+    assert 1152 == 0x480
+    # seg table at 0x448 (0x48 + 1024), nsegs
+    segs = [struct.unpack_from('<4Q', p, 0x448 + 32*i) for i in range(nsegs)]
     for vmaddr, vmsize, file_off, file_size in segs:
         assert file_off + file_size <= len(p), 'segment out of bounds'
         assert file_size <= vmsize

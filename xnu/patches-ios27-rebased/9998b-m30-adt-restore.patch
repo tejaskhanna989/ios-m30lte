@@ -86,8 +86,8 @@ index 0000000..c46e4ab 100644
 +#define M30_ADT_PA_ALIGN         0x4000ULL
 +#endif
 +
-+/* Byte-identical to m30lte_gicv2_20261117.adt (10,180 bytes).
-+ * SHA256 75ec0700ed2578604b62e3ac2b5745762caa5d84b9204f871e5c0e0812c8ec49 */
++/* Authoritative embedded M30 ADT (10,180 bytes; tracked copy: tools/authoritative/m30_adt_expected.adt).
++ * SHA256 2dc36c056e62a563bc5b2262c296d8731e1d8ad9e804d388054c156cec7bd577. The donor m30lte_gicv2_20261117.adt (75ec0700ed2578604b62e3ac2b5745762caa5d84b9204f871e5c0e0812c8ec49) is a separate reference. */
 +static const uint8_t
 +m30_adt_expected[M30_ADT_EXPECTED_SIZE] = {
 +	0x09, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x6e, 0x61, 0x6d, 0x65, 0x00, 0x00, 0x00, 0x00,

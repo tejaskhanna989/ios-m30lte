@@ -4619,3 +4619,43 @@ source arm pmap calls PPL helpers that only exist in Apple's closed monitor pmap
 - Optionally run a follow-up CI run to obtain a fully green conclusion.
 - No device operations; no flash/boot/partition writes performed this session.
 
+
+## 2026-12-07 — boot_args/ADT/packaging corrections (no device operations)
+
+- **Authoritative ADT source made explicit.** `2dc36c05…` is the 10,180-byte
+  `m30_adt_expected[]` array; `75ec0700…` is the old donor reference. The stale
+  "byte-identical" comment in patch `9998b` is corrected, and a tracked canonical
+  blob `tools/authoritative/m30_adt_expected.adt` (plus `.sha256`) is added.
+  `tools/analyze_adt.py` and `tools/test_adt_consistency.py` now fail closed if
+  the tracked blob, the patch array, and `tools/mkadt.py`'s default disagree.
+- **`tools/mkadt.py`** defaults to the authoritative ADT; `--synthetic`/`--qemu`
+  are explicit and deterministic, and synthetic output is never labelled
+  identical. `MEM_SIZE` corrected from `0x3DA00000` to `0x3D900000` to match
+  `/chosen dram-size` and `M30_ADT_PHYS_LIMIT` (`0xbd900000`).
+- **`boot_args` corrected to XNU 12377**: `BOOT_LINE_LENGTH 1024`, struct 1152
+  bytes, `bootFlags@1136`, `memSizeActual@1144`. Payload segment table moved to
+  `0x448`. `shim/loader.c`, `tools/mkpayload.py`, `tools/qemu-m30lte.py`, tests,
+  workflow greps and docs updated. The previous 608/736 layout relied on XNU's
+  `memSizeActual` fallback and is retired.
+- **Payload validation factored into `shim/payload.h`** (pure, no I/O): bounds,
+  alignment, segment overlap, entry-in-segment, ADT/boot_args fit in the RAM
+  window. `shim/payload_test.c` covers malformed/truncated/overlap/entry/ADT
+  cases on the host. `shim/build.sh` now rejects absolute relocations instead of
+  the previous no-op `abs=0` check.
+- **Position independence fixed.** The shim is linked at 0 but loaded non-zero;
+  `const struct device_config *dev = &m30lte_config` and the config's `const
+  char *` fields were absolute pointers. They are now `m30_device()` plus inline
+  char arrays, so no absolute data pointers remain. `shim/fdt.c` is bounded by
+  `totalsize` and keeps `/chosen` state across nested child nodes; `fdt_test.c`
+  covers nesting, root isolation, misalignment and truncation.
+- **Readiness gate hardened.** `shim.c` only resets when `restart_reason` and
+  `pshold` are known, and skips GICv3 sysreg diagnostics on the GICv2 M30.
+- **CI**: all workflows parse; `xnu-tahoe-build.yml` asserts
+  `LC_BUILD_VERSION platform ios, minos 26.5, sdk 26.5` and retains kernel
+  artifacts 90 days; `shim-packaging-test.yml` runs the host validator/FDT tests
+  and a freestanding cross-compile with ABS-relocation rejection.
+- **Docs**: consolidated in `docs/M30_BOOT_PACKAGE.md` (package layout, recovery,
+  blockers, pstore diagnostics). The user's pstore capture/decode tooling and
+  patch `0406` are credited as the user's invention.
+- **No device operations**: no flashing, reboot, partition writes, or bootloader
+  changes were performed. Physical boot remains unverified.

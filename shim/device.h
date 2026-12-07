@@ -12,8 +12,16 @@
 #pragma once
 #include <stdint.h>
 
+/* String fields are inline arrays, never pointers: the shim is linked at 0 and
+ * loaded at a nonzero physical address, so only PC-relative code is valid. An
+ * absolute pointer initializer would point at link-time offset 0 and be wrong
+ * on device. */
+#define DEV_NAME_LEN		16
+#define DEV_EVIDENCE_LEN	160
+#define DEV_UNRESOLVED_LEN	320
+
 struct device_config {
-	const char *name;
+	char name[DEV_NAME_LEN];
 
 	/* Boot image format */
 	int samsung_boot;	/* 1: Samsung Odin/Heimdall package, 0: Android boot.img v2 */
@@ -28,6 +36,7 @@ struct device_config {
 	int fb_w, fb_h, fb_stride;
 
 	/* GICv2 (arm,cortex-a15-gic; HAS_GIC_V2=1) */
+	int has_gic_v3;		/* 0: GICv2 MMIO only; skip GICv3 sysreg diagnostics */
 	uint64_t gicd_base, gicd_size;
 	uint64_t gicr_base, gicr_size;
 	int vtimer_intid, ptimer_intid, sgi_intid;
@@ -49,9 +58,9 @@ struct device_config {
 	uint64_t pshold;
 
 	/* Evidence tracking */
-	const char *evidence_source;	/* where values came from; NOT hardware-verified unless hardware_verified */
+	char evidence_source[DEV_EVIDENCE_LEN];	/* where values came from; NOT hardware-verified unless hardware_verified */
 	int hardware_verified;		/* 0 until proven on real SM-M305F; loader rejects unresolved-for-boot */
-	const char *unresolved;		/* comma-list of unresolved hardware facts */
+	char unresolved[DEV_UNRESOLVED_LEN];	/* comma-list of unresolved hardware facts */
 
 /* CPU topology */
 	int nr_cpus;
@@ -59,7 +68,13 @@ struct device_config {
 	int cluster0_cpus, cluster1_cpus;
 };
 
-extern const struct device_config *dev;
+/*
+ * Resolve the active device config through a function so the address is
+ * computed PC-relatively at runtime. `dev` is kept as a convenience macro for
+ * the existing shim code.
+ */
+const struct device_config *m30_device(void);
+#define dev (m30_device())
 
 /* M30 hardware-readiness gate; rejects unresolved facts. */
 int m30lte_hardware_ready(const struct device_config *d, const char **why);

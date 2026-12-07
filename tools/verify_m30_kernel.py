@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -80,6 +81,62 @@ def require_pattern(text: str, pattern: str, description: str) -> None:
     )
 
 
+# LC_BUILD_VERSION platform values (mach-o/loader.h).
+PLATFORM_IOS = 2
+PLATFORM_NAMES = {
+    1: "macos", 2: "ios", 3: "tvos", 4: "watchos", 5: "bridgeos",
+    6: "maccatalyst", 7: "iossimulator", 8: "tvossimulator",
+    9: "watchossimulator", 10: "driverkit",
+}
+
+
+def parse_macho_build_version(path: Path) -> dict[str, object]:
+    """Read LC_BUILD_VERSION from a thin 64-bit Mach-O, without otool."""
+    data = path.read_bytes()
+    require(len(data) >= 32, "kernel is shorter than a Mach-O header")
+    magic, _cputype, _cpusub, _ftype, ncmds, _sizeofcmds, _flags, _ = struct.unpack_from("<8I", data, 0)
+    require(magic == 0xFEEDFACF, "kernel is not a 64-bit Mach-O")
+    require(ncmds <= 4096, "implausible Mach-O load command count")
+    off = 32
+    build = None
+    for _ in range(ncmds):
+        require(off + 8 <= len(data), "load command header out of range")
+        cmd, size = struct.unpack_from("<II", data, off)
+        require(size >= 8 and off + size <= len(data), "load command out of range")
+        if cmd == 0x32:  # LC_BUILD_VERSION
+            require(size >= 24, "short LC_BUILD_VERSION")
+            platform, minos, sdk, _ntools = struct.unpack_from("<4I", data, off + 8)
+            build = {
+                "platform": platform,
+                "platform_name": PLATFORM_NAMES.get(platform, f"unknown-{platform}"),
+                "minos": minos,
+                "sdk": sdk,
+                "minos_text": "%d.%d.%d" % (minos >> 16, (minos >> 8) & 0xFF, minos & 0xFF),
+                "sdk_text": "%d.%d.%d" % (sdk >> 16, (sdk >> 8) & 0xFF, sdk & 0xFF),
+            }
+            break
+        off += size
+    require(build is not None, "kernel has no LC_BUILD_VERSION")
+    return build
+
+
+def require_ios_platform(path: Path, minos: str = "26.5", sdk: str = "26.5") -> dict[str, object]:
+    build = parse_macho_build_version(path)
+    require(
+        build["platform"] == PLATFORM_IOS,
+        f"LC_BUILD_VERSION platform is {build['platform_name']}, expected ios",
+    )
+    require(
+        build["minos_text"].startswith(minos + "."),
+        f"LC_BUILD_VERSION minos is {build['minos_text']}, expected {minos}.x",
+    )
+    require(
+        build["sdk_text"].startswith(sdk + "."),
+        f"LC_BUILD_VERSION sdk is {build['sdk_text']}, expected {sdk}.x",
+    )
+    return build
+
+
 def forbid_text(text: str, needle: str, description: str) -> None:
     require(needle not in text, f"forbidden {description} is present: {needle}")
 
@@ -100,6 +157,20 @@ def verify(
     disassembly = run_tool(command(objdump_arg) + ["-d", "--no-show-raw-insn", str(kernel)])
     symbols = run_tool(command(nm_arg) + ["-n", str(kernel)])
     checks: list[str] = []
+
+    build_version = require_ios_platform(kernel)
+    require(
+        build_version["platform"] == PLATFORM_IOS,
+        f"kernel platform is {build_version['platform_name']}, not ios",
+    )
+    checks.append(
+        "LC_BUILD_VERSION platform=%s minos=%s sdk=%s"
+        % (
+            build_version["platform_name"],
+            build_version["minos_text"],
+            build_version["sdk_text"],
+        )
+    )
 
     start = function_block(disassembly, "_start_first_cpu")
     common = function_block(disassembly, "common_start")

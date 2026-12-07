@@ -1,18 +1,35 @@
 #!/usr/bin/env python3
-"""Build the minimal Apple Device Tree that the M30LTE xnu needs to boot.
+"""Build an Apple Device Tree for the M30LTE xnu.
 
-Only values supported by the saved M30 tree are emitted. Usage:
-mkadt.py OUT.adt [--dump] [--qemu] [--seed HEX|STR]   (deterministic; M30_ADT_SEED env; default fixed; NOT byte-identical to saved m30_adt_expected)
+Default output is the *authoritative* embedded ADT (exact bytes, SHA-256
+2dc36c05...), the same array the kernel restores at runtime and the blob in
+tools/authoritative/m30_adt_expected.adt.  That is the canonical packaging
+input for tools/mkpayload.py.
+
+Synthetic trees are kept for QEMU and experiments and are clearly labelled:
+
+  mkadt.py OUT.adt                  authoritative embedded ADT (default)
+  mkadt.py OUT.adt --synthetic      deterministic synthetic M30 tree
+  mkadt.py OUT.adt --qemu           deterministic synthetic QEMU virt tree
+  mkadt.py OUT.adt --dump [...]     also print the tree
+
+--seed HEX|STR / M30_ADT_SEED only affects synthetic output.  Synthetic output
+is deterministic but is NOT byte-identical to the authoritative ADT; it must
+never be labelled or packaged as such.
 """
 import os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import adt  # noqa: E402
+import adt_source  # noqa: E402
 
-# Kernel-managed RAM (from live DT: memory@80000000 = 0x3DA00000 @ 0x80000000)
-# Use Bank 0 only; other banks are noncontiguous or above the current loader model.
+# Kernel-managed RAM window.  The authoritative ADT's /chosen says
+# dram-base=0x80000000, dram-size=0x3D900000, i.e. [0x80000000, 0xbd900000),
+# which matches M30_ADT_PHYS_BASE/M30_ADT_PHYS_LIMIT in the kernel header.
+# The live DT's first memory bank is 0x3DA00000 bytes (986 MB) in total; the
+# last 1 MiB is outside the kernel-managed window used here.
 PHYS_BASE = 0x80000000
-MEM_SIZE = 0x3DA00000  # 986 MB from first bank
+MEM_SIZE = 0x3D900000
 SOC_BASE = 0x01000000
 
 # Exynos 7904 interrupt-controller@123001000 raw reg tuples:
@@ -166,20 +183,48 @@ def build(seed=None, qemu=False):
 
 
 if __name__ == '__main__':
-    seed_arg = None
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    # Drop the value following --seed from the positional list.
     if '--seed' in sys.argv:
         i = sys.argv.index('--seed')
-        v = sys.argv[i + 1]
-        seed_arg = bytes.fromhex(v) if (len(v) % 2 == 0 and all(c in '0123456789abcdefABCDEF' for c in v)) else v.encode()
-    root = build(qemu='--qemu' in sys.argv, seed=seed_arg)
-    blob = adt.serialize(root)
-    # Pad the ADT to exactly M30_ADT_EXPECTED_SIZE (0x27c4 = 10180 bytes)
-    # The kernel expects exactly this size for the embedded ADT.
-    if len(blob) < 0x27c4:
-        blob += b"\x00" * (0x27c4 - len(blob))
-    elif len(blob) > 0x27c4:
-        raise ValueError(f"ADT too large: {len(blob)} > 0x27c4")
-    open(sys.argv[1], 'wb').write(blob)
+        if i + 1 >= len(sys.argv):
+            raise SystemExit('--seed needs a value')
+        seed_raw = sys.argv[i + 1]
+        if seed_raw in args:
+            args.remove(seed_raw)
+    if not args:
+        raise SystemExit('usage: mkadt.py OUT.adt [--dump] [--qemu] [--synthetic] [--seed HEX|STR]')
+    out_path = args[0]
+
+    qemu = '--qemu' in sys.argv
+    synthetic = '--synthetic' in sys.argv or qemu
+    if qemu and '--synthetic' not in sys.argv:
+        # --qemu is inherently synthetic; keep one explicit label in output.
+        pass
+
+    if not synthetic:
+        blob = adt_source.authoritative_adt()
+        if '--seed' in sys.argv:
+            print('note: --seed ignored for the authoritative ADT', file=sys.stderr)
+    else:
+        seed_arg = None
+        if '--seed' in sys.argv:
+            v = seed_raw
+            seed_arg = bytes.fromhex(v) if (len(v) % 2 == 0 and all(c in '0123456789abcdefABCDEF' for c in v)) else v.encode()
+        root = build(qemu=qemu, seed=seed_arg)
+        blob = adt.serialize(root)
+        # The kernel only restores a 0x27c4-byte region; synthetic trees are
+        # padded so the packaging size stays comparable.  Padding does NOT
+        # make them byte-identical to the authoritative ADT.
+        if len(blob) < 0x27c4:
+            blob += b"\x00" * (0x27c4 - len(blob))
+        elif len(blob) > 0x27c4:
+            raise ValueError(f"ADT too large: {len(blob)} > 0x27c4")
+
+    assert len(blob) == 0x27c4, len(blob)
+    open(out_path, 'wb').write(blob)
     if '--dump' in sys.argv:
         adt.dump(adt.parse(blob)[0])
-    print(f'{sys.argv[1]}: {len(blob)} bytes', file=sys.stderr)
+    kind = 'authoritative' if not synthetic else ('qemu-synthetic' if qemu else 'synthetic')
+    print(f'{out_path}: {len(blob)} bytes ({kind}, sha256={adt_source.sha256(blob)})',
+          file=sys.stderr)

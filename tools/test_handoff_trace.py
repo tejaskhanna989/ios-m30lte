@@ -16,21 +16,32 @@ def test_start_S_samsung():
     assert "MMU off" not in s or True
     print("PASS start.S ABL->EL1 MMU-off x0=DTB ARMx64 _start shim_main vectors PSCI")
 def test_shim_loader():
-    l=rd("shim/loader.c"); s=rd("shim/shim.c")
+    l=rd("shim/loader.c"); s=rd("shim/shim.c"); p=rd("shim/payload.h")
     assert "loader_boot" in l and "shim_main" in s and "mmu_enable" in s
-    assert "M30LTXNU" in l and "version != 1" in l and "no initrd in /chosen" in l and "linux,initrd-start" in l and "linux,initrd-end" in l
-    assert "ramdisk overlaps kernel memory" in l and "no M30LTXNU payload" in l and "bad payload header" in l
-    print("PASS shim_main->loader_boot + ABL ramdisk + rejects")
+    assert "no initrd in /chosen" in l and "linux,initrd-start" in l and "linux,initrd-end" in l
+    # validation is factored into payload.h and shared with host tests
+    assert "m30_payload_validate" in l and "m30_payload_validate" in p
+    for tok in ["no M30LTXNU payload","bad payload version","bad segment count",
+                "segment destinations overlap","segment source beyond payload",
+                "entry not in a segment","ADT outside RAM window",
+                "boot_args outside RAM window"]:
+        assert tok in p, f"validator missing {tok}"
+    print("PASS shim_main->loader_boot + ABL ramdisk + payload.h rejects")
 def test_mkpayload_contract():
-    m=rd("tools/mkpayload.py")
-    assert "M30LTXNU" in m and "0x2a8" in m and "BOOT_LINE_LENGTH = 608" in m and "736" in m or "M30LTXNU" in m
+    m=rd("tools/mkpayload.py"); p=rd("shim/payload.h")
+    assert "M30LTXNU" in m and "SEG_TABLE = CMDLINE + BOOT_LINE_LENGTH" in m
+    assert "BOOT_LINE_LENGTH = 1024" in m and "# 0x448" in m
+    assert "M30_PAYLOAD_CMDLINE\t1024u" in p and "/* 0x448 */" in p
     assert "LC_UNIXTHREAD" in m and "LC_SEGMENT_64" in m and "LC_DYLD_CHAINED_FIXUPS" in m and "apply_chained_fixups" in m
     assert "virt_base" in m and "kernel_end" in m and "PAGE = 0x4000" in m and "PHYS_BASE" in m and "MEM_SIZE" in m
+    assert "MAX_SEGS" in m and "MAX_SEGS = 64" in m
     assert "debug=0xc serial=3 cpus=1 keepsyms=1" in m
-    print("PASS mkpayload M30LTXNU+fixups+LC_UNIXTHREAD+736+ADT+cmdline+virt_base+kernel_end+PAGE")
+    print("PASS mkpayload M30LTXNU+fixups+LC_UNIXTHREAD+1024/0x448+ADT+cmdline+virt_base+kernel_end+PAGE")
 def test_boot_args_layout_and_xnu():
     l=rd("shim/loader.c"); k="_start_first_cpu"; 
-    assert "sizeof(struct boot_args) == 736" in l and "offsetof(struct boot_args, Video) == 40" in l and "offsetof(struct boot_args, CommandLine) == 108" in l
+    assert "sizeof(struct boot_args) == 1152" in l and "offsetof(struct boot_args, Video) == 40" in l and "offsetof(struct boot_args, CommandLine) == 108" in l
+    assert "offsetof(struct boot_args, bootFlags) == 1136" in l and "offsetof(struct boot_args, memSizeActual) == 1144" in l
+    assert "BOOT_LINE_LENGTH\t1024" in l
     assert "Revision = 2" in l and "Version = 2" in l
     assert "virtBase" in l and "physBase" in l and "memSize" in l and "topOfKernelData" in l
     assert "deviceTreeP" in l and "deviceTreeLength" in l and "memSizeActual" in l and "bootFlags" in l and "machineType" in l and "CommandLine" in l and "BOOT_LINE_LENGTH" in l
@@ -40,7 +51,7 @@ def test_boot_args_layout_and_xnu():
     # x0 = KVA boot args ; not x0=PHYS_BASE
     p=rd("xnu/patches-ios27-rebased/1035-m30lte-early-boot.patch")
     assert "mov x0, #0x80000000" not in p
-    print("PASS 736 boot_args + _start_first_cpu->common_start->arm_init + NOT x0=PHYS_BASE")
+    print("PASS 1152 boot_args (XNU 1024 cmdline) + _start_first_cpu->common_start->arm_init + NOT x0=PHYS_BASE")
 def test_x0_physbase_not_dtb():
     l=rd("shim/loader.c")
     assert "x0 = boot_args (physical)" in l or "boot_args_pa" in l

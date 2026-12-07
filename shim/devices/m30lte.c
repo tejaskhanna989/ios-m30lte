@@ -29,14 +29,18 @@ const struct device_config m30lte_config = {
 	.hardware_verified = 0,
 	.unresolved = "restart_reason,restart_magic,pshold,machineType,timebase_CNTFRQ_EL0,"
 	              "psci_version_on_M30,samsung_DTB_address,actual_incoming_x0-x3,"
-	              "memory_reservations,m30_adt_KVA_delta_on_hardware,"
-	              "mkadt==saved_m30_adt_byte_identical,hardware_verification",
+	              "incoming_EL_MMU_cache_state,memory_reservations,"
+	              "m30_adt_KVA_delta_on_hardware,m30_adt_restore_on_hardware,"
+	              "hardware_verification",
 
 	.samsung_boot = 1,	/* Samsung Odin/Heimdall + recovered mkbootimg bootimg v2 */
 
-	/* Memory: mkadt actual-M30 + saved ADT. PHYS_BASE=RAM base, NOT DTB. */
+	/* Memory: mkadt authoritative ADT + saved ADT. PHYS_BASE=RAM base, NOT DTB.
+	   /chosen says dram-base=0x80000000, dram-size=0x3D900000 (window end
+	   0xbd900000, matching M30_ADT_PHYS_LIMIT). The live DT first bank is
+	   0x3DA00000 bytes total; the last 1 MiB is outside the managed window. */
 	.phys_base = 0x80000000UL,	/* dram-base; PHYS_BASE!=DTB; NOT verified hw this run */
-	.mem_size = 0x3DA00000UL,	/* dram-size 986MB first bank; RAM end 0xbd900000; NOT verified hw */
+	.mem_size = 0x3D900000UL,	/* dram-size; NOT verified hw */
 
 	/* Framebuffer: mkadt + saved ADT m30lte-fbcon + M30_BOOTLOG + recovered.
 	   NOT hardware-verified. pmsg ramoops 0x92400000/0x92404000 separate. */
@@ -49,6 +53,7 @@ const struct device_config m30lte_config = {
 
 	/* GICv2 (arm,cortex-a15-gic; HAS_GIC_V2=1). NOT hardware-verified this run.
 	   saved M30 ADT + mkadt + patch 0004. NOT invented. NOT GICv3! */
+	.has_gic_v3 = 0,		/* M30 is GICv2; do not run GICv3 sysreg paths */
 	.gicd_base = 0x12301000UL,	/* GICD; NOT verified hw; recovered template had 0 */
 	.gicd_size = 0x00001000UL,
 	.gicr_base = 0x12302000UL,	/* GICC (recovered 'gicr_base' slot=GICC for GICv2); NOT verified hw; not synthesizing GICv3 redistributor */
@@ -84,7 +89,11 @@ const struct device_config m30lte_config = {
 	.cluster1_cpus = 2,		/* A73 big */
 };
 
-const struct device_config *dev = &m30lte_config;
+/* Position-independent accessor: no absolute pointer in .data. */
+const struct device_config *m30_device(void)
+{
+	return &m30lte_config;
+}
 
 /* Loader gate: reject unresolved facts required for physical M30 boot. */
 int m30lte_hardware_ready(const struct device_config *d, const char **why)
@@ -99,6 +108,6 @@ int m30lte_hardware_ready(const struct device_config *d, const char **why)
 	if (d->timebase == 0) { if (why) *why = "CNTFRQ_EL0 unresolved"; return 0; }
 	if (d->emmc_base == 0) { if (why) *why = "eMMC unverified"; return 0; }
 	/* unresolved list non-empty -> not ready */
-	if (d->unresolved && d->unresolved[0]) { if (why) *why = d->unresolved; return 0; }
+	if (d->unresolved[0]) { if (why) *why = d->unresolved; return 0; }
 	return 1;
 }

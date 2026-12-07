@@ -1,0 +1,6 @@
+2dc36c056e62a563bc5b2262c296d8731e1d8ad9e804d388054c156cec7bd577  m30_adt_expected.adt
+# Authoritative 10,180-byte (0x27c4) M30 ADT embedded in
+# osfmk/arm64/sweet_early_adt_readback.h via
+# xnu/patches-ios27-rebased/9998b-m30-adt-restore.patch.
+# This is the canonical packaging input for tools/mkpayload.py.
+# The old donor file m30lte_gicv2_20261117.adt (75ec07...) is NOT this blob.

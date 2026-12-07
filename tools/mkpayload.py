@@ -8,7 +8,8 @@ The kernel is linked as a PIE with LC_DYLD_CHAINED_FIXUPS. Nobody else
 kernelcaches itself, so the chains are walked here and every pointer is
 rewritten to its unslid target. The shim then only copies flat segments.
 
-Payload layout (little endian, all offsets from payload start):
+Payload layout (little endian, all offsets from payload start), mirrored by
+shim/payload.h:
   0x000  char  magic[8] = "M30LTXNU"
   0x008  u32   version = 1, nsegs
   0x010  u64   virt_base      kernel VA that maps to phys_base
@@ -17,8 +18,8 @@ Payload layout (little endian, all offsets from payload start):
   0x030  u64   kernel_end_va  end of the highest segment (page aligned)
   0x038  u64   phys_base      kernel-managed RAM (same values as the ADT's dram-base/size)
   0x040  u64   mem_size
-  0x048  char  cmdline[608]
-  0x2a8  seg[nsegs] { u64 vmaddr, vmsize, file_off(in payload), file_size }
+  0x048  char  cmdline[1024]   matches XNU pexpert/pexpert/arm64/boot.h
+  0x448  seg[nsegs] { u64 vmaddr, vmsize, file_off(in payload), file_size }
 
 --ramdisk appends IMAGE as one more segment right after the kernel and moves
 kernel_end past it, so the shim needs no changes: the image lands below the
@@ -33,29 +34,38 @@ import adt  # noqa: E402
 
 LC_SEGMENT_64, LC_UNIXTHREAD, LC_DYLD_CHAINED_FIXUPS = 0x19, 0x5, 0x80000034
 PAGE = 0x4000
-BOOT_LINE_LENGTH = 608
+BOOT_LINE_LENGTH = 1024
+MAX_SEGS = 64
 CMDLINE = 0x48
-SEG_TABLE = CMDLINE + BOOT_LINE_LENGTH	# 0x2a8
+SEG_TABLE = CMDLINE + BOOT_LINE_LENGTH	# 0x448
 
 
 def parse_macho(buf):
+    assert len(buf) >= 32, 'truncated Mach-O header'
     magic, cputype, cpusub, ftype, ncmds, sizeofcmds, flags, _ = struct.unpack_from('<8I', buf, 0)
     assert magic == 0xfeedfacf, 'not a 64-bit Mach-O'
+    assert ncmds <= 4096, 'implausible Mach-O ncmds'
     segs, entry, fixups = [], None, None
     off = 32
     for _ in range(ncmds):
+        assert off + 8 <= len(buf), 'load command out of range'
         cmd, size = struct.unpack_from('<II', buf, off)
+        assert size >= 8 and off + size <= len(buf), 'bad load command size'
         if cmd == LC_SEGMENT_64:
+            assert size >= 72, 'short LC_SEGMENT_64'
             name = buf[off + 8:off + 24].split(b'\0')[0].decode()
             vmaddr, vmsize, fileoff, filesize = struct.unpack_from('<4Q', buf, off + 24)
+            assert fileoff + filesize <= len(buf), f'{name}: segment file range out of file'
             segs.append(dict(name=name, vmaddr=vmaddr, vmsize=vmsize, fileoff=fileoff, filesize=filesize))
         elif cmd == LC_UNIXTHREAD:
+            assert size >= 16 + 34 * 8, 'short LC_UNIXTHREAD'
             flavor, count = struct.unpack_from('<II', buf, off + 8)
             # arm_thread_state64: x0..x28, fp, lr, sp, pc, cpsr
             entry, = struct.unpack_from('<Q', buf, off + 16 + 32 * 8)
         elif cmd == LC_DYLD_CHAINED_FIXUPS:
             fixups = struct.unpack_from('<II', buf, off + 8)	# dataoff, datasize
         off += size
+    assert entry is not None, 'no LC_UNIXTHREAD entry'
     return dict(cputype=cputype, cpusub=cpusub & 0xff, segs=segs, entry=entry, fixups=fixups)
 
 
@@ -63,18 +73,25 @@ def apply_chained_fixups(buf, m):
     """Rewrite every chained rebase in buf (the whole file) to its plain target VA."""
     if not m['fixups']:
         return 0
-    data_off, _ = m['fixups']
+    data_off, data_size = m['fixups']
+    assert data_off + 28 <= len(buf), 'chained fixups header out of range'
+    assert data_off + data_size <= len(buf), 'chained fixups blob out of range'
     _, starts_off, _, _, imports_count, _, _ = struct.unpack_from('<7I', buf, data_off)
     assert imports_count == 0, 'kernel has binds; only rebases are supported'
+    assert data_off + starts_off + 4 <= len(buf), 'chained starts out of range'
     image_base = m['segs'][0]['vmaddr']		# __TEXT, holds the mach header
     seg_count, = struct.unpack_from('<I', buf, data_off + starts_off)
+    assert seg_count <= len(m['segs']), 'chained seg_count exceeds segments'
     nfix = 0
     for i in range(seg_count):
         seg_info, = struct.unpack_from('<I', buf, data_off + starts_off + 4 + 4 * i)
         if not seg_info:
             continue
         base = data_off + starts_off + seg_info
+        assert base + 22 <= len(buf), 'chained page info out of range'
         size, page_size, fmt, seg_offset, max_valid, page_count = struct.unpack_from('<IHHQIH', buf, base)
+        assert page_size != 0, 'chained page_size is zero'
+        assert base + 22 + 2 * page_count <= len(buf), 'chained starts array out of range'
         starts = struct.unpack_from('<%dH' % page_count, buf, base + 22)
         seg = m['segs'][i]
         for p, start in enumerate(starts):
@@ -83,6 +100,7 @@ def apply_chained_fixups(buf, m):
             assert not start & 0x8000, 'DYLD_CHAINED_PTR_START_MULTI not supported'
             loc = seg['fileoff'] + p * page_size + start
             while True:
+                assert loc + 8 <= len(buf), 'chained pointer out of range'
                 raw, = struct.unpack_from('<Q', buf, loc)
                 target, nxt, stride = decode(raw, fmt, image_base)
                 struct.pack_into('<Q', buf, loc, target)
@@ -124,20 +142,29 @@ def decode(raw, fmt, image_base):
 
 def add_ramdisk_to_adt(adt_blob, phys, size):
     """Return the ADT with /chosen/memory-map RAMDisk = <phys, size> (two uintptr_t)."""
-    root, _ = adt.parse(adt_blob)
-    chosen = next(c for c in root.children if c.name == 'chosen')
-    mmap = next(c for c in chosen.children if c.name == 'memory-map')
+    root, end = adt.parse(adt_blob)
+    assert end <= len(adt_blob), 'ADT parse overran blob'
+    chosen = next((c for c in root.children if c.name == 'chosen'), None)
+    assert chosen is not None, 'ADT has no /chosen node'
+    mmap = next((c for c in chosen.children if c.name == 'memory-map'), None)
+    assert mmap is not None, 'ADT /chosen has no memory-map node'
     assert mmap.prop('RAMDisk') is None, 'ADT already has a RAMDisk'
+    assert phys & 0xfff == 0 and size > 0, 'RAMDisk must be page-aligned and non-empty'
     mmap.props.append(('RAMDisk', 0, struct.pack('<2Q', phys, size)))
     return adt.serialize(root)
 
 
 def adt_dram(adt_blob):
     """Kernel-managed RAM <base, size> from the ADT's /chosen dram-base/dram-size."""
-    root, _ = adt.parse(adt_blob)
-    chosen = next(c for c in root.children if c.name == 'chosen')
-    return (struct.unpack('<Q', chosen.prop('dram-base'))[0],
-            struct.unpack('<Q', chosen.prop('dram-size'))[0])
+    root, end = adt.parse(adt_blob)
+    assert end <= len(adt_blob), 'ADT parse overran blob'
+    chosen = next((c for c in root.children if c.name == 'chosen'), None)
+    assert chosen is not None, 'ADT has no /chosen node'
+    base = chosen.prop('dram-base')
+    size = chosen.prop('dram-size')
+    assert base is not None and size is not None, 'ADT /chosen lacks dram-base/dram-size'
+    assert len(base) == 8 and len(size) == 8, 'ADT dram-base/size must be u64'
+    return struct.unpack('<Q', base)[0], struct.unpack('<Q', size)[0]
 
 
 def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
@@ -145,8 +172,11 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
     m = parse_macho(buf)
     nfix = apply_chained_fixups(buf, m)
     segs = [s for s in m['segs'] if s['vmsize']]
+    assert segs, 'kernel has no loadable segments'
+    assert len(segs) <= MAX_SEGS, f'too many segments ({len(segs)})'
     text = m['segs'][0]
     assert text['name'] == '__TEXT' and text['fileoff'] == 0
+    assert text['filesize'] <= text['vmsize']
     # virt_base: 32MB (16K-granule L2 block) below the mach header, so start.s's
     # block mapping that starts at the header's block begins exactly at phys_base.
     virt_base = text['vmaddr'] & ~(0x2000000 - 1)
@@ -154,8 +184,25 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
     kernel_end = (kernel_end + PAGE - 1) & ~(PAGE - 1)
 
     adt_blob = open(adt_path, 'rb').read()
-    # The ADT decides where the kernel's RAM is (mkadt.py --highmem).
+    # The ADT decides where the kernel's RAM is (mkadt.py default).
     PHYS_BASE, MEM_SIZE = adt_dram(adt_blob)
+    assert PHYS_BASE != 0 and MEM_SIZE != 0, 'ADT has a zero RAM window'
+    assert PHYS_BASE + MEM_SIZE > PHYS_BASE, 'ADT RAM window overflows'
+    assert kernel_end <= virt_base + MEM_SIZE, 'kernel exceeds ADT RAM window'
+
+    # Every segment source must be in the file and destinations must not collide.
+    ordered = sorted(segs, key=lambda s: s['vmaddr'])
+    for i, s in enumerate(ordered):
+        assert s['vmaddr'] >= virt_base, f'{s["name"]}: below virt_base'
+        assert s['filesize'] <= s['vmsize'], f'{s["name"]}: file_size > vmsize'
+        if i:
+            prev = ordered[i - 1]
+            assert prev['vmaddr'] + prev['vmsize'] <= s['vmaddr'], \
+                f'destinations overlap: {prev["name"]} {s["name"]}'
+
+    if not any(s['vmaddr'] <= m['entry'] < s['vmaddr'] + s['vmsize'] for s in segs):
+        raise SystemExit('LC_UNIXTHREAD entry is not inside a loadable segment')
+
     pieces = [(s['vmaddr'], s['vmsize'], buf[s['fileoff']:s['fileoff'] + s['filesize']]) for s in segs]
     ramdisk = None
     if ramdisk_path:
@@ -164,6 +211,7 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None):
         rd_va = kernel_end
         kernel_end = rd_va + rd_size
         rd_pa = rd_va - virt_base + PHYS_BASE
+        assert kernel_end <= virt_base + MEM_SIZE, 'ramdisk exceeds ADT RAM window'
         pieces.append((rd_va, rd_size, image))
         adt_blob = add_ramdisk_to_adt(adt_blob, rd_pa, rd_size)
         ramdisk = (hex(rd_pa), hex(rd_size))

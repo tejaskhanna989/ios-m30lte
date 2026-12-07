@@ -26,6 +26,10 @@ The immediate milestone is:
 3. A successful unlock interaction.
 4. Basic native SpringBoard navigation.
 
+For the current boot package layout, validated artifacts, recovery steps,
+remaining hardware blockers, and pstore diagnostics, see
+[`docs/M30_BOOT_PACKAGE.md`](docs/M30_BOOT_PACKAGE.md).
+
 Applications, App Store support, and additional hardware services come later.
 
 ### Current development snapshot

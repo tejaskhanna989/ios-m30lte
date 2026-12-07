@@ -1,6 +1,9 @@
 /*
  * Just enough flattened-device-tree parsing to find what ABL put in
  * /chosen (initrd location). Big-endian, 4-byte aligned tokens.
+ *
+ * Every walk is bounded by the FDT's own totalsize so a malformed or
+ * truncated tree cannot run off into Device memory.
  */
 #include "fdt.h"
 
@@ -16,11 +19,19 @@ static uint32_t be32(uintptr_t a)
 	return __builtin_bswap32(*(volatile uint32_t *)a);
 }
 
-static int streq(const char *a, const char *b)
+/* Compare the NUL-terminated string at s (not past limit) with a literal. */
+static int cstr_eq(const char *s, uintptr_t limit, const char *lit)
 {
-	while (*a && *a == *b)
-		a++, b++;
-	return *a == *b;
+	while ((uintptr_t)s < limit) {
+		char c = *s;
+		if (c != *lit)
+			return 0;
+		if (c == '\0')
+			return 1;
+		s++;
+		lit++;
+	}
+	return 0;
 }
 
 static uintptr_t align4(uintptr_t a)
@@ -28,49 +39,83 @@ static uintptr_t align4(uintptr_t a)
 	return (a + 3) & ~3UL;
 }
 
-static uintptr_t skip_str(uintptr_t p)
-{
-	/* byte loads are fine on Device memory as long as they are aligned to 1 */
-	while (*(volatile char *)p)
-		p++;
-	return p + 1;
-}
-
 int fdt_chosen_u64(uintptr_t fdt, const char *prop, uint64_t *out)
 {
-	if (!fdt || be32(fdt) != FDT_MAGIC)
-		return 0;
-	uintptr_t p = fdt + be32(fdt + 8);		/* off_dt_struct */
-	uintptr_t strings = fdt + be32(fdt + 12);	/* off_dt_strings */
+	uint32_t total, off_struct, off_strings;
+	uintptr_t end, p, strings;
 	int depth = 0, in_chosen = 0;
 
+	if (!fdt || (fdt & 3u))
+		return 0;
+	if (be32(fdt) != FDT_MAGIC)
+		return 0;
+	total = be32(fdt + 4);
+	if (total < 40)
+		return 0;
+	end = fdt + total;
+	if (end < fdt)
+		return 0;
+
+	off_struct = be32(fdt + 8);
+	off_strings = be32(fdt + 12);
+	if (off_struct >= total || off_strings >= total)
+		return 0;
+	p = fdt + off_struct;
+	strings = fdt + off_strings;
+
 	for (;;) {
-		uint32_t tok = be32(p);
+		uint32_t tok;
+
+		if (p + 4 > end)
+			return 0;
+		tok = be32(p);
 		p += 4;
 		switch (tok) {
 		case FDT_BEGIN_NODE: {
-			const char *name = (const char *)p;
+			uintptr_t name = p;
+			while (p < end && *(volatile char *)p)
+				p++;
+			if (p >= end)
+				return 0;
 			depth++;
-			in_chosen = depth == 2 && streq(name, "chosen");
-			p = align4(skip_str(p));
+			/* Root is depth 1; direct children (including chosen) depth 2. */
+			if (depth == 2)
+				in_chosen = cstr_eq((const char *)name, end, "chosen");
+			p = align4(p + 1);
 			break;
 		}
 		case FDT_END_NODE:
-			if (in_chosen)
-				return 0;
+			if (depth == 2 && in_chosen)
+				return 0;	/* left /chosen without the property */
 			depth--;
+			if (depth < 0)
+				return 0;
 			break;
 		case FDT_PROP: {
-			uint32_t len = be32(p), nameoff = be32(p + 4);
-			uintptr_t val = p + 8;
-			if (in_chosen && streq((const char *)(strings + nameoff), prop)) {
-				if (len == 4)
-					*out = be32(val);
-				else if (len == 8)
-					*out = (uint64_t)be32(val) << 32 | be32(val + 4);
-				else
+			uint32_t len, nameoff;
+			uintptr_t val;
+
+			if (p + 8 > end)
+				return 0;
+			len = be32(p);
+			nameoff = be32(p + 4);
+			val = p + 8;
+			if (val + len < val || val + len > end)
+				return 0;
+			if (in_chosen) {
+				uintptr_t nm = strings + nameoff;
+				if (nm < strings || nm >= end)
 					return 0;
-				return 1;
+				if (cstr_eq((const char *)nm, end, prop)) {
+					if (len == 4)
+						*out = be32(val);
+					else if (len == 8)
+						*out = (uint64_t)be32(val) << 32 |
+						       be32(val + 4);
+					else
+						return 0;
+					return 1;
+				}
 			}
 			p = align4(val + len);
 			break;

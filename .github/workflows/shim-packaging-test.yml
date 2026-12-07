@@ -26,13 +26,38 @@ jobs:
           python3 tools/test_adt_consistency.py
           python3 tools/test_handoff_trace.py
           python3 tools/analyze_adt.py
+      - name: Payload validator + FDT parser host tests
+        run: |
+          gcc -O1 -Wall -Wextra -Werror -o /tmp/payload_test shim/payload_test.c
+          /tmp/payload_test
+          gcc -O1 -Wall -Wextra -Werror -o /tmp/fdt_test shim/fdt_test.c shim/fdt.c
+          /tmp/fdt_test
       - name: Shim packaging contract (host, no kernel build)
         run: |
-          python3 tools/test_shim_packaging.py || true
           test -f shim/loader.c && test -f shim/start.S && test -f shim/mmu.c && test -f shim/fdt.c && test -f shim/shim.c
-          grep -q "sizeof(struct boot_args) == 736" shim/loader.c
-          grep -q "M30LTXNU" shim/loader.c
+          test -f shim/payload.h && test -f shim/payload_test.c
+          grep -q "sizeof(struct boot_args) == 1152" shim/loader.c
+          grep -q "offsetof(struct boot_args, bootFlags) == 1136" shim/loader.c
+          grep -q "offsetof(struct boot_args, memSizeActual) == 1144" shim/loader.c
+          grep -q "m30_payload_validate" shim/loader.c
+          grep -q "M30_PAYLOAD_CMDLINE" shim/payload.h
           grep -q "EL1, MMU/D-cache off, x0 = DTB pointer" shim/start.S
           grep -q "ARM\\\\x64" shim/start.S
+          # The shim is position independent: no absolute pointer in C data.
+          ! grep -q "const struct device_config \*dev = &" shim/devices/m30lte.c
+          grep -q "m30_device(void)" shim/devices/m30lte.c
           # patch 1035 corrected
           ! grep -q "mov x0, #0x80000000" xnu/patches-ios27-rebased/1035-m30lte-early-boot.patch
+      - name: Cross-compile shim objects (freestanding, no link)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          cd shim
+          CFLAGS="-O2 -ffreestanding -nostdlib -fno-pic -mgeneral-regs-only -mstrict-align -fno-stack-protector -Wall -Wextra -Werror"
+          for f in shim.c console.c mmu.c fdt.c loader.c ufs.c; do
+            aarch64-linux-gnu-gcc $CFLAGS -c "$f" -o "/tmp/${f%.c}.o"
+            if aarch64-linux-gnu-readelf -r "/tmp/${f%.c}.o" | grep -qE 'R_AARCH64_(ABS64|ABS32)'; then
+              echo "absolute relocation in $f" >&2
+              exit 1
+            fi
+          done
