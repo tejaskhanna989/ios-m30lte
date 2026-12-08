@@ -1,0 +1,294 @@
+diff --git a/arch/arm64/configs/kconfig/qualcomm-free.config b/arch/arm64/configs/kconfig/qualcomm-free.config
+new file mode 100644
+index 00000000..81804209
+--- /dev/null
++++ b/arch/arm64/configs/kconfig/qualcomm-free.config
+@@ -0,0 +1,25 @@
++# Qualcomm-free generic kernel configuration; no M30 hardware claims.
++# Disable Qualcomm board + IOKit providers + providers dependent on QCOM_*.
++# CONFIG_QCOM_UFS is not set
++# CONFIG_QCOM_BUTTONS is not set
++# CONFIG_QCOM_RTC is not set
++# CONFIG_BATTERY_FROM_LOADER is not set
++# CONFIG_QCOM_THERMAL is not set
++# CONFIG_QCOM_CPUFREQ is not set
++# CONFIG_QCOM_DDR_VOTE is not set
++# CONFIG_QCOM_SCMI_PERF is not set
++# CONFIG_TORCH is not set
++# CONFIG_TOUCH_GOODIX is not set
++# CONFIG_TOUCH_FTS is not set
++# CONFIG_TOUCH_FT5X06 is not set
++# CONFIG_ADRENO_A6XX is not set
++# CONFIG_WIFI_WCN6750 is not set
++# CONFIG_AUDIO_DSP is not set
++# CONFIG_MODEM_SM7325 is not set
++# CONFIG_SPEAKER_AMPS is not set
++# CONFIG_HAPTIC is not set
++# CONFIG_IMU_LSM6DSO is not set
++# CONFIG_CAMERA_SM7325 is not set
++# CONFIG_BT_WCN_UART is not set
++# CONFIG_BT_WCN6750 is not set
++# CONFIG_BACKLIGHT is not set
+diff --git a/kernel/patches/0001-build.patch b/kernel/patches/0001-build.patch
+index 627bd84a..7b23e156 100644
+--- a/kernel/patches/0001-build.patch
++++ b/kernel/patches/0001-build.patch
+@@ -1,4 +1,5 @@
+ diff --git a/Makefile b/Makefile
++index d1aaba5..151e108 100644
+ --- a/Makefile
+ +++ b/Makefile
+ @@ -143,8 +143,8 @@ installsrc:
+@@ -35,6 +36,7 @@ diff --git a/Makefile b/Makefile
+  
+  TOP_TARGETS = \
+ diff --git a/SETUP/config/doconf b/SETUP/config/doconf
++index 296699b..404bea5 100755
+ --- a/SETUP/config/doconf
+ +++ b/SETUP/config/doconf
+ @@ -1,4 +1,4 @@
+@@ -44,6 +46,7 @@ diff --git a/SETUP/config/doconf b/SETUP/config/doconf
+  ######################################################################
+  # HISTORY
+ diff --git a/SETUP/kextsymboltool/kextsymboltool.c b/SETUP/kextsymboltool/kextsymboltool.c
++index d0aca3e..c51ec1c 100644
+ --- a/SETUP/kextsymboltool/kextsymboltool.c
+ +++ b/SETUP/kextsymboltool/kextsymboltool.c
+ @@ -710,8 +710,15 @@ main(int argc, char * argv[])
+@@ -65,6 +68,7 @@ diff --git a/SETUP/kextsymboltool/kextsymboltool.c b/SETUP/kextsymboltool/kextsy
+  
+  	fd = open(output_name, O_WRONLY | O_CREAT | O_TRUNC, 0755);
+ diff --git a/bsd/conf/Makefile.arm64 b/bsd/conf/Makefile.arm64
++index a4d2504..aad7299 100644
+ --- a/bsd/conf/Makefile.arm64
+ +++ b/bsd/conf/Makefile.arm64
+ @@ -5,6 +5,11 @@
+@@ -80,9 +84,10 @@ diff --git a/bsd/conf/Makefile.arm64 b/bsd/conf/Makefile.arm64
+  kern_debug.o_INCFLAGS += -I$(SRCROOT)/osfmk
+  
+ diff --git a/bsd/conf/files b/bsd/conf/files
++index 60d8aa6..65190cb 100644
+ --- a/bsd/conf/files
+ +++ b/bsd/conf/files
+-@@ -108,6 +108,61 @@ bsd/dev/munge.c 			optional config_requires_u32_munging
++@@ -108,6 +108,35 @@ bsd/dev/munge.c 			optional config_requires_u32_munging
+  bsd/dev/unix_startup.c			standard
+  
+  bsd/dev/monotonic.c         optional config_cpu_counters
+@@ -91,60 +96,34 @@ diff --git a/bsd/conf/files b/bsd/conf/files
+ +bsd/dev/board/drivers.c	standard
+ +bsd/dev/board/virtio_input.c	standard
+ +bsd/dev/board/goodix.c	standard
+-+bsd/dev/board/bt_uart.c	standard
+ +bsd/dev/board/bt_host.c	standard
+-+bsd/dev/board/bt_wcn6750.c	standard
+ +bsd/dev/board/hid.c	standard
+-+bsd/dev/board/loc.c	standard
+ +bsd/dev/board/ssc.c	standard
+-+bsd/dev/board/fastrpc.c	standard
+ +bsd/dev/board/fts.c	standard
+ +bsd/dev/board/ft5x06.c	standard
+ +bsd/dev/board/cputop.c	standard
+-+bsd/dev/board/buttons.c	standard
+-+bsd/dev/board/rtc.c	standard
+ +bsd/dev/board/battery.c	standard
+-+bsd/dev/board/ufs.c	standard
+-+bsd/dev/board/ufshc.c	standard
+ +bsd/dev/board/net.c	standard
+ +bsd/dev/board/virtio_net.c	standard
+ +bsd/dev/board/apple80211.c	standard
+-+bsd/dev/board/cpufreq.c	standard
+-+bsd/dev/board/scmi_perf.c	standard
+-+bsd/dev/board/ddr.c	standard
+ +bsd/dev/board/bench.c	standard
+-+bsd/dev/board/adreno.c	standard
+ +bsd/dev/board/audio.c	standard
+ +bsd/dev/board/virtio_sound.c	standard
+ +bsd/dev/board/speaker.c	standard
+ +bsd/dev/board/guard.c	standard
+ +bsd/dev/board/haptic.c	standard
+ +bsd/dev/board/imu.c	standard
+-+bsd/dev/board/torch.c	standard
+ +bsd/dev/board/board.c	standard
+ +bsd/dev/board/backlight.c	standard
+-+bsd/dev/board/thermal.c	standard
+-+bsd/dev/board/camera.c	standard
+-+bsd/dev/board/mic.c	standard
+-+bsd/dev/board/wifi.c	standard
+-+bsd/dev/board/adsp.c	standard
+ +bsd/dev/board/image.c	standard
+ +bsd/dev/board/virtio_blk.c	standard
+ +bsd/dev/board/sparse.c	standard
+ +bsd/dev/board/sound.c	standard
+-+bsd/dev/board/qmi.c	standard
+-+bsd/dev/board/wlfw.c	standard
+-+bsd/dev/board/mpss.c	standard
+-+bsd/dev/board/ipa.c	standard
+-+bsd/dev/board/nas.c	standard
+-+bsd/dev/board/cell.c	standard
+-+bsd/dev/board/lx.c	standard
+-+bsd/dev/board/sta.c	standard
+ +bsd/dev/board/apfs_check.c	optional apfs
+  
+  bsd/libkern/crc32.c			standard
+  bsd/libkern/random.c			standard
+-@@ -155,6 +210,19 @@ bsd/miscfs/devfs/devfs_vfsops.c		optional devfs
++@@ -155,6 +184,19 @@ bsd/miscfs/devfs/devfs_vfsops.c		optional devfs
+  bsd/miscfs/mockfs/mockfs_fsnode.c	optional mockfs
+  bsd/miscfs/mockfs/mockfs_vfsops.c	optional mockfs
+  bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
+@@ -164,7 +143,7 @@ diff --git a/bsd/conf/files b/bsd/conf/files
+  
+  bsd/miscfs/routefs/routefs_ops.c	optional routefs
+  
+-@@ -380,6 +448,7 @@ bsd/security/audit/audit_syscalls.c		standard
++@@ -380,6 +422,7 @@ bsd/security/audit/audit_syscalls.c		standard
+  bsd/security/audit/audit_worker.c		optional config_audit
+  
+  bsd/pthread/pthread_shims.c		standard
+@@ -172,7 +151,7 @@ diff --git a/bsd/conf/files b/bsd/conf/files
+  bsd/pthread/pthread_priority.c		standard
+  bsd/pthread/pthread_workqueue.c		standard
+  
+-@@ -403,6 +472,7 @@ bsd/kern/kern_debug.c			standard
++@@ -403,6 +446,7 @@ bsd/kern/kern_debug.c			standard
+  bsd/kern/kern_symfile.c			standard
+  bsd/kern/kern_descrip.c			standard
+  bsd/kern/kern_guarded.c			standard
+@@ -181,6 +160,7 @@ diff --git a/bsd/conf/files b/bsd/conf/files
+  bsd/kern/kern_control.c			optional networking bound-checks
+  bsd/kern/kern_exec.c			standard
+ diff --git a/config/MASTER b/config/MASTER
++index 1b97480..d68e8f5 100644
+ --- a/config/MASTER
+ +++ b/config/MASTER
+ @@ -112,6 +112,8 @@ options		CONFIG_WORKLOOP_DEBUG	# <config_workloop_debug>
+@@ -193,6 +173,7 @@ diff --git a/config/MASTER b/config/MASTER
+  options		FDESC		# fdesc_fs support		# <fdesc>
+  options		DEVFS		# devfs support			# <devfs>
+ diff --git a/iokit/IOKit/IOCircularDataQueueImplementation.h b/iokit/IOKit/IOCircularDataQueueImplementation.h
++index 625a2e4..8e77228 100644
+ --- a/iokit/IOKit/IOCircularDataQueueImplementation.h
+ +++ b/iokit/IOKit/IOCircularDataQueueImplementation.h
+ @@ -312,7 +312,7 @@ typedef struct IOCircularDataQueueDescription {
+@@ -205,21 +186,18 @@ diff --git a/iokit/IOKit/IOCircularDataQueueImplementation.h b/iokit/IOKit/IOCir
+  #endif // __has_feature(ptrauth_calls)
+  #endif /* !KERNEL */
+ diff --git a/iokit/conf/files b/iokit/conf/files
++index c72c690..590e461 100644
+ --- a/iokit/conf/files
+ +++ b/iokit/conf/files
+-@@ -80,6 +80,20 @@ iokit/Kernel/IOSubMemoryDescriptor.cpp			optional iokitcpp
++@@ -80,6 +80,16 @@ iokit/Kernel/IOSubMemoryDescriptor.cpp			optional iokitcpp
+  iokit/Kernel/IOGuardPageMemoryDescriptor.cpp		optional iokitcpp
+  
+  iokit/Kernel/IOPlatformExpert.cpp			optional iokitcpp
+ +iokit/Kernel/GenericARMPE.cpp			optional iokitcpp
+ +iokit/Kernel/MiniIOSurface.cpp			optional iokitcpp
+ +iokit/Kernel/MiniIOMobileFramebuffer.cpp		optional iokitcpp
+-+iokit/Kernel/BoardGPU.cpp				optional iokitcpp
+-+iokit/Kernel/BoardWLAN.cpp			optional iokitcpp
+-+iokit/Kernel/BoardBattery.cpp			optional iokitcpp
+ +iokit/Kernel/BoardHaptics.cpp			optional iokitcpp
+ +iokit/Kernel/BoardBluetooth.cpp		optional iokitcpp
+-+iokit/Kernel/BoardMedia.cpp			optional iokitcpp
+ +iokit/Kernel/MiniFairPlay.cpp				optional iokitcpp
+ +iokit/Kernel/MiniIOHIDResource.cpp			optional iokitcpp
+ +iokit/Kernel/MiniAppleKeyStore.cpp			optional iokitcpp
+@@ -228,7 +206,7 @@ diff --git a/iokit/conf/files b/iokit/conf/files
+  iokit/Kernel/IOPlatformIO.cpp				optional iokitcpp
+  
+  iokit/Kernel/IOCPU.cpp					optional iokitcpp
+-@@ -111,8 +125,10 @@ iokit/Tests/TestServices/TestIODeviceMemoryRosetta.cpp optional iokitcpp
++@@ -111,8 +121,10 @@ iokit/Tests/TestServices/TestIODeviceMemoryRosetta.cpp optional iokitcpp
+  iokit/Tests/TestServices/TestIOUserClient2022Entitlements.cpp optional iokitcpp
+  iokit/Tests/TestServices/TestIOServiceUserNotification.cpp optional iokitcpp
+  iokit/Tests/TestServices/TestIODataQueues.cpp optional iokitcpp
+@@ -242,6 +220,7 @@ diff --git a/iokit/conf/files b/iokit/conf/files
+  iokit/Kernel/IOStatistics.cpp				optional iokitcpp
+  iokit/Kernel/IOInterruptAccounting.cpp			optional iokitcpp
+ diff --git a/libkern/conf/files b/libkern/conf/files
++index c4684c2..b71a49f 100644
+ --- a/libkern/conf/files
+ +++ b/libkern/conf/files
+ @@ -110,6 +110,8 @@ libkern/img4/interface.c 		standard
+@@ -254,6 +233,7 @@ diff --git a/libkern/conf/files b/libkern/conf/files
+  libkern/stack_protector.c       standard
+  libkern/ptrauth_utils.c         standard
+ diff --git a/libkern/libkern/c++/OSData.h b/libkern/libkern/c++/OSData.h
++index b80404c..f7108f6 100644
+ --- a/libkern/libkern/c++/OSData.h
+ +++ b/libkern/libkern/c++/OSData.h
+ @@ -967,7 +967,7 @@ private:
+@@ -266,6 +246,7 @@ diff --git a/libkern/libkern/c++/OSData.h b/libkern/libkern/c++/OSData.h
+  		return 0; // C++11 does not support void-returning constexpr functions
+  	}
+ diff --git a/libkern/os/base.h b/libkern/os/base.h
++index 243507d..1d81609 100644
+ --- a/libkern/os/base.h
+ +++ b/libkern/os/base.h
+ @@ -351,23 +351,38 @@ typedef void (*os_function_t)(void *_Nullable);
+@@ -313,6 +294,7 @@ diff --git a/libkern/os/base.h b/libkern/os/base.h
+  	__ptrauth(ptrauth_key_function_pointer, 1, ptrauth_string_discriminator(type))
+  #else
+ diff --git a/makedefs/MakeInc.cmd b/makedefs/MakeInc.cmd
++index 1acd4fe..c399e24 100644
+ --- a/makedefs/MakeInc.cmd
+ +++ b/makedefs/MakeInc.cmd
+ @@ -103,12 +103,12 @@ ifeq ($(VERBOSE),YES)
+@@ -340,6 +322,7 @@ diff --git a/makedefs/MakeInc.cmd b/makedefs/MakeInc.cmd
+  ifeq ($(origin HOST_CODESIGN_ALLOCATE),undefined)
+  	export HOST_CODESIGN_ALLOCATE	:= $(shell $(XCRUN) -sdk $(HOST_SDKROOT) -find codesign_allocate)
+ diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
++index e37762b..43169fe 100644
+ --- a/makedefs/MakeInc.def
+ +++ b/makedefs/MakeInc.def
+ @@ -29,7 +29,7 @@ SUPPORTED_ARM64_MACHINE_CONFIGS = NONE
+@@ -379,6 +362,7 @@ diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
+  endif
+  
+ diff --git a/makedefs/MakeInc.top b/makedefs/MakeInc.top
++index 964d522..8cd961c 100644
+ --- a/makedefs/MakeInc.top
+ +++ b/makedefs/MakeInc.top
+ @@ -298,7 +298,7 @@ endif
+@@ -391,6 +375,7 @@ diff --git a/makedefs/MakeInc.top b/makedefs/MakeInc.top
+  # Assume LTO scaling by default, unless it is being explicitly passed on the command-line
+  LARGE_BUILD_FOOTPRINT := $(if $(BUILD_LTO),$(BUILD_LTO),1)
+ diff --git a/osfmk/conf/files b/osfmk/conf/files
++index 75bbfc1..48d247a 100644
+ --- a/osfmk/conf/files
+ +++ b/osfmk/conf/files
+ @@ -407,3 +407,6 @@ osfmk/corecrypto/ccsha512_ltc_di.c	standard
+@@ -401,6 +386,7 @@ diff --git a/osfmk/conf/files b/osfmk/conf/files
+ +osfmk/minicrypto/mc_provider.c	standard
+ +osfmk/minicrypto/mc_aes.c	standard
+ diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
++index 878b515..9aeffd5 100644
+ --- a/osfmk/conf/files.arm64
+ +++ b/osfmk/conf/files.arm64
+ @@ -21,7 +21,7 @@ osfmk/arm64/sptm/pmap/pmap_iommu.c	optional nos_arm_asm config_sptm
+@@ -445,6 +431,7 @@ diff --git a/osfmk/conf/files.arm64 b/osfmk/conf/files.arm64
+  # ECC Support
+  osfmk/kern/ecc_init.c		standard
+ diff --git a/osfmk/kern/kalloc.h b/osfmk/kern/kalloc.h
++index d491acc..2d71d5a 100644
+ --- a/osfmk/kern/kalloc.h
+ +++ b/osfmk/kern/kalloc.h
+ @@ -920,10 +920,16 @@ __options_decl(kt_granule_t, uint32_t, {
+@@ -465,6 +452,7 @@ diff --git a/osfmk/kern/kalloc.h b/osfmk/kern/kalloc.h
+  	_Static_assert(KALLOC_TYPE_IS_COMPATIBLE_PTR(ptr, type), \
+  	    "Pointer type is not compatible with specified type")
+ diff --git a/pexpert/pexpert/arm64/Makefile b/pexpert/pexpert/arm64/Makefile
++index 75938b5..9d094bf 100644
+ --- a/pexpert/pexpert/arm64/Makefile
+ +++ b/pexpert/pexpert/arm64/Makefile
+ @@ -33,7 +33,8 @@ PRIVATE_KERNELFILES = \
+@@ -478,6 +466,7 @@ diff --git a/pexpert/pexpert/arm64/Makefile b/pexpert/pexpert/arm64/Makefile
+  
+  # Headers installed into System.framework/PrivateHeaders (userspace internal SDK only).
+ diff --git a/san/conf/files b/san/conf/files
++index 22992f3..2af4717 100644
+ --- a/san/conf/files
+ +++ b/san/conf/files
+ @@ -1,5 +1,6 @@
