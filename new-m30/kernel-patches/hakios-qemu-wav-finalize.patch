@@ -1,0 +1,29 @@
+diff --git a/tools/qemu-kernel.sh b/tools/qemu-kernel.sh
+index 4c960403..e04fb4b0 100755
+--- a/tools/qemu-kernel.sh
++++ b/tools/qemu-kernel.sh
+@@ -113,7 +113,23 @@ done
+ [ -n "$image" ] || [ -f "$HERE/arch/arm64/boot/loader.efi" ] || "$HERE/arch/arm64/boot/build.sh" > /dev/null || die "the loader does not build"
+ 
+ W=$(mktemp -d)
+-trap 'kill "${qemu:-}" 2> /dev/null; rm -rf "$W"' EXIT       # (no qemu yet when it stops before starting one)
++# Finalize QEMU's initially zero RIFF + data sizes after QEMU has flushed samples.
++wav_finalize() {
++    python3 - "$1" <<'PYWAV'
++import os,struct,sys
++path=sys.argv[1]; size=os.path.getsize(path)
++with open(path,'r+b') as wav:
++    header=wav.read(44)
++    if len(header)==44 and header[0:4]==b'RIFF' and header[8:12]==b'WAVE' and header[36:40]==b'data':
++        wav.seek(4); wav.write(struct.pack('<I',max(0,size-8)))
++        wav.seek(40); wav.write(struct.pack('<I',max(0,size-44)))
++PYWAV
++}
++trap '
++if [ -n "${qemu:-}" ]; then kill "${qemu:-}" 2> /dev/null; wait "${qemu:-}" 2> /dev/null; fi
++if [ -n "$audio" ] && [ -f "$audio" ]; then wav_finalize "$audio"; fi
++rm -rf "$W"
++' EXIT       # (no qemu yet when it stops before starting one)
+ mkdir -p "$W/esp/EFI/BOOT"
+ if [ -n "$image" ]; then
+ 	# the image's own loader and payload, untouched: what QEMU's UEFI starts is what a phone's would
