@@ -1,0 +1,80 @@
+diff --git a/osfmk/kern/zalloc.h b/osfmk/kern/zalloc.h
+index 47ec5b6..3ab9c1d 100644
+--- a/osfmk/kern/zalloc.h
++++ b/osfmk/kern/zalloc.h
+@@ -553,6 +553,14 @@ struct zone_view {
+  */
+ typedef struct kalloc_type_view *kalloc_type_view_t;
+ 
++extern void *__unsafe_indexable kalloc_type_impl_external(
++	kalloc_type_view_t  kt_view,
++	zalloc_flags_t      flags);
++
++extern void kfree_type_impl_external(
++	kalloc_type_view_t  kt_view,
++	void                *ptr __unsafe_indexable);
++
+ #if XNU_KERNEL_PRIVATE
+ /*
+  * kalloc_type/kfree_type implementation functions
+@@ -586,12 +594,20 @@ extern void *__unsafe_indexable kalloc_type_impl(
+ 	kalloc_type_view_t  kt_view,
+ 	zalloc_flags_t      flags);
+ 
++extern void *__unsafe_indexable kalloc_type_impl_external(
++	kalloc_type_view_t  kt_view,
++	zalloc_flags_t      flags);
++
++extern void kfree_type_impl_external(
++	kalloc_type_view_t  kt_view,
++	void                *ptr __unsafe_indexable);
++
+ static inline void *__unsafe_indexable
+ __kalloc_type_impl(
+ 	kalloc_type_view_t  kt_view,
+ 	zalloc_flags_t      flags)
+ {
+-	void *__unsafe_indexable addr = (kalloc_type_impl)(kt_view, flags);
++	void *__unsafe_indexable addr = (kalloc_type_impl_external)(kt_view, flags);
+ 	if (flags & Z_NOFAIL) {
+ 		__builtin_assume(addr != NULL);
+ 	}
+@@ -636,7 +652,7 @@ __attribute__((overloadable))
+ static inline void *__unsafe_indexable
+ zalloc(kalloc_type_view_t kt_view)
+ {
+-	return (kalloc_type_impl)(kt_view, Z_WAITOK);
++	return (kalloc_type_impl_external)(kt_view, Z_WAITOK);
+ }
+ 
+ /*!
+@@ -670,7 +686,7 @@ __attribute__((overloadable))
+ static inline void *__unsafe_indexable
+ zalloc_noblock(kalloc_type_view_t kt_view)
+ {
+-	return (kalloc_type_impl)(kt_view, Z_NOWAIT);
++	return (kalloc_type_impl_external)(kt_view, Z_NOWAIT);
+ }
+ 
+ /*!
+@@ -720,7 +736,7 @@ __zalloc_flags(
+ 	kalloc_type_view_t  kt_view,
+ 	zalloc_flags_t      flags)
+ {
+-	void *__unsafe_indexable addr = (kalloc_type_impl)(kt_view, flags);
++	void *__unsafe_indexable addr = (kalloc_type_impl_external)(kt_view, flags);
+ 	if (flags & Z_NOFAIL) {
+ 		__builtin_assume(addr != NULL);
+ 	}
+@@ -1079,7 +1095,11 @@ zfree(
+ 	kalloc_type_view_t   kt_view,
+ 	void                *elem __unsafe_indexable)
+ {
++#if XNU_KERNEL_PRIVATE
+ 	return kfree_type_impl(kt_view, elem);
++#else
++	return kfree_type_impl_external(kt_view, elem);
++#endif
+ }
+ 
+ #define zfree(zone, elem) ({ \

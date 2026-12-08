@@ -41,3 +41,25 @@ No generated header was hand-edited.
 **Status:** build/link not complete. Original 72-linker baseline + current
 filtered-build diagnosis remain documented; this patch alone is not a
 Qualcomm-free kernel + is not M30 hardware support. `m30lte` remains disabled.
+
+## Verified generic XNU allocator rewiring
+
+`xnu-kalloc-external.patch` applies after `kernel/assemble.sh` + (optionally)
+`hakios-qualcomm-free.patch` to pinned HakiOS. It is a Git-generated XNU patch
+for `osfmk/kern/zalloc.h`, not a new provider. In `zalloc`, `zalloc_noblock`,
+`zalloc_flags`, + `__kalloc_type_impl`, calls for `kalloc_type_view_t` select
+XNU’s real `kalloc_type_impl_external`; `zfree` selects real
+`kfree_type_impl_external` only when `XNU_KERNEL_PRIVATE` is absent + retains
+`kfree_type_impl` for XNU kernel + retains `kalloc_type_impl_internal` +
+`kfree_type_impl_internal` + `kalloc_type_impl` + `kfree_type_impl` routing.
+Matching `extern` declarations are added. Repeated matching declarations later
+in `kern/kalloc.h` are valid + upstream providers in `osfmk/kern/kalloc.c`
+remain in place. No symbol is hidden + no caller test removed.
+
+**Verified clean scratch test** from pinned XNU + original `0001`, applying
+`hakios-qualcomm-free.patch` + `xnu-kalloc-external.patch`, building
+`BCM2837` / `DEVELOPMENT` / `ARM64`, KCONFIG `hakios qemu qualcomm-free`, full
+`ld64.lld --error-limit=0` link attempt: **58 → 56 undefined symbols**. Removed
+only `_kalloc_type_impl`, `_kfree_type_impl`; no newly exposed + no non-linker
+compiler error. Independent application + output equality passed. **Not** a
+linked kernel + no QEMU + no M30 + no Qualcomm-free proof beyond this test.
