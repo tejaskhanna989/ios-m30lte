@@ -1,0 +1,16 @@
+/dts-v1/;
+
+/*
+ * Exynos 7904 / S5E7904 placeholder for m30lte.
+ *
+ * No register map is invented. No Qualcomm, MediaTek, A5XELTE, HEROLTE,
+ * SWEET, SM7325, BCM2837, or other board/SoC values are reused.
+ */
+/ {
+	name = "s5e7904";
+	description = "Samsung Exynos 7904 (S5E7904); hardware values UNKNOWN";
+
+	/* Intentionally no clocks, CPUs, GIC, PSCI, memory, storage, or I/O. */
+};
+
+/* Required hardware blocks remain absent until authoritative M30 evidence exists. */
