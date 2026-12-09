@@ -74,6 +74,14 @@ The recorded clean-build logs are disposable scratch evidence; they are
 intentionally not committed as artifacts. The combined artifact was built from
 the verified patch set above.
 
+Linker caveat: pinned `kernel/build.sh` states that LLVM's `ld64.lld` does not
+implement `-image_base`, `-segaddr`, or `-segment_order`, so the linked kernel
+"is not laid out as cctools' ld64 lays it out. Do not boot it." Both the
+QEMU-tested `555a…` artifact and the fresh `1afe…` rebuild were linked this way
+(`TOOLCHAIN=llvm`) and neither build log contains a compiler or linker error.
+The QEMU results above are therefore evidence for the lld-linked kernel only;
+they say nothing about a cctools-`ld64`-linked layout.
+
 ## QEMU checks on the exact artifact
 
 Run sequentially on the artifact with the measured SHA-256 above. All recorded
