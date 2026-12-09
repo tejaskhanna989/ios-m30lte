@@ -5,17 +5,36 @@
 `xnu-12377.121.6`, commit `ac9718fb1af618d5ce8678d0dc6e8a58f252216f`.
 Original source + licenses + attribution remain in upstream HakiOS; this patch
 contains no Qualcomm source, firmware, profile, hardware address, or M30 value.
+The combined-core evidence, exact apply order, QEMU results, and the one pinned
+`make check` contradiction are recorded in
+`QUALCOMM_FREE_CORE_VERIFICATION.md`.
 
 Apply in a disposable checkout, **not** in read-only `references/`:
 
 ```sh
 git apply --check /path/to/hakios-qualcomm-free.patch
 git apply /path/to/hakios-qualcomm-free.patch
+git apply --check /path/to/hakios-qualcomm-free-core.patch
+git apply /path/to/hakios-qualcomm-free-core.patch
+# optional, for the pinned QEMU WAV helper test:
+git apply --check /path/to/hakios-qemu-wav-finalize.patch
+git apply /path/to/hakios-qemu-wav-finalize.patch
 KCONFIG_FRAGMENTS='hakios qemu qualcomm-free' ./kernel/build.sh
 ```
 
-The first transform verified Git-generated unified diffs. Only **30** Qualcomm
-registration lines are removed from HakiOS `kernel/patches/0001-build.patch`:
+`hakios-qualcomm-free-core.patch` is Git-generated and applies incrementally
+after `hakios-qualcomm-free.patch` (same pinned HakiOS/XNU). It carries the
+verified combined core rewires/fixes used for the clean scratch build+link and
+QEMU checks below. It already contains the `xnu-kalloc-external.patch` kalloc
+rewiring, so **do not apply `xnu-kalloc-external.patch` on top of core** (an
+actual `osfmk/kern/zalloc.h` apply conflict was observed). Apply
+`xnu-kalloc-external.patch` only as a standalone patch on pinned XNU/HakiOS
+without `hakios-qualcomm-free-core.patch`. `hakios-qemu-wav-finalize.patch`
+remains separate and applies after core.
+
+The `hakios-qualcomm-free.patch` transform is a verified Git-generated unified
+diff. Only **30** Qualcomm registration lines are removed from HakiOS
+`kernel/patches/0001-build.patch`:
 26 BSD + 4 IOKit. No other lines are removed + no other file is changed. The
 patch applies cleanly; original-patched + filtered-patched XNU outputs differ
 only by those registration lines. No hunk header was hand-edited.
@@ -38,9 +57,36 @@ Generated-Kconfig verification passed `CONFIG_BT_WCN6750=0`, all Qualcomm
 `CONFIG_VIRTIO_INPUT=1`, `CONFIG_VIRTIO_SOUND=1`, `CONFIG_VIRTIO_BLK=1`.
 No generated header was hand-edited.
 
-**Status:** build/link not complete. Original 72-linker baseline + current
-filtered-build diagnosis remain documented; this patch alone is not a
-Qualcomm-free kernel + is not M30 hardware support. `m30lte` remains disabled.
+**Status (verified scratch, not complete, not M30):** applying
+`hakios-qualcomm-free.patch` + `hakios-qualcomm-free-core.patch` +
+`hakios-qemu-wav-finalize.patch` in a clean disposable HakiOS checkout
+(`e72c3edd61e1fde30a1588fabdfb6c00b97b861e`, XNU `xnu-12377.121.6`
+`ac9718fb1af618d5ce8678d0dc6e8a58f252216f`) produced a clean combined build and
+link for `BCM2837`/`DEVELOPMENT`/`ARM64` with
+`KCONFIG_FRAGMENTS='hakios qemu qualcomm-free'` and
+`LDFLAGS_KERNEL_ONLY+=-Wl,--error-limit=0`: `mach.development.bcm2837`
+(Mach-O arm64 executable, `NOUNDEFS|PIE`), `nm -u`/`llvm-nm -u` 0 undefined,
+original-72 list eliminated (0 remaining). The measured scratch artifact was
+`size=16858696` `sha256=555a88afe79e7c8582de38fe7013cc6b2a10dc522020ab169fbb96e7bff7ffa2`
+(measured by `stat`+`sha256sum`; no artifact committed). Required sequential
+QEMU `qemu-virt`/`BCM2837` checks passed on that exact artifact: boot `status=0`,
+SMP `status=0` (`all started: 4 processors running`, `hw.ncpu=4`/`hw.activecpu=4`,
+and 1-CPU case), POST `status=0` (`34 tests, 1480 checks passed, 0 failed`),
+helpers `status=0` (`7 tests OK`), separate Kconfig check `status=0`
+(`KCONFIG_OFF 23 kconfig-off 23 full True`, `board_column_zero True`), sound
+440 Hz / screen draw-framebuffer swap / no-panic checks passed in their recorded
+logs. QEMU is not M30 hardware.
+
+`make check` is **not clean** due one pinned contradiction:
+`workbench/boards_test.py` `Repository.test_the_repository_names_no_phone`
+expects only `['README.md','_template','qemu-virt']` but pinned tracked
+`arch/arm64/boot/dts/redmi-note-10-je/*` exists (extra `redmi-note-10-je`).
+This patch set does not rename/delete that pinned source and does not weaken the
+test. Other scanned `make check` suites/checks passed in the recorded run.
+
+This is still not a Qualcomm-free product claim, not complete bring-up, and not
+M30 hardware support. `m30lte` remains disabled (`features = <>;`). No physical
+M30 testing/flashing/boot was performed.
 
 ## Verified generic XNU allocator rewiring
 
