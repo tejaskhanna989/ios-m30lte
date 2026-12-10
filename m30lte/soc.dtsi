@@ -1,0 +1,49 @@
+/dts-v1/;
+
+/*
+ * Exynos 7904 / S5E7904 (the SM-M305F's SoC): the old M30 chain's machine.
+ *
+ * The loader's description of the machine (struct platform's io_base ... fb_stride, generated into
+ * platforms.h by tools/boards.py gen). The loader checks only that the fields are there; what each value
+ * is is m30lte/PROVENANCE.md. Nothing here enables a driver that the machine does not have, and nothing
+ * here is a measurement of the SM-M305F: values the old M30 chain recorded are HISTORICAL/UNVERIFIED
+ * until re-measured on the physical device; values no record has are not filled from a guess.
+ */
+/ {
+	name = "s5e7904";
+	description = "Samsung Exynos 7904 (S5E7904); hardware values UNKNOWN";
+
+	platform {
+		/* The window over the SoC's peripherals, required once a board has a loader { } section, but no
+		 * record in the old M30 chain has its bounds: the loader uses no driver inside it, so it is a
+		 * provisional nonzero placeholder, NOT a value for the SM-M305F (m30lte/PROVENANCE.md); find its
+		 * real base and size on a real machine before any driver of this machine runs on it. */
+		io-base = <0x11000000>;
+		io-size = <0x04000000>;
+		/* The interrupt controller and cores: HISTORICAL M30 value (old-main `NOTES.md`, shim
+		 * `devices/m30lte.c`, `M30LTE` patches: **GICv2** distributor GICD at 0x12301000 +0x1000, CPU
+		 * interface GICC at 0x12302000 +0x1000, 0x12304000 +0x2000, 0x12306000 +0x2000; NO GICv3
+		 * redistributor; the shim's `gicr_*` name actually means GICC). The loader's `gic-redist`
+		 * field can only hold GICC's address; it cannot make a GICv3 loader read a GICv2 machine.
+		 * Pending re-measurement. */
+		gic-dist = <0x12301000>;
+		gic-redist = <0x12302000>;
+		uart = <0>;                     /* no PL011 in the old chain's record; the console it used is the panel */
+		ufs = <0>;                      /* the old chain says the machine has eMMC, not UFS */
+		/* The cores: HISTORICAL (old-main `shim/devices/m30lte.c`: 2 Cortex-A73 + 6 Cortex-A53); what
+		 * number the machine puts in MPIDR where (core-shift) is not re-measured; pending verification. */
+		cores = <8>;
+		core-shift = <8>;
+		/* HISTORICAL (old-main `shim/devices/m30lte.c`: the Samsung SMC calling convention; psci_version
+		 * 0x84000000, PSCI_CPU_ON 0xc4000003); pending verification. */
+		psci = "smc";
+		/* The panel's scanout: HISTORICAL M30 value (old-main `M30LTE_FB_WIDTH/HEIGHT/STRIDE`, shim
+		 * `fb_w/h/stride`: 1080x2340, 4320, depth 32); pending re-measurement. The panel at 0xec000000
+		 * itself is the board's loader { fb-base }. */
+		fb-width = <1080>;
+		fb-height = <2340>;
+		fb-stride = <4320>;
+	};
+
+	/* Intentionally no clocks, CPUs, GIC, PSCI, memory, storage, or I/O. */
+};

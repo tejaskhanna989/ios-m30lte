@@ -1,268 +1,82 @@
 # iOS-M30LTE
 
-**A native iOS bring-up project for the Samsung Galaxy M30 (SM-M305F).**
+A production workspace for bringing an XNU-based iOS-derived system to the **Samsung Galaxy M30 SM-M305F (`m30lte`, Exynos 7904 / S5E7904)**.
 
-iOS-M30LTE is an experimental project bringing Apple's XNU kernel and iOS userland to the Samsung Galaxy M30, powered by the Exynos 7904.
+This repository is deliberately honest: it contains offline/source-level implementation, reproducible build inputs, tests, and bootloader scaffolding. It **does not claim a physical M30 boot**, secure-boot bypass, RAM-boot capability, verified hardware values, rootfs/launchd/springboard success, or no-write loader reachability.
 
-The goal is to run a genuine, native iOS environment on the device — not an Android application, emulator, or simulated iOS interface.
+## Target
 
-> [!WARNING]
-> **This project is experimental and is not a usable daily-driver operating system.**
->
-> Hardware support, kernel integration, and iOS services are still under development. A successful CI build does not guarantee a successful physical boot. Replacing the device's USERDATA partition is destructive and can erase existing Android data. Do not install this project on a device containing data you need.
+- Device: Samsung Galaxy M30 LTE, **SM-M305F**
+- Codename: `m30lte`
+- SoC: **Exynos 7904 / S5E7904**, ARM64
+- Stock bootloader: **Samsung S-Boot**; preserved, not bypassed
+- Current target: first reachable XNU handoff, then later BSD/framebuffer/root work
 
----
-
-## Project status
-
-**Development is active.**
-
-The project has progressed through kernel bring-up, storage integration, and early iOS userland startup. Work is now focused on getting a genuine native iOS lockscreen running reliably on the physical Galaxy M30.
-
-The immediate milestone is:
-
-1. A genuine, dynamically updating iOS lockscreen.
-2. Working touchscreen input.
-3. A successful unlock interaction.
-4. Basic native SpringBoard navigation.
-
-Applications, App Store support, and additional hardware services come later.
-
-### Current development snapshot
-
-| Component | Status |
-|---|---|
-| XNU kernel port | Active bring-up |
-| HFSX root filesystem | Built and validated in CI |
-| iOS userland | Early startup demonstrated in physical bring-up |
-| `launchd` | Reached in physical bring-up |
-| SpringBoard | Startup investigated; stable UI not yet established |
-| Dynamic lockscreen | Not yet verified |
-| Touchscreen input | Not yet verified as functional in iOS |
-| Unlock interaction | Not yet verified |
-| Basic SpringBoard navigation | Not yet verified |
-| GPU acceleration | Not yet verified |
-| Wi-Fi, Bluetooth and cellular | Not yet functional |
-| Camera, audio and sensors | Not yet functional |
-| App Store and Apple services | Future work |
-
-These statuses distinguish development progress from confirmed functionality. Starting a process does not mean its corresponding user-facing feature works.
-
----
-
-## Latest root filesystem candidate
-
-The current development candidate is based on **iOS 16.7.16 (20H392)**.
-
-A pruned, case-sensitive HFSX root image was built and validated through GitHub Actions.
-
-| Property | Value |
-|---|---|
-| iOS version | 16.7.16 |
-| Build | 20H392 |
-| Filesystem | HFSX (case-sensitive HFS+) |
-| Image size | 20 GiB |
-| CI run | `46154340258` |
-| Handoff commit | `dfb0d09d` |
-| SHA-256 | `96a87cf0d0c1e818ab35d529587f35f5fac1486688f3d661b4024c71fdfdee4c` |
-
-The CI validation covered the required launchd dependency closure, filesystem consistency, and the presence of important userland components such as `launchd` and the dyld shared cache.
-
-Optional components were pruned to create a smaller development image while retaining the required dependencies.
-
-**Important:** this image has passed CI validation, but its physical USERDATA test has not yet been completed. It must not be described as a confirmed bootable lockscreen build.
-
----
-
-## Platform and hardware
-
-The target device is the Samsung Galaxy M30 LTE.
-
-| Property | Hardware |
-|---|---|
-| Device | Samsung Galaxy M30 |
-| Model | SM-M305F |
-| Codename | `m30lte` |
-| SoC | Samsung Exynos 7904 |
-| SoC identifier | S5E7904 |
-| Platform | `Universal7904` |
-| CPU topology | 6× Cortex-A53 + 2× Cortex-A73 |
-| Physical display | 1080 × 2340 |
-| Bootloader | Samsung bootloader |
-| Kernel architecture | ARM64 |
-
-The iOS environment may use an iPhone X software identity for compatibility with parts of the iOS userland. This does not mean the physical device is an iPhone X.
-
-### Kernel and operating system
-
-The project uses Apple's open-source XNU kernel.
-
-| Component | Version |
-|---|---|
-| XNU baseline | `xnu-8796.141.3` |
-| Darwin generation | Darwin 22.6.0 |
-| Target operating system | iOS |
-| Userland generation | iOS 16 |
-| Current root filesystem | iOS 16.7.16 (20H392) |
-
-The project adapts the kernel and supporting components for the Galaxy M30's hardware. It is not a stock Apple kernel running without modification.
-
----
-
-## Architecture
-
-At a high level, the project consists of:
-
-- **Boot integration:** prepares the environment required to load the ARM64 kernel on the Samsung platform.
-- **XNU:** Apple's kernel, adapted for the target hardware.
-- **Hardware integration:** platform-specific support and interfaces required by the kernel.
-- **Root filesystem:** an iOS HFSX system image containing the required operating-system files.
-- **iOS userland:** Apple's user-space components, including `launchd` and other system services.
-- **Graphics and input integration:** work required to connect iOS's display and input systems to the M30 hardware.
-
-### High-level boot flow
-
-The intended boot sequence is:
+## Repository layout
 
 ```text
-Samsung bootloader
-        |
-        v
-Boot integration / loader
-        |
-        v
-XNU kernel
-        |
-        v
-Platform and storage initialization
-        |
-        v
-HFSX iOS root filesystem
-        |
-        v
-dyld shared cache and system libraries
-        |
-        v
-launchd
-        |
-        v
-iOS system services
-        |
-        v
-backboardd / SpringBoard
-        |
-        v
-Native iOS interface
+arch/, kernel/, tools/, workbench/   HakiOS loader, XNU ordered patches, tests, XNUP tools
+xnu/                                 Apple XNU xnu-12377.121.6 assembled source + build tree
+xnu-deps/, theos/                    locally reproducible XNU host dependencies/toolchain state
+m30lte/                              m30lte loader board package, provenance, hardware ledger
+kernel-patches/                      standalone Qualcomm-free/QEMU/kalloc patches + verification docs
+uboot-m30lte/                               M30LTE U-Boot scaffold + attributed shared HakiOS U-Boot code
+.github/workflows/                   build/release automation; no release has run
+docs/                                boot process, roadmap, phase5 verification, upstream attribution
+LICENSES/, NOTICE.md, LICENSE        upstream attribution and licenses
 ```
 
-This represents the intended system architecture, not a guarantee that every stage completes successfully on every candidate.
+There is **one Git repository at this root** and no nested Git repositories or submodules in the production tree. Historical material and donor references remain in the old `~/Projects/m30lte-ios/` archive until separately reviewed; no active build or test depends on that directory.
 
----
+## Authoritative components
 
-## Current blockers and development goals
+- Apple XNU: `xnu-12377.121.6`, commit `ac9718fb1af618d5ce8678d0dc6e8a58f252216f`
+- HakiOS base: commit `e72c3edd61e1fde30a1588fabdfb6c00b97b861e`
+- Assembled XNU tree: `e540854bfbadcb12d3107c9b68abae1615d174cb`
+- U-Boot shared infrastructure: pinned `v2026.07` / `ece349ade2973e220f524ce59e59711cc919263f`, attributed under `uboot-m30lte/shared/`
 
-### Lock screen and SpringBoard
+M30LTE machine work includes GICv2 source, PSCI scaffolding, `mach.development.m30lte`, `M30LTE.h`, board registration, and the loader-side physical handoff. XNUP conversion (`tools/mkxnup.py`) converts the historical `M30LTXNU` payload format to the loader's `XNUP` format and is tested with synthetic/real-XNU inputs. None of this proves a physical M30 boot.
 
-The main priority is establishing a reliable native iOS graphical session.
+## Verified baseline
 
-The project has investigated SpringBoard startup and related services, but a stable, dynamically updating lockscreen has not yet been confirmed on the current physical candidate.
+```text
+mach.development.m30lte
+size:       18436816 bytes
+undefined:  0
+SHA-256:    4279eb8f8ac8dc34e0109c48f59642ec5383483198e7f6d4cf9452baacdc4aa6
+```
 
-A visible Apple boot logo, kernel console, or static framebuffer image is not considered proof of a working lockscreen.
+The artifact is preserved locally in `xnu/BUILD/obj/` and ignored as generated data. Rebuilds use fixed `KERNEL_BUILD_DATE`, `KERNEL_BUILD_OBJROOT`, `KERNEL_BUILDER`, `KERNEL_BUILD_CONFIG`, `KCONFIG_FRAGMENTS='hakios qemu qualcomm-free'`, `MACHINE_CONFIG=M30LTE`, `KERNEL_CONFIG=DEVELOPMENT`, `ARCH_CONFIG=ARM64`, `XNU_ARCH=arm64`, `XNU_CLANG_DIR=/usr/bin`, `TOOLCHAIN=cctools`, and the same pinned checkout/user/inputs.
 
-### Touchscreen and unlocking
+## Verification / tests
 
-The physical touchscreen must be integrated into the iOS input stack.
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 workbench/m30lte_test.py
+PYTHONDONTWRITEBYTECODE=1 python3 workbench/mkxnup_test.py
+PYTHONDONTWRITEBYTECODE=1 python3 workbench/maintainers_test.py
+HAKIOS_DEVICES=$PWD python3 tools/boards.py check
+PYTHONDONTWRITEBYTECODE=1 python3 uboot-m30lte/scripts/check-scaffold.py
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s uboot-m30lte/tests -v
+bash -n uboot-m30lte/scripts/build-m30lte.sh
+```
 
-The goal is to receive real digitizer input, interact with the lockscreen, and complete an unlock action. These are not considered complete until tested on the actual device.
+The U-Boot build wrapper intentionally fails closed until a verified `uboot-m30lte/profiles/samsung/m30lte/profile.env`, `m30lte_defconfig`, board DTS, DRAM map, secure-boot-compatible RAM-boot route, and hardware evidence exist.
 
-### Hardware acceleration and services
+## Unfinished/blocked work
 
-Additional hardware integration remains future work, including:
+- No verified Samsung S-Boot **no-write RAM-boot** route; no secure-boot bypass.
+- No M30-specific U-Boot defconfig, DTB, DRAM map, driver set, or board hardware verification.
+- No verified runtime `PAYLOAD_BASE` reservation, U-Boot `hakios` transport, `bootefi`, XNUP handoff, or S-Boot acceptance.
+- No verified physical M30 `CNTFRQ_EL0`, GIC register block, PSCI behavior, CPU topology, memory map, framebuffer, eMMC, panel/touch, ADT, `memSize`, or rootfs.
+- `m30lte` board `features = <>;` — no M30 hardware feature is enabled.
+- No physical boot, flashing, erase, format, repartition, BOOT backup, partition access, or device operation is authorized by this repository.
 
-- GPU acceleration
-- Wi-Fi and Bluetooth
-- Cellular connectivity and calling
-- Camera
-- Audio
-- Sensors and location services
-- Battery reporting and power management
+Hardware facts are classified in `m30lte/PROVENANCE.md` and `m30lte/HARDWARE.md`. Historical M30LTXNU/XNU-8796 evidence is archived, not silently promoted into the XNU-12377 port.
 
-### Applications and Apple services
+## Releases
 
-App Store support, Apple ID, iCloud, and other Apple services are not current milestones. They depend on the underlying operating system and hardware integration becoming stable first.
+`.github/workflows/uboot-m30lte-release.yml` builds reproducible U-Boot artifacts + `SHA256SUMS` and targets versioned `m30lte-uboot-v*` releases in `tejaskhanna989/ios-m30lte`, gated by `M30_UBOOT_RELEASE_VERIFIED=true`. No workflow run, tag, release, commit, or push is part of this consolidation.
 
----
+## Licensing
 
-## Building and testing
-
-Development builds and large filesystem artifacts are handled through GitHub Actions wherever possible.
-
-The repository contains the kernel sources, platform integration, patches, scripts, and build workflows used by the project.
-
-Build success and physical-device success are tracked separately:
-
-- A successful CI build confirms that the relevant build jobs completed.
-- Filesystem validation confirms the image passed the checks performed by CI.
-- Physical boot testing is required to establish whether a candidate works on the Galaxy M30.
-- User-facing functionality requires actual interaction and runtime evidence.
-
-There is currently no supported, general-purpose installation guide. Do not follow old instructions or commands from earlier development notes without checking that they match the current workflow.
-
-### Physical device testing
-
-The physical target is a Samsung Galaxy M30 SM-M305F.
-
-The current Samsung device workflow uses **Download Mode and Heimdall**, not Fastboot.
-
-The USERDATA partition is separate from BOOT, SYSTEM, and RECOVERY. Replacing USERDATA is destructive and can make its existing contents unrecoverable.
-
-Do not assume that an image intended for USERDATA is a boot image or can be flashed to another partition.
-
----
-
-## Repository structure
-
-The repository contains the project implementation and development resources, including:
-
-- XNU integration and kernel patches.
-- Platform-specific hardware support.
-- Boot integration and device-tree work.
-- iOS root filesystem build and preparation tools.
-- GitHub Actions workflows.
-- Runtime diagnostics and development notes.
-
-For implementation details, refer to the relevant source files, workflow definitions, and engineering notes in the repository. The source and CI configuration are the authoritative references for the current implementation.
-
----
-
-## Project philosophy
-
-The objective is a **native iOS system**, not an imitation.
-
-That means the project must bring up the actual kernel, system libraries, services, and graphical environment required by iOS on the M30 hardware.
-
-A screenshot that resembles iOS is not enough. A process appearing in a log is not enough. A successful build is not enough.
-
-The goal is to make the real operating system work, one verified milestone at a time.
-
----
-
-## Credits and acknowledgements
-
-iOS-M30LTE builds upon Apple's open-source software releases, including XNU and other relevant open-source components.
-
-Thanks to the developers and maintainers of the tools, documentation, and projects that make this work possible, including:
-
-- Apple open-source releases.
-- Samsung's published platform and kernel sources.
-- The XNU and Darwin development community.
-- The maintainers of the build tools and supporting open-source utilities used by the project.
-
-iOS and Apple's proprietary software remain the property of Apple Inc. This project is an independent experimental development effort and is not affiliated with or endorsed by Apple or Samsung.
-
----
-
-**Project:** [iOS-M30LTE](https://github.com/tejaskhanna989/ios-m30lte)  
-**Target:** Samsung Galaxy M30 (SM-M305F / `m30lte`)  
-**Status:** Experimental — active development
-# Force fresh checkout Fri Dec  4 08:17:29 PM IST 2026
+Project license: `LICENSE`. Upstream HakiOS/Apple license notices: `LICENSES/`, `NOTICE.md`, `xnu/APPLE_LICENSE`, and `docs/upstream/`. Donor/reference sources were used only as evidence; no donor hardware values were promoted to verified M30 values.

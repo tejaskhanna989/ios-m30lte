@@ -1,0 +1,10 @@
+# TEMPLATE ONLY. NOT A U-BOOT DEFCONFIG. DO NOT BUILD.
+# Target: Samsung Galaxy M30 SM-M305F, m30lte, Exynos7904/S5E7904, ARM64.
+# No CONFIG_*=y/n/m entries are asserted.
+# Required verified inputs before creating `m30lte_defconfig`:
+# - verified pinned U-Boot base board + Exynos7904 + M30 board target, or explicit verified M30 board addition;
+# - verified SM-M305F revision + secure-boot-preserving no-write RAM-boot route accepted by Samsung S-Boot;
+# - verified DTB source + bindings + DRAM + reserved memory + UART + FDT + PSCI + GIC + CNTFRQ + CPU + cache + MMU;
+# - verified framebuffer + eMMC + clocks + pins + regulators + secure + `PAYLOAD_BASE` + payload reservation + `memSize`;
+# - verified loader + XNUP + `mach.development.m30lte` + real M30 ADT + root requirements as applicable.
+# No hardware address, register, interrupt, clock, pin, memory map, framebuffer, eMMC, CPU, PSCI, GIC, or secure value is invented.

@@ -1,0 +1,30 @@
+/dts-v1/;
+
+/*
+ * Samsung Galaxy M30 SM-M305F (m30lte), Exynos 7904 / S5E7904, ARM64.
+ *
+ * The port's board: the machine the old M30LTXNU chain booted (old-main), and the one this loader now
+ * describes. The loader section is what makes this package the loader's M30: the framebuffer the phone's
+ * UEFI reports, and the one the panel is (the old M30 chain's: M30LTE_FB_PA in old-main, the panel at
+ * 0xec000000, 1080x2340). The loader tells boards apart by it, and the physical handoff takes the
+ * machine's own display from there (the loader's own screen is QEMU's). No feature is on: nothing of the
+ * machine is started until its drivers have been seen to work, and every value below is a historical
+ * M30 value, or unknown, until it is measured on the SM-M305F (m30lte/PROVENANCE.md).
+ */
+/ {
+	name = "m30lte";
+	description = "Samsung Galaxy M30 SM-M305F";
+	soc = "s5e7904";
+
+	/* Empty: no M30 or inherited hardware driver may start. */
+	features = <>;
+
+	// The loader's handoff for this machine (Documentation/porting.md, step 3): the framebuffer the
+	// firmware reports (the board's [loader] fb-base below names the panel the old chain gave it: M30LTE_FB_PA
+	// of old-main's M30LTE board config header, the framebuffer at 0xec000000), and the machine itself.
+	loader {
+		fb-base = <0xec000000>;
+	};
+
+	// Intentionally no hardware nodes; all hardware facts are UNKNOWN/UNVERIFIED.
+};
