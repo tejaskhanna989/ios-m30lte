@@ -173,14 +173,20 @@ which key/cert chain is trusted (fuse vs RPMB-stored), and the exact
 rejection branch remain **UNKNOWN** — no validation function was
 xref-identified.
 
-**Go/no-go: NO-GO.** The segment is cryptographic (256-byte signature
+**Go/no-go: NO-GO for unsigned images in general; conditional GO for one
+discriminating test.** The segment is cryptographic (256-byte signature
 tail, no stored digest), bound to signer metadata we cannot legitimately
 forge, and three unsigned attempts have already failed observably. Our
 packager therefore deliberately omits the segment and does not append a
-fake trailer-only segment. A BOOT test becomes justifiable only with an
-authorized signing path or stock-format evidence that the BOOT path
-accepts unsigned images — neither exists today. Recovery-path acceptance
-(TWRP) does not transfer to BOOT.
+fake trailer-only segment. However, S-Boot strings prove a custom-binary
+path exists (`custom binary! kernel rp skip checking..`,
+`get_oem_unlock_val`, OEM-lock block messages) and this device already
+runs TWRP with `verifiedbootstate=orange`. All three failed attempts used
+non-stock layouts; the stock-layout Samsung-format watchdog build
+(HEAD `1e4f1d50`+) is the one discriminating test: reboot-loop ⇒ entered
+(acceptance at least to jump), static logo ⇒ pre-jump rejection ⇒ BOOT
+route UNAVAILABLE without credentials. See `M30_SIGNED_BOOT_FEASIBILITY.md`.
+Recovery-path acceptance (TWRP) does not by itself transfer to BOOT.
 
 ## Bottom line for our image
 

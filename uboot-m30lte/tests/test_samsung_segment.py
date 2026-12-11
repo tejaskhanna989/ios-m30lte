@@ -94,5 +94,16 @@ class SegmentAnalyzerTest(unittest.TestCase):
         self.assertIn("sha256(kernel_payload)", report["digest_matches"])
 
 
+class FeasibilityDocTest(unittest.TestCase):
+    def test_matrix_and_verdict_present(self):
+        doc = (ROOT / "uboot-m30lte/docs/M30_SIGNED_BOOT_FEASIBILITY.md").read_text()
+        for label in ("SUPPORTED", "POSSIBLE BUT UNVERIFIED", "UNAVAILABLE"):
+            self.assertIn(label, doc, label)
+        self.assertIn("Can this M30 legitimately boot our custom U-Boot without replacing",
+                      doc)
+        flow = (ROOT / "uboot-m30lte/docs/M30_SBOOT_BOOT_FLOW.md").read_text()
+        self.assertIn("conditional GO", flow)
+
+
 if __name__ == "__main__":
     unittest.main()
