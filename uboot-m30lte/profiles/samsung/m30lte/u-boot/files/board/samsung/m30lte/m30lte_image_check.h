@@ -9,7 +9,11 @@
 #ifndef M30LTE_SBOOT_IMAGE_CHECK_H
 #define M30LTE_SBOOT_IMAGE_CHECK_H
 
+#ifdef __UBOOT__
+#include <linux/types.h>	/* U-Boot provides a dummy <stdint.h>. */
+#else
 #include <stdint.h>
+#endif
 #include <errno.h>
 
 /* Verified S-Boot image format classification (UNKNOWN until VERIFIED with tokens) */

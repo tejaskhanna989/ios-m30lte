@@ -13,7 +13,6 @@
  */
 
 #include <errno.h>
-#include <stdint.h>
 
 #include "m30lte_image_check.h"
 
