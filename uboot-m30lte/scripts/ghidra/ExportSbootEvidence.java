@@ -108,6 +108,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("handoffFunction", handoffFn == null ? null : functionSummary(handoffFn));
         root.put("handoffWindow", handoffFn == null ? new ArrayList<Map<String, Object>>() : tailInstructions(handoffFn, 64));
         root.put("handoffLastInstruction", handoffLast == null ? null : instructionMap(handoffLast));
+        root.put("handoffScan", handoffScanEvidence());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -160,6 +161,29 @@ public class ExportSbootEvidence extends GhidraScript {
             refs.add(rr);
             n++;
         }
+        // The reference manager only sees what auto-analysis disassembled,
+        // which misses most of a raw BinaryLoader image. Merge in a direct
+        // ADRP+ADD scan: ADRP page targets are PC-relative, so the scan is
+        // independent of the (unknown) link base when expressed in file
+        // offsets. This is evidence of addressing intent, not a proof that
+        // the site executes.
+        List<String> seenFrom = new ArrayList<String>();
+        for (Map<String, Object> r : refs) {
+            seenFrom.add((String) r.get("fromOffset"));
+        }
+        long targetOff = addr.subtract(currentProgram.getImageBase());
+        for (Long pc : adrpAddXrefs(targetOff)) {
+            String fromOff = String.format("0x%x", pc.longValue());
+            if (seenFrom.contains(fromOff)) {
+                continue;
+            }
+            Map<String, Object> rr = new LinkedHashMap<String, Object>();
+            rr.put("from", "0x" + currentProgram.getImageBase().add(pc.longValue()).toString());
+            rr.put("fromOffset", fromOff);
+            rr.put("type", "ADRP+ADD scan (base-independent)");
+            refs.add(rr);
+            seenFrom.add(fromOff);
+        }
         m.put("xrefs", refs);
         m.put("xrefCount", Integer.valueOf(refs.size()));
         return m;
@@ -170,6 +194,81 @@ public class ExportSbootEvidence extends GhidraScript {
         byte[] pat = needle.getBytes(StandardCharsets.US_ASCII);
         Address start = mem.getMinAddress();
         return mem.findBytes(start, pat, null, true, monitor);
+    }
+
+    private int wordAt(long fileOff) throws Exception {
+        byte[] b = new byte[4];
+        currentProgram.getMemory().getBytes(currentProgram.getImageBase().add(fileOff), b, 0, 4);
+        return (b[0] & 0xff) | ((b[1] & 0xff) << 8) | ((b[2] & 0xff) << 16) | ((b[3] & 0xff) << 24);
+    }
+
+    // All instruction offsets whose ADRP+ADD pair computes targetOffset,
+    // with PC expressed as a file offset (image base cancels out).
+    private List<Long> adrpAddXrefs(long targetOffset) throws Exception {
+        List<Long> out = new ArrayList<Long>();
+        long size = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        long targetPage = targetOffset & ~0xfffl;
+        for (long pc = 0; pc + 4 <= size; pc += 4) {
+            int w = wordAt(pc);
+            if ((w & 0x9f000000) != 0x90000000) {
+                continue;
+            }
+            int rd = w & 0x1f;
+            long imm = (((long) ((w >>> 5) & 0x7ffff)) << 2) | ((w >>> 29) & 0x3);
+            if ((imm & (1l << 20)) != 0) {
+                imm -= (1l << 21);
+            }
+            long page = (pc & ~0xfffl) + imm * 4096l;
+            if (page != targetPage) {
+                continue;
+            }
+            for (int k = 1; k <= 4 && pc + 4l * k + 4 <= size; k++) {
+                int w2 = wordAt(pc + 4l * k);
+                if ((w2 & 0xff800000) != 0x91000000 || ((w2 >>> 22) & 1) != 0) {
+                    continue;
+                }
+                int rn = (w2 >>> 5) & 0x1f;
+                long imm12 = (w2 >>> 10) & 0xfff;
+                if (rn == rd && imm12 == (targetOffset & 0xfff)) {
+                    out.add(Long.valueOf(pc));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private Map<String, Object> handoffScanEvidence() throws Exception {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        Address strAddr = findAscii("Starting kernel");
+        List<Long> refs = strAddr == null ? new ArrayList<Long>()
+                : adrpAddXrefs(strAddr.subtract(currentProgram.getImageBase()));
+        List<Map<String, Object>> refMaps = new ArrayList<Map<String, Object>>();
+        for (Long pc : refs) {
+            Map<String, Object> r = new LinkedHashMap<String, Object>();
+            r.put("fromOffset", String.format("0x%x", pc.longValue()));
+            refMaps.add(r);
+        }
+        m.put("adrpRefs", refMaps);
+        List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+        if (!refs.isEmpty()) {
+            long center = refs.get(0).longValue();
+            long startOff = Math.max(0, center - 0x40);
+            Address start = currentProgram.getImageBase().add(startOff);
+            Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+            dis.disassemble(start, null);
+            InstructionIterator ii = currentProgram.getListing().getInstructions(start, true);
+            while (ii.hasNext() && window.size() < 160) {
+                Instruction ins = ii.next();
+                long off = ins.getAddress().subtract(currentProgram.getImageBase());
+                if (off > center + 0xc0) {
+                    break;
+                }
+                window.add(instructionMap(ins));
+            }
+        }
+        m.put("window", window);
+        return m;
     }
 
     private Function findFunctionForString(String needle) throws Exception {
