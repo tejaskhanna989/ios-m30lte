@@ -1,0 +1,102 @@
+# M30 S-Boot Boot-Flow Investigation (Exynos 7904)
+
+Evidence-backed reconstruction of the stock S-Boot (BL_M305FDDU8CVK1,
+`sboot.bin` SHA-256 `f5b56d12…`, analyzed in CI with Ghidra 11.2.1 +
+linear-sweep disassembly) BOOT loading path.
+
+Markings: **VERIFIED** = instruction/string evidence in the real binary or
+device-read artifacts. **LIKELY** = strong indirect evidence, not directly
+proven. **UNKNOWN** = no sufficient evidence; do not implement against it.
+
+## 1. BOOT loading path
+
+| Stage | Finding | Mark |
+|---|---|---|
+| Image detection | Magic `ANDROID!` at file offset `0xee498` exists; size/length error strings `kernel size = 0x%x, ramdisk size = 0x%x` (`0xee1a0`), `Invalid KERNEL LENGTH!`, `Invalid RAMDISK LENGTH!`, `Invalid DT LENGTH!`, `loading boot image from %d..` all present. No direct code xref to any of them (runtime string-pool access) — parser function identity is **not** xref-proven. | Strings VERIFIED; parser identity UNKNOWN |
+| Header parsing | Length validation exists (error strings above). Exact fields read (version/page/addresses) not instruction-proven for any field. | UNKNOWN |
+| Kernel loading | `load_kernel` name present in function-name table (`0xe21b8`) and in a boot-strings array (`0xecc48`, near `boot`, `autoboot aborte…`). Function entry not identified. | Name VERIFIED; entry UNKNOWN |
+| DTB loading | Separate **DTB partition** exists in PIT name list (`BOOTLOADER, KEYSTORAGE, DTB, DTBO, SYSTEM…` at `0xeeb28`); DTB validated via a **DTBH header** (`ERROR: DTBH magic 0x%x is not correct`, `DTBH size is smaller/bigger than a page…`, `<dtbh_header Info> magic/version…` strings at `0xf5ccf`/`0x10238f` regions). | VERIFIED (strings + partition namespace) |
+| Address selection | No instruction-proven kernel/ramdisk/DTB load addresses. Prior `0xffffff80*` values were ASCII artifacts (retracted). | UNKNOWN |
+| Entry transfer | Kernel-start jump not identified; exported candidates (printf→indirect-branch windows) are dispatchers/callbacks, none proven as the entry jump. `Starting kernel at 0x%x…` (`0xedff8`) has no direct reference. | UNKNOWN |
+
+## 2. Signature verification
+
+| Item | Finding | Mark |
+|---|---|---|
+| Function existence | `Verify_Signature_With_Signingtype` is a name-table entry (`0xe1c88`) between `read_bl1` and `ace_hash_sha_digest`/`ace_hash_sha_init` (Samsung ACE hash API names) — signature verification via ACE SHA is a real code path. Entry point/callers not xref-identified (name-table strings only). | Existence VERIFIED; call graph UNKNOWN |
+| `pit_check_signature` / `pit_check_system_signature` | Name-table entries (`0xe2290`/`0xe22e8`) within a block of `pit_*` names — PIT integrity functions exist. | Existence VERIFIED; call sites UNKNOWN |
+| Algorithm | ACE SHA (`ace_hash_*`) present; exact algorithm/signed-ranges UNKNOWN. | UNKNOWN |
+| Certificate/key source | No certificate/key material identified in evidence. Samsung signing keys are not available to us. | UNKNOWN |
+| Rejection branch | `Set invalid sign flag` string present (`0xee558` region, referenced as a message fragment at `0x6b088`); `SEANDROIDENFORCE` name-table entry (`0xe21c8`); TIMA strings `[TIMA trusted boot]: SEANDROID ENFORCING`, `SEAndroid MAGIC failure (boot.img)`. Whether failure hard-rejects or merely flags is **not** proven — the two hardware attempts behaved differently (v1 → charger screen; v2 → frozen logo), neither consistent with a proven single branch. | UNKNOWN — do not assume |
+| Signing-type input | `Verify_Signature_With_Signingtype` name implies a signing-type parameter; its source (header field vs PIT property vs fuse) is not identified. | UNKNOWN |
+
+## 3. Packaging format expectations
+
+| Question | Finding | Mark |
+|---|---|---|
+| QCDT? | No `QCDT` string anywhere in the binary. Not a Qualcomm DTB-table loader. | VERIFIED (absence) |
+| Appended DTB vs separate DTB partition | DTB partition + DTBH validation path exists → S-Boot very likely loads DTB from the **DTB partition**, not from appended-to-kernel DTB. Our appended/section DTB would then be ignored for the kernel handoff (kernel_size still governs kernel load). | LIKELY |
+| boot.img v1 vs v2 | No header-version check identified. Attempt #1 (v1) → charger fallback; attempts #2/#3 (v2) → frozen logo. Suggests format affects parser path, proves neither acceptance. | UNKNOWN |
+| Samsung trailer | `SEANDROIDENFORCE` name + TIMA strings indicate Samsung's signed-image trailer convention exists in this codebase; exact trailer format unchecked. | LIKELY presence; format UNKNOWN |
+
+## 4. Header field treatment
+
+`kernel_addr`, `text_offset`, `dtb_addr`, page size, header version:
+**none proven honored or ignored**. Our U-Boot image itself has
+`text_offset=0` (verified in the built artifact header). Until the parser
+function is identified instruction-level, every field value we emit is a
+convention, not a contract.
+
+## 5. Final kernel jump conventions
+
+- **Register/EL/MMU/DTB convention: UNKNOWN** (jump not identified).
+- Target-side constraints (pinned upstream U-Boot, for comparison): entry
+  expects EL3/EL2/EL1 with MMU off, `x0` = DTB (saved by
+  `save_boot_params`), DRAM banks/timer parsed from that DTB. This is the
+  standard ARM64 Linux Image protocol S-Boot must already satisfy for its
+  own kernel — compatibility is **LIKELY by design, UNVERIFIED in fact**.
+- Indirect branches are plentiful (718 `blr` / 52 `br` in sweep count);
+  the entry jump is one unidentified candidate among callback/dispatch
+  sites.
+
+## 6. Logo, errors, watchdog, charger fallback
+
+| Behavior | Finding | Mark |
+|---|---|---|
+| Logo display | `display_on`/`display_off` name-table entries; logo shown before kernel load attempt (observed on device). | VERIFIED (strings + observation) |
+| Boot-reason dispatch | Function at file offset `0x6c8a0` (3,528 bytes, 25 returns) switches on reason/sub-reason codes, prints via the printf-like logger (`0x69a78`), delays via `0x9e29c`; `BOOTING TIME` print at `0x6cbf4` resolved with xrefs. | VERIFIED (CI export) |
+| Watchdog | `s5p_check_watchdog_bit`, `kick_charger_watchdog`, `set_charger_watchdog` name entries; charger watchdog exists for LPM. Whether the AP watchdog is armed during kernel load is UNKNOWN — static-logo hangs show no reset, suggesting it is not fed/armed to force a reset in that state, or S-Boot masks it. | Strings VERIFIED; arming UNKNOWN |
+| Charger fallback | Attempt #1 (v1 image) fell back to charging circle/flash display; attempts #2/#3 (v2) froze at logo. LPM/charger path is format/state dependent. | Observed; mechanism UNKNOWN |
+| Error strings | `(invalid magic)`, `(invalid dtb length)`, `(invalid ppi)`, `Could not do normal boot.*` family present. | VERIFIED (strings) |
+
+## 7. Comparison with Exynos 7870 upstream U-Boot (hypothesis only)
+
+Upstream U-Boot `board/samsung/exynos-mobile` (pinned source, read directly):
+previous-BL FDT passed in `x0`, DRAM banks + timer rate parsed from that
+FDT, Fastboot buffer LMB-allocated, `board_fdt_blob_setup` falls back to
+the previous-BL FDT. This is Samsung's chainload contract for its Exynos
+mobile U-Boot products. **LIKELY** the 7904 S-Boot kernel path honours the
+same register contract for the stock kernel; **not proof** for a custom
+payload, and it says nothing about signature acceptance, which upstream
+U-Boot obviously does not exercise.
+
+## 8. Call graph (CI-exported)
+
+Latest CI exports (sweep disassembly, base `0x2000000`):
+- printf-like logger identified by frequency: file offset `0x69a78` (1,994 calls); snprintf-like `0x69974`.
+- Boot-reason dispatch `FUN_0206c8a0` resolved via `BOOTING TIME` xref; kernel-start candidates exported (none proven as entry jump).
+- `bootFlowFunctions` export (this investigation): functions in the
+  `0x60000–0x72000` boot cluster with direct callees — see the
+  `m30-sboot-ghidra-evidence` artifact of the producing run.
+
+## Bottom line for our image
+
+Specified by evidence: Android boot image with `ANDROID!` magic and
+length-validated kernel/ramdisk/DTB fields is the expected container
+(VERIFIED strings), DTB most likely comes from the DTB partition via DTBH
+validation (LIKELY), and entry almost certainly follows the Linux Image
+protocol (LIKELY). **Not** established: header version, address fields,
+signature acceptance for unsigned images, and the actual jump site.
+Until those are instruction-proven (or a stock `boot.img` sample is
+available for byte comparison), BOOT installation remains a gamble —
+which is why attempts #1–#3 all failed observably.

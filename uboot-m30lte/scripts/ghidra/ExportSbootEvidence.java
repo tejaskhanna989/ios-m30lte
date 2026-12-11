@@ -123,6 +123,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("handoffLastInstruction", handoffLast == null ? null : instructionMap(handoffLast));
         root.put("handoffScan", handoffScanEvidence());
         root.put("kernelStartCandidates", kernelStartCandidates());
+        root.put("bootFlowFunctions", bootFlowFunctions());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -590,6 +591,102 @@ public class ExportSbootEvidence extends GhidraScript {
             }
         }
         out.put("candidates", candidates);
+        return out;
+    }
+
+    // Bounded call-graph slice over the boot-flow code cluster (file offsets
+    // 0x60000..0x72000, which contains the logging helpers and boot-reason
+    // dispatch identified in earlier exports). For each function: entry,
+    // body size, direct callees, and calls to the two most-called targets
+    // (printf-like / snprintf-like). This is sweep-disassembly evidence:
+    // function boundaries come from the sweep preScript, so entries in data
+    // regions may be spurious -- callers/callees are still recorded as-is.
+    private Map<String, Object> bootFlowFunctions() {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Listing listing = currentProgram.getListing();
+        // Top direct-call targets (printf-like identification, as before).
+        java.util.Map<String, Integer> counts = new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Address> byKey = new java.util.HashMap<String, Address>();
+        InstructionIterator scan = listing.getInstructions(true);
+        while (scan.hasNext()) {
+            Instruction ins = scan.next();
+            if (ins.getFlowType().isCall()) {
+                for (Reference r : ins.getReferencesFrom()) {
+                    if (r.getReferenceType().isCall() && r.getToAddress() != null) {
+                        String key = r.getToAddress().toString();
+                        counts.put(key, Integer.valueOf(counts.getOrDefault(key, Integer.valueOf(0)).intValue() + 1));
+                        byKey.put(key, r.getToAddress());
+                    }
+                }
+            }
+        }
+        List<Map.Entry<String, Integer>> sorted =
+            new ArrayList<Map.Entry<String, Integer>>(counts.entrySet());
+        sorted.sort((a, b) -> Integer.compare(b.getValue().intValue(), a.getValue().intValue()));
+        List<Map<String, Object>> top = new ArrayList<Map<String, Object>>();
+        List<Address> topAddrs = new ArrayList<Address>();
+        for (int i = 0; i < Math.min(8, sorted.size()); i++) {
+            Map<String, Object> t = new LinkedHashMap<String, Object>();
+            t.put("offset", off(byKey.get(sorted.get(i).getKey())));
+            t.put("calls", sorted.get(i).getValue());
+            top.add(t);
+            topAddrs.add(byKey.get(sorted.get(i).getKey()));
+        }
+        out.put("topCallTargets", top);
+
+        List<Map<String, Object>> fns = new ArrayList<Map<String, Object>>();
+        long lo = 0x60000, hi = 0x72000;
+        InstructionIterator it = listing.getInstructions(true);
+        while (it.hasNext() && fns.size() < 220) {
+            Instruction ins = it.next();
+            Address entry = ins.getAddress();
+            long entryOff = entry.subtract(currentProgram.getMinAddress());
+            if (entryOff < lo || entryOff > hi) {
+                continue;
+            }
+            Function fn = currentProgram.getFunctionManager().getFunctionAt(entry);
+            if (fn == null) {
+                continue;
+            }
+            // Only emit each function once (at its entry instruction).
+            if (!fn.getEntryPoint().equals(entry)) {
+                continue;
+            }
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("entryOffset", off(entry));
+            rec.put("bodySize", Integer.valueOf((int) fn.getBody().getNumAddresses()));
+            List<String> callees = new ArrayList<String>();
+            int[] topCalls = new int[topAddrs.size()];
+            InstructionIterator body = listing.getInstructions(fn.getBody(), true);
+            while (body.hasNext()) {
+                Instruction bi = body.next();
+                if (bi.getFlowType().isCall()) {
+                    for (Reference r : bi.getReferencesFrom()) {
+                        if (r.getReferenceType().isCall() && r.getToAddress() != null) {
+                            String co = off(r.getToAddress());
+                            if (!callees.contains(co)) {
+                                callees.add(co);
+                            }
+                            for (int ti = 0; ti < topAddrs.size(); ti++) {
+                                if (topAddrs.get(ti).equals(r.getToAddress())) {
+                                    topCalls[ti]++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            rec.put("callees", callees);
+            List<Integer> tc = new ArrayList<Integer>();
+            for (int c : topCalls) {
+                tc.add(Integer.valueOf(c));
+            }
+            rec.put("topTargetCalls", tc);
+            fns.add(rec);
+        }
+        out.put("functions", fns);
+        out.put("scope", "sweep-created functions with entry file-offset in [0x60000,0x72000]; "
+                + "direct callees only; printf-like identification by call frequency");
         return out;
     }
 
