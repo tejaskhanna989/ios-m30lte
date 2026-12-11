@@ -85,9 +85,17 @@ U-Boot obviously does not exercise.
 Latest CI exports (sweep disassembly, base `0x2000000`):
 - printf-like logger identified by frequency: file offset `0x69a78` (1,994 calls); snprintf-like `0x69974`.
 - Boot-reason dispatch `FUN_0206c8a0` resolved via `BOOTING TIME` xref; kernel-start candidates exported (none proven as entry jump).
-- `bootFlowFunctions` export (this investigation): functions in the
-  `0x60000–0x72000` boot cluster with direct callees — see the
-  `m30-sboot-ghidra-evidence` artifact of the producing run.
+- `bootFlowFunctions` export (this investigation, run `48825127908`):
+  213 sweep-created functions in the `0x60000–0x72000` cluster with direct
+  callees. Most-called targets: `0x69a78` (printf-like, 1,994 calls),
+  `0x69974` (snprintf-like, 260), `0x7e700` (213), `0x7e800` (207).
+  Largest log-heavy functions: `0x6eb80` (6,236 bytes, 49 callees),
+  `0x6654c` (67 callees), `0x6a628` (79 snprintf-like calls — message
+  builder). The boot-reason dispatch `0x6c8a0` has **no direct caller
+  inside the cluster** (entered via indirect dispatch), and `load_kernel`
+  remains unidentified — no function in evidence is proven to be the
+  parser, the signature verifier, or the entry jump. Their identities are
+  UNKNOWN, not merely unexported.
 
 ## Bottom line for our image
 
