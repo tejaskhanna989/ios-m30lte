@@ -227,5 +227,19 @@ class DefconfigSafetyTest(unittest.TestCase):
         self.assertIn("CONFIG_FASTBOOT_BUF_ADDR=0x0", cfg)
 
 
+class HardwareReadinessDocTest(unittest.TestCase):
+    """Regression guard: the pre-audit readiness doc invented tree contents."""
+
+    def test_no_invented_claims_return(self):
+        doc = read(UBOOT / "docs/M30_UBOOT_HARDWARE_READINESS.md")
+        for invented in (
+            "m30lte_lmb_reserve(", "samsung,exynos7885-clock",
+            "0xffffff80fa000000", "20+ verified pinmux",
+        ):
+            self.assertNotIn(invented, doc, invented)
+        self.assertIn("must not be", doc)  # keeps the not-hardware-ready framing
+        self.assertIn("status = \"disabled\"", doc)  # USB/PHY reality, audit F10
+
+
 if __name__ == "__main__":
     unittest.main()

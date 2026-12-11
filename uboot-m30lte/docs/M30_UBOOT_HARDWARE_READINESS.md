@@ -1,104 +1,74 @@
-# M30 U-Boot Hardware Readiness Assessment
+# M30 U-Boot Hardware Readiness
 
-## Executive Summary
+Rewritten 2026-12-11 by the source audit (see `M30_UBOOT_SOURCE_AUDIT.md`).
+The previous version of this document described nodes and functions that do
+not exist in this tree; those claims are removed and regression-tested
+against. **No subsystem is hardware-verified. This port must not be
+described as hardware-ready.**
 
-**Classification**: All subsystems classified as `UNKNOWN` or `VERIFIED-at-DTS-level-only`. No subsystem has runtime hardware verification. The implementation is source-level only; no hardware claims are made.
+Levels: **implemented** = source exists and compiles in CI.
+**source-verified** = value transcribed from the pinned exact-model vendor
+kernel source and recorded in `M30_EVIDENCE_MANIFEST.md` (`physically_measured`
+is false for every record). **hardware-verified** = exercised on a device —
+true for nothing below.
 
----
-
-## Subsystem Readiness Table
-
-| Subsystem | Source implemented | Hardware evidence | Runtime verified | Status |
+| Subsystem | Implemented (source-level) | Source-verified | Hardware-verified | Blocking unknown |
 |---|---|---|---|---|
-| **UART** | `uart2-bus` registered (gpq0-3/4, pin-function=2, pud=0); `samsung,exynos7885-uart` DTS node | DTS source-level only (no runtime register access verified) | No | `UNKNOWN` |
-| **DRAM** | DRAM banks: `0x80000000 size 0x3DA00000` + `0xC0000000 size 0x40000000`; `samsung,exynos7885-dram` DTS; `VENDOR_DRAM_BANKS` VERIFIED | Vendor DTS source (exact-model); `androidboot.dram_info=%02X,%02X,%02X,%s` from S-Boot disassembly | `DRAM_POST_SBOOT_MAP` UNKNOWN — no read-only M30 hardware memory map | `UNKNOWN` |
-| **eMMC** | `dwmmc0@13500000` with HS200/HS400 and 8-bit properties; `samsung,exynos7885-emmc` DTS; 21 verified DTS properties | Vendor DTS source (exact-model SM-M305F); partition layout from preserved logs (mmcblk0p12) | No runtime verification on target hardware; S-Boot partition loading observed in preserved logs only | `UNKNOWN` |
-| **USB controller** | `usb@13600000`; DWC3; `samsung,exynos-dwusb`; `samsung,exynos-usbdrd-phy`; DWCD3 config VERIFIED | DTS source-level; `VENDOR_USB_NODE` = `usb@13600000 okay; phy@135D0000 okay; samsung,exynos-dwusb; samsung,exynos-usbdrd-phy; dwc3` | No; USB PHY intentionally unavailable; `CONFIG_EXYNOS_USBDRD_PHY` not set; DWC3 without functional PHY | `UNKNOWN` |
-| **USB PHY** | `samsung,exynos7885-usb-phy` at 3 register ranges (0x135D0000/0x200, 0x135E0000/0x1000, 0x135F0000/0x800); PMU syscon; phy_version=0x300; has_combo_phy=1 | DTS source-level (EXYNOS7885 variant registered on M30); `VENDOR_USB_PHY` VERIFIED | No; `CONFIG_EXYNOS_USBDRD_PHY` not set; PHY driver code exists but is not compiled/included for M30; fails closed every operation | `UNKNOWN` |
-| **Clock/reset** | `samsung,exynos7885-clock` at 0x12060000; 1 clock cell; acpm-ipc-channel=0; 26 MHz osc VERIFIED | DTS source-level (exact-model); `VENDOR_OSCCLK_26MHZ` = 26000000 | No runtime verification; clock gating rates and reset sequences not tested on hardware | `UNKNOWN` |
-| **Pin control** | `samsung,exynos7885-pinctrl` at 0x11CB0000 (primary) + 0x13430000 (secondary); 20+ verified pinmux groups; `samsung,exynos7885-pinctrl` DTS node | DTS source-level (exact-model); `VENDOR_PINCTRL_CONTROLLER` + `VENDOR_PINCTRL_CONTROLLER_2` VERIFIED | No runtime verification; pinmux configuration source-level only; uart2-bus pins gpq0-3/4 configured but not tested on hardware | `UNKNOWN` |
-| **GIC/timer** | `arm,cortex-a15-gic`; `arm,cortex-a9-gic`; PPIs 13, 14, 11, 10; declared clock-frequency 26000000 | DTS source-level (generic Exynos mobile framework); `VENDOR_GIC_COMPATIBLE` + `VENDOR_TIMER_DECLARATION` VERIFIED | No runtime verification; GIC initialization and timer counters not tested on target | `UNKNOWN` |
-| **Device tree** | `samsung,exynos7904-m30lte.dts` — exact-model vendor DTS; all above nodes present | **Exact-model source** for SM-M305F; pinned to pinned U-Boot revision `ece349ade2973e220f524ce59e59711cc919263f` | No; `UPSTREAM_NO_M30_TARGET` = no Exynos7904/m30lte DTS or defconfig at pinned revision; DTS is source-level reference only | `SOURCE-LEVEL ONLY` |
-| **Image loading** | Fail-closed `m30lte_image_check.h/.c`; 5 format tests; LMB payload staging; `m30lte_ram_boot` command | Framework implemented and 79/79 tests passing; `SBOOT_IMAGE_FORMAT` = UNKNOWN; format validation rejects unverified inputs | No hardware verification; image format not identified for U-Boot booting; all checks fail closed | `UNKNOWN` |
-| **Kernel handoff** | `bootm` with LMB staging; `m30lte-ram-boot` → `hakios load` → `hakios boot`; entry address placeholder | Code compiled and tested host-only; `UBOOT_ENTRY_ADDRESS` = UNKNOWN; no verified entry contract from S-Boot | No hardware verification; entry address not established; `ENTRY_EL_CACHE_STATE` = UNKNOWN | `UNKNOWN` |
+| Board glue | `m30lte.c`: `checkboard`, LMB staging buffer, `fastboot_bootcmd` default, `get_uart_clk()` stub | DTS compatibles only | No | `UBOOT_ENTRY_ADDRESS`, `ENTRY_EL_CACHE_STATE` |
+| DRAM | Two DTS banks `0x80000000+0x3DA00000`, `0xC0000000+0x40000000`; `CONFIG_NR_DRAM_BANKS=2` | Vendor DTS banks | No | `DRAM_POST_SBOOT_MAP`, `PAYLOAD_NON_OVERLAP` |
+| Timer | `arm,armv8-timer` node, `CONFIG_COUNTER_FREQUENCY=26000000`, `CONFIG_ARMV8_CNTFRQ_BROKEN=y` | Oscillator 26 MHz declaration | No | `CNTFRQ_EL0_RUNTIME` |
+| UART | `serial@13820000` (`samsung,exynos-uart`, binding added by patch); debug UART at `0x13820000`, clock = oscillator value explicitly **not** a measured UART clock | Vendor node/pins | No | Clock controller binding missing upstream |
+| Pinctrl | `m30lte_pinctrl.c` for `samsung,exynos7885-pinctrl`: only `uart2-bus` (ctrl 0) and `sd0-*` eMMC groups (ctrl 2); all other states `-EOPNOTSUPP` | Controller bases, pin names, function/pull/drive values | No | Any other bank/state |
+| PMU | Upstream `exynos-pmu` binding extended to `samsung,exynos7885-pmu` by patch; DTS `system-controller@11c80000` | Vendor PMU node | No | Reset/power sequencing (no reset IDs added) |
+| Reset | `m30lte_reset.c` provider shape, no `.of_match`, every op `-EOPNOTSUPP` | — | No | `VENDOR_USB_RESETS` and all reset IDs |
+| eMMC | `dwmmc0@13500000` (`samsung,exynos-dw-mshc`), `status = "okay"`; Samsung 4-cell timing transcribed, `FINE_DRIVE != 0` rejected `-EOPNOTSUPP` by the patch; writes disabled in defconfig | Controller regs, timing cells, pinmux groups | No | Clocks/supplies absent from DTS; HS200/HS400/CMDQ capability flags are vendor declarations, not implemented modes |
+| USB controller | `usb@13600000` + DWC3 inventory in DTS, **`status = "disabled"`**; generic gadget/Fastboot compiles but is unreachable | Vendor node inventory | No | Clocks, resets, regulators, pinctrl — all UNKNOWN |
+| USB PHY | `phy@135D0000` inventory, **`status = "disabled"`**; `m30lte_usb_phy.c` every op `-EOPNOTSUPP`; no donor variant selected | Vendor PHY register inventory | No | Verified Exynos7904 PHY implementation does not exist |
+| GIC | `interrupt-controller@12301000` (`arm,cortex-a15-gic`) | Vendor node | No | Runtime GIC state after S-Boot |
+| RAM payload path | `m30lte_ram_boot_cmd.c` (`m30lte_ram_boot`): range/bank/magic checks, then `hakios load fastboot` → `hakios boot`; fails closed otherwise | HakiOS container formats (shared) | No | `SBOOT_IMAGE_FORMAT`, `SBOOT_RAM_BOOT_ROUTE`, `PAYLOAD_NON_OVERLAP` |
+| S-Boot image check | `m30lte_image_check.c`: rejects all formats/addresses/policies | — (gate) | No | `SBOOT_IMAGE_FORMAT`, `SECURE_BOOT_POLICY`, `UBOOT_ENTRY_ADDRESS` |
+| HakiOS handoff | Shared `hakios` cmd: HKUB/XNUP/loader from RAM/fastboot; `PAYLOAD_BASE 0xF0000000` design value | Shared design constants | No | Overlap with actual post-S-Boot reservations |
+| Build | `build-m30lte.sh` + `m30-uboot-ci.yml`: reproducible AArch64 build in CI, SHA-256 artifact | Pinned U-Boot `ece349a…` | n/a | — |
 
----
+## CI-verified (2026-12-11, run 48774753339)
 
-## Memory and Processor State Requirements
+- Host checks: scaffold, evidence gate (53 records, 7 prohibitions),
+  overlay validation, shell syntax.
+- Full unit suite in `uboot-m30lte/tests/` (board/DTS/config structure,
+  host-compiled C harnesses for RAM ranges and pinmux bitfields, `pack.py`
+  rejection cases, evidence-gate negatives, nine-UNKNOWN consistency,
+  storage-write absence).
+- Reproducible AArch64 build of the pinned U-Boot plus board patch;
+  `u-boot.bin` AArch64 header and SHA-256 verified; artifact uploaded
+  (source-level only, explicitly not a release and not flashable).
 
-| Requirement | Value | Evidence Source | Status |
-|---|---|---|---|
-| **DRAM base** | `0x80000000` (from `VENDOR_DRAM_BANKS`) | VERIFIED — vendor DTS | Partial |
-| **DRAM size** | `0x3DA00000` + `0x40000000` (from `VENDOR_DRAM_BANKS`) | VERIFIED — vendor DTS | Partial |
-| **DRAM POST-SBOOT map** | `None` | `DRAM_POST_SBOOT_MAP` = UNKNOWN, value=null | **Blocker** |
-| **Reserved memory** | `framebuffer at 0xEC000000 size 0x1400000` + modem, CP log, GNSS, security, audio regions | `VENDOR_RESERVED_MEMORY` VERIFIED | Known |
-| **Secure memory regions** | Not separately mapped in DTS | No evidence | `UNKNOWN` |
-| **U-Boot relocation area** | `0xF0000000` max 64 MiB (`PAYLOAD_BASE_DESIGN`) | `PAYLOAD_BASE_DESIGN` VERIFIED — design value only | Design value; not hardware-verified |
-| **Stack** | Not established | No evidence | `UNKNOWN` |
-| **Heap** | Not established | No evidence | `UNKNOWN` |
-| **Kernel payload range** | UNKNOWN | Prior 0xffffff80f8e00000 claim was an ASCII string artifact; no verified S-Boot->U-Boot kernel payload contract | **Blocker** |
-| **Ramdisk range** | `0xffffff80fa000000` (from S-Boot) | S-Boot disassembly: ramdisk at `0xffffff80fa000000` | S-Boot observation; not U-Boot contract |
-| **DTB range** | From boot image header offset 0x20 | S-Boot disassembly | S-Boot observation; not U-Boot contract |
-| **LMB reservations** | `m30lte_lmb_reserve()` reserves for kernel, ramdisk, DTB | U-Boot source code | Verified in host tests only |
-| **Non-overlap requirements** | `PAYLOAD_NON_OVERLAP` = UNKNOWN, value=null | Evidence manifest | **Blocker** |
-| **Entry address** | Not established | `UBOOT_ENTRY_ADDRESS` = UNKNOWN, value=null | **Blocker** |
-| **Exception level** | Not established | `ENTRY_EL_CACHE_STATE` = UNKNOWN, value=null | **Blocker** |
-| **MMU/cache state** | Not established | `ENTRY_EL_CACHE_STATE` = UNKNOWN, value=null | **Blocker** |
-| **Interrupt controller state** | Not established | No evidence | `UNKNOWN` |
-| **Timer state** | Not established | `CNTFRQ_EL0_RUNTIME` = UNKNOWN, value=null | **Blocker** |
+Two compile bugs the build caught on first run (invalid hyphenated command
+name; U-Boot dummy `<stdint.h>`) are fixed — evidence that this CI job was
+necessary.
 
-### LMB Staging Safety Assessment
+## Exact blockers to any boot attempt
 
-**Can the existing LMB staging implementation be considered safe with the currently known memory map?**
+1. No authorized CI firmware input → no real S-Boot Ghidra evidence
+   (`M30_SBOOT_CI_INPUT.md`). Blocks promoting any of the nine UNKNOWNs.
+2. The nine UNKNOWN records in `M30_EVIDENCE_MANIFEST.md`:
+   `SBOOT_IMAGE_FORMAT`, `SBOOT_RAM_BOOT_ROUTE`, `DRAM_POST_SBOOT_MAP`,
+   `ENTRY_EL_CACHE_STATE`, `SECURE_BOOT_POLICY`, `PAYLOAD_NON_OVERLAP`,
+   `UBOOT_ENTRY_ADDRESS`, `CNTFRQ_EL0_RUNTIME`, `VENDOR_USB_RESETS`
+   (all still `UNKNOWN`, value `null`, `safe_for_implementation=false`).
+3. No verified Exynos7904 clock or USB PHY implementation; USB nodes
+   therefore disabled. Fastboot transport cannot function.
+4. eMMC clocks/supplies absent; controller timing path rejects non-zero
+   `FINE_DRIVE`. Storage is read-path-only in configuration, and should not
+   be probed on hardware until clocks are verified.
+5. UART source clock unverified (oscillator value only); console baud
+   cannot be trusted off-debug.
+6. F13/F14 open items in `M30_UBOOT_SOURCE_AUDIT.md` (NULL Fastboot
+   dispatchers, env override of `fastboot_bootcmd`) need pinned-source
+   review before any transport is enabled.
 
-**No.** The LMB staging implementation cannot be considered safe because:
+## What this port is, today
 
-1. `DRAM_POST_SBOOT_MAP` is UNKNOWN — no read-only memory-map capture from authorized M30 hardware exists to confirm U-Boot-safe DRAM reservations after S-Boot
-2. `PAYLOAD_NON_OVERLAP` is UNKNOWN — no authorized post-S-Boot memory map to confirm no overlap between U-Boot, kernel, ramdisk, and reserved regions
-3. `UBOOT_ENTRY_ADDRESS` is UNKNOWN — no verified entry address contract from S-Boot
-4. `ENTRY_EL_CACHE_STATE` is UNKNOWN — no exception level, MMU, or cache state at U-Boot entry
-5. `CNTFRQ_EL0_RUNTIME` is UNKNOWN — no runtime timer frequency verification
-
-**Known (VERIFIED) only**:
-- DRAM banks: `0x80000000 size 0x3DA00000` + `0xC0000000 size 0x40000000` (vendor DTS)
-- Reserved memory: `framebuffer at 0xEC000000 size 0x1400000` plus modem, CP log, GNSS, security, audio (vendor DTS)
-- `PAYLOAD_BASE_DESIGN` = 0xF0000000, maximum 64 MiB (design value)
-- LMB reservation code structure (host-compiled and tested)
-
-**Unknown (null) — cannot authorize**:
-- All DRAM runtime parameters after S-Boot
-- All memory overlap constraints
-- All processor state requirements at entry
-- All timer/frequency values at runtime
-
----
-
-## RAM-Only Fastboot Path Assessment
-
-| Component | Status | Evidence |
-|---|---|---|
-| `m30lte-ram-boot` command registration | ✅ Compiled | `cmd_m30lte_ram_boot` in `m30lte_ram_boot_cmd.c` |
-| USB transport prerequisites | ❌ Fails closed | USB PHY not enabled; `CONFIG_EXYNOS_USBDRD_PHY` not set; DWC3 without functional PHY |
-| Image-format validation | ✅ Fail-closed | `m30lte_image_check()` rejects all formats until `SBOOT_IMAGE_FORMAT` VERIFIED |
-| CRC32 checks | ✅ Enforced | `test_crc32_check_always_rejects_unverified` passes |
-| Payload-size limits | ✅ Enforced | `test_payload_size_rejected_unverified` passes |
-| Memory reservation | ✅ LMB-based | `m30lte_ram_boot()` uses LMB-allocated buffer only; no MMC write |
-| Address-range validation | ✅ Fail-closed | `test_entry_address_rejected_unverified` passes |
-| Kernel entry validation | ✅ Fail-closed | `m30lte_sboot_check_entry_address()` returns `-EINVAL` |
-| Failure behavior | ✅ Documented | All paths return error; no storage write on failure |
-| Storage write disabled | ✅ Preserved | `CONFIG_MMC_WRITE` not set; `CONFIG_CMD_MMC_SWRITE` not set; `apply.sh` gates all writes; full code search confirms zero storage-write functionality |
-| USB enumeration | ❌ Not functional | DWC3 registered but no functional PHY; `s3c2410_udc` not referenced; `CONFIG_USB_GADGET` not set for M30 |
-
-**Conclusion**: The RAM-only Fastboot path (`m30lte-ram-boot → hakios load → hakios boot`) is **compiled and tested at source level** with fail-closed validation, but **cannot be exercised on actual hardware** because:
-1. USB PHY not enabled on M30 (DWC3 without functional PHY)
-2. `SBOOT_IMAGE_FORMAT` UNKNOWN — all image formats rejected
-3. `UBOOT_ENTRY_ADDRESS` UNKNOWN — no entry address contract
-4. All 7 UNKNOWN records block the path
-
-The path is **source-verified safe** (no storage writes, no unverified values, fail-closed on all inputs) but **hardware-unreachable** without resolving the UNKNOWN records.
-
----
-
-## No unverified values invented
-
-All DTS-derived values come from the exact-model vendor DTS for SM-M305F/Exynos7904. No donor device values (Exynos7870, Exynos7885, etc.) are silently entered. All UNKNOWN records preserve `value=null` in the evidence manifest.
+A fail-closed, source-level U-Boot implementation for SM-M305F that compiles
+reproducibly in CI, refuses every unverified format/address/policy, exposes
+no storage-write path, and keeps unsupported hardware explicitly
+unsupported. It is not bootable evidence and must not be flashed.

@@ -57,3 +57,34 @@ artifact satisfies the evidence gate. Otherwise keep `value=null`.
 ## Safety
 Offline analysis only. No device connection, no Odin/Heimdall, no flashing, no partition/PIT/BOOT
 writes, no BOOT backup.
+
+## U-Boot source audit update (2026-12-11)
+
+The `uboot-m30lte/` port was audited and landed on `main` with CI validation
+(`.github/workflows/m30-uboot-ci.yml`, push-triggered). Docs:
+`M30_UBOOT_SOURCE_AUDIT.md`, `M30_UBOOT_MEMORY_SAFETY.md`,
+`M30_UBOOT_FASTBOOT_SAFETY.md`, rewritten `M30_UBOOT_HARDWARE_READINESS.md`.
+
+Completed and CI-verified (run 48774753339: host suite + reproducible
+AArch64 build):
+- pinctrl pin matching requires a bijection; pinmux overflow guarded;
+  RAM range check rejects unaligned staging addresses; image-check enum
+  defined once; shared `hakios known_size()` header/overflow guards;
+  `pack.py` rejects truncated XNUP, bad FDT magic, missing payload.
+- USB controller/PHY DTS nodes disabled until a VERIFIED PHY exists
+  (every PHY op is `-EOPNOTSUPP`); storage-write configuration pinned off
+  by tests; `m30lte_ram_boot` command name fixed to a valid identifier.
+- New tests: overflow/alignment/bank edges, pinmux edges, `pack.py`
+  rejection, nine-UNKNOWN manifest consistency, defconfig write surface.
+
+Still blocked, unchanged by the audit:
+- Real S-Boot analysis needs the owner-configured authorized firmware
+  source above; that remains the single next milestone for evidence.
+- All nine UNKNOWN records remain `null`; no memory map, entry address,
+  EL/cache state, counter frequency, secure-boot policy, RAM-boot route,
+  or USB reset value was invented or promoted.
+- Open pinned-source review items F13/F14 (NULL Fastboot reboot
+  dispatchers; HKUB env can override `fastboot_bootcmd`). See
+  `M30_UBOOT_SOURCE_AUDIT.md`.
+
+No boot attempt is justified. Offline work only, as above.
