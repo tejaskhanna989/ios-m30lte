@@ -77,7 +77,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("schema", "m30-sboot-ghidra-evidence-v1");
         root.put("program", currentProgram.getName());
         root.put("language", currentProgram.getLanguageID().getIdAsString());
-        root.put("imageBase", "0x" + currentProgram.getImageBase().toString());
+        root.put("imageBase", "0x" + currentProgram.getMinAddress().toString());
         root.put("minAddress", "0x" + currentProgram.getMinAddress().toString());
         root.put("maxAddress", "0x" + currentProgram.getMaxAddress().toString());
         root.put("programSha256", sha256Program());
@@ -171,14 +171,14 @@ public class ExportSbootEvidence extends GhidraScript {
         for (Map<String, Object> r : refs) {
             seenFrom.add((String) r.get("fromOffset"));
         }
-        long targetOff = addr.subtract(currentProgram.getImageBase());
+        long targetOff = addr.subtract(currentProgram.getMinAddress());
         for (Long pc : adrpAddXrefs(targetOff)) {
             String fromOff = String.format("0x%x", pc.longValue());
             if (seenFrom.contains(fromOff)) {
                 continue;
             }
             Map<String, Object> rr = new LinkedHashMap<String, Object>();
-            rr.put("from", "0x" + currentProgram.getImageBase().add(pc.longValue()).toString());
+            rr.put("from", "0x" + currentProgram.getMinAddress().add(pc.longValue()).toString());
             rr.put("fromOffset", fromOff);
             rr.put("type", "ADRP+ADD scan (base-independent)");
             refs.add(rr);
@@ -198,7 +198,7 @@ public class ExportSbootEvidence extends GhidraScript {
 
     private int wordAt(long fileOff) throws Exception {
         byte[] b = new byte[4];
-        currentProgram.getMemory().getBytes(currentProgram.getImageBase().add(fileOff), b, 0, 4);
+        currentProgram.getMemory().getBytes(currentProgram.getMinAddress().add(fileOff), b, 0, 4);
         return (b[0] & 0xff) | ((b[1] & 0xff) << 8) | ((b[2] & 0xff) << 16) | ((b[3] & 0xff) << 24);
     }
 
@@ -242,7 +242,7 @@ public class ExportSbootEvidence extends GhidraScript {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         Address strAddr = findAscii("Starting kernel");
         List<Long> refs = strAddr == null ? new ArrayList<Long>()
-                : adrpAddXrefs(strAddr.subtract(currentProgram.getImageBase()));
+                : adrpAddXrefs(strAddr.subtract(currentProgram.getMinAddress()));
         List<Map<String, Object>> refMaps = new ArrayList<Map<String, Object>>();
         for (Long pc : refs) {
             Map<String, Object> r = new LinkedHashMap<String, Object>();
@@ -254,13 +254,13 @@ public class ExportSbootEvidence extends GhidraScript {
         if (!refs.isEmpty()) {
             long center = refs.get(0).longValue();
             long startOff = Math.max(0, center - 0x40);
-            Address start = currentProgram.getImageBase().add(startOff);
+            Address start = currentProgram.getMinAddress().add(startOff);
             Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
             dis.disassemble(start, null);
             InstructionIterator ii = currentProgram.getListing().getInstructions(start, true);
             while (ii.hasNext() && window.size() < 160) {
                 Instruction ins = ii.next();
-                long off = ins.getAddress().subtract(currentProgram.getImageBase());
+                long off = ins.getAddress().subtract(currentProgram.getMinAddress());
                 if (off > center + 0xc0) {
                     break;
                 }
@@ -502,7 +502,7 @@ public class ExportSbootEvidence extends GhidraScript {
     }
 
     private String off(Address a) {
-        long v = a.subtract(currentProgram.getImageBase());
+        long v = a.subtract(currentProgram.getMinAddress());
         return String.format("0x%x", v);
     }
 
