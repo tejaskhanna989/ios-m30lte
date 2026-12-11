@@ -1,8 +1,13 @@
 # M30 Next Boot Milestone
 
 ## Status
-**Blocked on authorized CI firmware input.** No real S-Boot Ghidra run has completed and no safe
-U-Boot RAM handoff is established.
+**Real S-Boot analysis is running in CI; hardware boot remains blocked on the loading route.**
+A private authorized firmware source is configured (private release asset; see
+`M30_SBOOT_CI_INPUT.md`), and real Ghidra runs pass validation and upload evidence artifacts
+(first real run `48786746216`, passing runs from `48787207906` onward). No safe U-Boot RAM
+handoff is established: S-Boot does not offer RAM Fastboot, and signature verification is
+enforced by the stock image path, so there is currently no authorized way to load an unsigned
+custom U-Boot. The nine manifest records remain UNKNOWN/null.
 
 ## Completed
 - Exact BL/sboot hashes re-verified.
@@ -21,27 +26,22 @@ U-Boot RAM handoff is established.
   AArch64 import, evidence export, validator, and artifact upload all succeed. This is a
   toolchain check, not real S-Boot evidence.
 
-## Blocker (exact)
-`tejaskhanna989/ios-m30lte` has no authorized firmware source configured:
-- only secret `MCM_METADATA_B64` exists (unrelated);
-- no `M30_FIRMWARE_ZIP_URL` or `M30_FIRMWARE_RELEASE_TOKEN`;
-- no `M30_FIRMWARE_RELEASE_*` variables;
-- no environments;
-- no matching release asset among existing assets (all are unrelated iOS/diagnostic artifacts);
-- the repository is public, so proprietary firmware must not be committed or attached to a
-  public release.
-
-The owner must configure an authorized private HTTPS URL or an authorized private release asset
-as documented in `M30_SBOOT_CI_INPUT.md`.
+## Blocker (exact, updated 2026-12-11)
+Firmware input is solved (private release asset configured; see `M30_SBOOT_CI_INPUT.md`).
+The remaining blockers to a first hardware boot are:
+- **No loading route for an unsigned U-Boot**: S-Boot has no RAM Fastboot and its stock boot
+  path verifies signatures (`Verify_Signature_With_Signingtype`, TIMA/SEAndroid strings present
+  in the real binary). Download Mode flashing would require a Samsung-signed image.
+- **No instruction-level handoff contract yet**: kernel load addresses, DTB provenance, entry
+  register state, and EL/cache state are not yet proven from the evidence (several parser
+  strings are accessed via a runtime string pool and have no direct code xref).
+- **No device available in this environment**: hardware execution must be done by the owner
+  with a physical SM-M305F once a route exists. No flashing/partition operation is authorized
+  or attempted here.
 
 ## Next milestone (single)
-After the owner configures an authorized source, run:
-
-```bash
-gh workflow run m30-sboot-ghidra.yml --repo tejaskhanna989/ios-m30lte
-```
-
-(or dispatch with a short-lived `firmware_zip_url`). Then use the uploaded artifact
+Real runs are now produced by pushes/dispatch of `m30-sboot-ghidra.yml` (run
+`48789561488`+). Use the uploaded artifact
 (`sboot_evidence.json/txt/log`, `analysis_metadata.json`) to investigate:
 1. Android boot-header parser field offsets/widths and bounds checks.
 2. Kernel/ramdisk address data flow (correcting any string-artifact assumptions).

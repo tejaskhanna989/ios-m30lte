@@ -1,19 +1,27 @@
 # M30 S-Boot Ghidra Analysis (AArch64:LE:64)
 
 ## Status
-**SECURE INPUT PIPELINE IMPLEMENTED; REAL ANALYSIS BLOCKED.** No real-firmware Ghidra run has
-completed because the repository has no configured authorized firmware source. A synthetic
-Ghidra 11.2.1 headless smoke run now passes in GitHub Actions (run `48763872964`), validating the
-JDK 21 pin, `AARCH64:LE:64:v8A` processor, `BinaryLoader`, post-script, evidence JSON/TXT, and
-validator. That smoke run is **not** S-Boot evidence. The nine manifest records remain
-UNKNOWN/null.
+**REAL ANALYSIS RUNNING.** A private authorized firmware source is now configured (private
+release asset via `M30_FIRMWARE_RELEASE_TOKEN` + `M30_FIRMWARE_RELEASE_*` variables; the firmware
+itself is not in this public repo). First real run `48786746216` reached validation and exposed
+a wrong required anchor (`Invalid DTB length` does not exist; the real string is
+`Invalid DT LENGTH!` at `0xee3c1`). After fixing the anchor and hardening the exporter
+(linear-sweep preScript, base `0x2000000`, ADRP+ADD scan), real runs pass validation and upload
+the `m30-sboot-ghidra-evidence` artifact (evidence JSON/TXT/log + metadata only, no firmware).
+Key real-binary findings so far: all required anchors present at the previously recorded offsets;
+`BOOTING TIME`/`Locked` print sites resolve with xrefs, while `Starting kernel at`,
+`ANDROID!`, `boot.img` and the parser strings have no direct ADRP+ADD reference in the binary
+(runtime string-pool access), recorded as-is. The nine manifest records remain UNKNOWN/null
+pending instruction-level promotion review.
 
 ## Workflow
 - `.github/workflows/m30-sboot-ghidra.yml`:
   - `preflight` resolves an authorized source without printing URLs/tokens.
   - `ghidra` runs only when a source is configured; otherwise the workflow reports **SKIPPED**
     and does not mark the push as an analysis failure.
-- Pinned Ghidra: `11.2.1` (`20241105`), Java 21, `AARCH64:LE:64:v8A`, `BinaryLoader` base `0x0`.
+- Pinned Ghidra: `11.2.1` (`20241105`), Java 21, `AARCH64:LE:64:v8A`, `BinaryLoader` base `0x2000000`
+  (IRAM literal-pool addresses in the image header), with a linear-sweep disassembly preScript
+  (`SweepDisassemble.java`) so analyzers see code across the whole raw image.
 - Fetch/verify: `uboot-m30lte/scripts/ghidra/fetch_verify_sboot.sh` (HTTPS secret URL, private
   release asset, or CI-only synthetic fixture).
 - Export: `uboot-m30lte/scripts/ghidra/ExportSbootEvidence.java`.
@@ -38,9 +46,10 @@ Accepted source configuration is documented in `M30_SBOOT_CI_INPUT.md`:
    `M30_FIRMWARE_RELEASE_TAG`, `M30_FIRMWARE_RELEASE_ASSET`;
 3. manual `workflow_dispatch` input `firmware_zip_url` for a short-lived authorized URL.
 
-**Current audit:** the repo is public; only the unrelated `MCM_METADATA_B64` secret exists; there
-are no relevant variables, environments, or matching release assets. The owner must configure
-option 1 or 2 before a real run can succeed.
+**Current audit (2026-12-11):** option 2 is configured — secret `M30_FIRMWARE_RELEASE_TOKEN`
+plus variables `M30_FIRMWARE_RELEASE_REPO`/`_TAG`/`_ASSET` pointing at a **private** repository
+release asset. Firmware remains out of this public repo and out of public artifacts; preflight
+reports source kind `release_asset` without printing values.
 
 ## Analysis configuration (pinned)
 - JVM: JDK 21 (`/usr/lib/jvm/java-21-openjdk-amd64`), exported via `JAVA_HOME`/`PATH`. Ghidra

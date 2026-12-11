@@ -1,10 +1,12 @@
 # M30 S-Boot CI Firmware Input (Secure, Reproducible)
 
 ## Status
-**Implemented and tested on synthetic fixtures. Real firmware input is NOT configured in
-`tejaskhanna989/ios-m30lte`.** The real Ghidra analysis therefore remains blocked until the
-repository owner configures one of the authorized sources below. No firmware has been committed
-to the repository.
+**Configured and verified with the real firmware (2026-12-11).** Option 2 below is in use:
+secret `M30_FIRMWARE_RELEASE_TOKEN` plus variables `M30_FIRMWARE_RELEASE_REPO`, `_TAG`, `_ASSET`
+pointing at a release asset in a **private** repository owned by the same account. Real runs
+(e.g. `48787207906`) fetch, hash-verify, and analyze the exact ZIP; no firmware is committed to
+this public repository or included in public artifacts. Token values are never printed by the
+workflow (preflight reports only the source kind).
 
 This document defines the only accepted input path for
 `.github/workflows/m30-sboot-ghidra.yml`:
