@@ -8,12 +8,13 @@ creates an image file; it never writes to any device or partition.
 Target partition: BOOT only. Never BOOTLOADER/BL/S-Boot/PIT.
 
 Design basis (all labelled, nothing invented silently):
-  - DRAM base 0x80000000: exact-model vendor DTS (manifest VENDOR_DRAM_BANKS).
-  - Page size 2048 / header v1: standard Android boot image format
-    (bootimg v1 layout). S-Boot's exact expected version is UNVERIFIED
-    (manifest SBOOT_IMAGE_FORMAT remains UNKNOWN).
-  - kernel/ramdisk/second/tags offsets: standard mkbootimg offsets from the
-    DRAM base (0x8000 / 0x1000000 / 0xF00000 / 0x100), conventions only.
+  - Samsung format (default): layout decoded byte-for-byte from the stock
+    TWRP recovery image read off the device (which S-Boot boots): base
+    0x10000000 addresses, DTBH section after the ramdisk, SEANDROIDENFORCE
+    trailer. The stock DTB partition is empty, so DTB comes from the image.
+  - bootimg format: DRAM base 0x80000000 (vendor DTS), standard mkbootimg
+    v1/v2 offsets; retained for comparison. S-Boot's exact expected version
+    remains UNVERIFIED (manifest SBOOT_IMAGE_FORMAT remains UNKNOWN).
   - DTB handoff: the pinned upstream U-Boot exynos-mobile glue saves the
     entry register x0 as the previous-bootloader FDT address
     (save_boot_params/get_prev_bl_fdt_addr), falls back to it in
@@ -336,6 +337,123 @@ def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str,
     return image, info
 
 
+# --------------------------------------------------------------------------
+# Samsung format (decoded from the TWRP recovery image read off the device,
+# which S-Boot boots successfully): v0-style header at base 0x10000000,
+# kernel = raw ARM64 image, ramdisk, then a DTBH section (header + 32-byte
+# entries + DTB blobs in 0x800-aligned slots), terminated by the 16-byte
+# "SEANDROIDENFORCE" trailer magic. The stock image also carries a binary
+# segment between DTBH and the trailer (signature-related, semantics
+# UNKNOWN) which we do NOT fabricate.
+# --------------------------------------------------------------------------
+
+SAMSUNG_BASE = 0x10000000
+SAMSUNG_KERNEL_ADDR = 0x10008000
+SAMSUNG_RAMDISK_ADDR = 0x11000000
+SAMSUNG_SECOND_ADDR = 0x10F00000
+SAMSUNG_TAGS_ADDR = 0x10000100
+DTBH_MAGIC = b"DTBH"
+DTBH_VERSION = 2
+DTBH_ENTRY_SIZE = 32
+DTBH_CHIP_ID = 0x1ECD
+DTBH_HW_REV = 0x50A6
+DTBH_HASH = 0x217584DA
+SEANDROID_TRAILER = b"SEANDROIDENFORCE"
+
+
+def build_dtbh(dtb: bytes) -> bytes:
+    if len(dtb) < 8 or dtb[:4] != b"\xd0\x0d\xfe\xed":
+        raise ValueError("DTB does not start with the FDT magic")
+    totalsize = struct.unpack_from(">I", dtb, 4)[0]
+    if totalsize != len(dtb):
+        raise ValueError("DTB totalsize field != file size")
+    slot = (totalsize + 0x7FF) & ~0x7FF
+    header = struct.pack("<4sII", DTBH_MAGIC, DTBH_VERSION, 1)
+    entry = struct.pack(
+        "<8I", DTBH_CHIP_ID, DTBH_HW_REV, DTBH_HASH, 0, 0,
+        PAGE_SIZE, slot, DTBH_ENTRY_SIZE)
+    section = header + entry
+    section += b"\0" * (PAGE_SIZE - len(section))
+    section += dtb + b"\0" * (slot - len(dtb))
+    return section
+
+
+def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
+                        cmdline: str) -> tuple[bytes, dict]:
+    if len(uboot) < 64 or uboot[0x38:0x3C] != ARM64_IMAGE_MAGIC:
+        raise ValueError("U-Boot payload is not an AArch64 Linux image (ARMd header missing)")
+    encoded = cmdline.encode("utf-8")
+    if len(encoded) > 511:
+        raise ValueError("cmdline exceeds the 512-byte bootimg field")
+    ramdisk = hkub([("env", env_data)])
+    dtb = patch_chosen(dtb_raw, cmdline, SAMSUNG_RAMDISK_ADDR,
+                       SAMSUNG_RAMDISK_ADDR + len(ramdisk))
+    dtbh = build_dtbh(dtb)
+    sha = hashlib.sha1()
+    for part in (uboot, ramdisk, b""):
+        sha.update(part)
+        sha.update(struct.pack("<I", len(part)))
+    header = struct.pack(
+        "<8s10I16s512s32s1024s",
+        b"ANDROID!",
+        len(uboot), SAMSUNG_KERNEL_ADDR,
+        len(ramdisk), SAMSUNG_RAMDISK_ADDR,
+        0, SAMSUNG_SECOND_ADDR,
+        SAMSUNG_TAGS_ADDR,
+        PAGE_SIZE, len(dtbh), 0,
+        b"", encoded, sha.digest(), b"",
+    )
+    assert len(header) == HEADER_SIZE_V1
+    image = pad(header) + pad(uboot) + pad(ramdisk) + dtbh + SEANDROID_TRAILER
+    info = {
+        "format": "samsung",
+        "kernel_offset_in_image": PAGE_SIZE,
+        "kernel_size": len(uboot),
+        "uboot_size": len(uboot),
+        "dtb_offset_in_image": PAGE_SIZE + len(pad(uboot)) + len(pad(ramdisk)) + PAGE_SIZE,
+        "dtb_size": len(dtb),
+        "dtbh_size": len(dtbh),
+        "ramdisk_offset_in_image": PAGE_SIZE + len(pad(uboot)),
+        "ramdisk_size": len(ramdisk),
+        "total_size": len(image),
+        "page_size": PAGE_SIZE,
+        "header_version": 0,
+        "kernel_addr": SAMSUNG_KERNEL_ADDR,
+        "ramdisk_addr": SAMSUNG_RAMDISK_ADDR,
+        "dtb_addr": 0,
+    }
+    return image, info
+
+
+def verify_samsung_image(image: bytes, boot_partition_size: int | None) -> list[str]:
+    errors: list[str] = []
+    if len(image) < PAGE_SIZE + 16 or image[:8] != b"ANDROID!":
+        return ["bad boot image magic"]
+    (kernel_size, kernel_addr, ramdisk_size, ramdisk_addr, _ss, second_addr,
+     tags_addr, page_size, dtbh_size, _osv) = struct.unpack_from("<10I", image, 8)
+    if page_size != PAGE_SIZE:
+        errors.append(f"page_size {page_size} != {PAGE_SIZE}")
+    if kernel_addr != SAMSUNG_KERNEL_ADDR or ramdisk_addr != SAMSUNG_RAMDISK_ADDR:
+        errors.append("samsung base addresses mismatch")
+    if second_addr != SAMSUNG_SECOND_ADDR or tags_addr != SAMSUNG_TAGS_ADDR:
+        errors.append("second/tags address mismatch")
+    kernel_off = PAGE_SIZE
+    ramdisk_off = kernel_off + (kernel_size + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE
+    dtbh_off = ramdisk_off + (ramdisk_size + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE
+    if image[kernel_off + 0x38:kernel_off + 0x3C] != ARM64_IMAGE_MAGIC:
+        errors.append("kernel payload lacks ARMd header at expected offset")
+    if image[dtbh_off:dtbh_off + 4] != DTBH_MAGIC:
+        errors.append("DTBH magic missing at expected offset")
+    if dtbh_off + dtbh_size + len(SEANDROID_TRAILER) != len(image):
+        errors.append("DTBH section size / trailer position mismatch")
+    if image[-len(SEANDROID_TRAILER):] != SEANDROID_TRAILER:
+        errors.append("SEANDROID trailer magic missing at image end")
+    if boot_partition_size is not None and len(image) > boot_partition_size:
+        errors.append(
+            f"image size {len(image)} exceeds BOOT partition capacity {boot_partition_size}")
+    return errors
+
+
 def verify_image(image: bytes, boot_partition_size: int | None) -> list[str]:
     errors: list[str] = []
     if len(image) < PAGE_SIZE or image[:8] != b"ANDROID!":
@@ -373,8 +491,12 @@ def main() -> int:
     p.add_argument("--cmdline", default=DEFAULT_CMDLINE,
                    help=f"bootargs / header cmdline (default: {DEFAULT_CMDLINE!r})")
     p.add_argument("--header-version", type=int, choices=(1, 2), default=HEADER_VERSION,
-                   help="Android boot image header version (default: 2; "
+                   help="Android boot image header version (bootimg format only; default: 2; "
                         "v1 appends the DTB to the kernel, v2 uses a DTB section)")
+    p.add_argument("--format", choices=("samsung", "bootimg"), default="samsung",
+                   help="samsung: stock-style layout decoded from the device recovery "
+                        "image (base 0x10000000, DTBH section, SEANDROID trailer, default); "
+                        "bootimg: generic Android v1/v2")
     p.add_argument("--boot-partition-size", type=lambda s: int(s, 0),
                    help="BOOT partition capacity in bytes (hex ok); checked if given")
     p.add_argument("-o", "--output", type=Path, default=Path("u-boot-m30lte-boot.img"))
@@ -385,9 +507,14 @@ def main() -> int:
             p.error(f"missing {path}")
 
     env_data = a.env.read_bytes() if a.env else b""
-    image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data,
-                              a.cmdline, a.header_version)
-    errors = verify_image(image, a.boot_partition_size)
+    if a.format == "samsung":
+        image, info = build_samsung_image(a.u_boot.read_bytes(), a.dtb.read_bytes(),
+                                          env_data, a.cmdline)
+        errors = verify_samsung_image(image, a.boot_partition_size)
+    else:
+        image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data,
+                                  a.cmdline, a.header_version)
+        errors = verify_image(image, a.boot_partition_size)
     if errors:
         for error in errors:
             print(f"make-m30-bootimg: ERROR: {error}", file=sys.stderr)
@@ -396,11 +523,11 @@ def main() -> int:
     a.output.write_bytes(image)
     digest = hashlib.sha256(image).hexdigest()
     print(f"{a.output}: {info['total_size']} bytes; kernel {info['kernel_size']} "
-          f"(U-Boot {info['uboot_size']} + DTB {info['dtb_size']}), "
+          f"(U-Boot {info['uboot_size']}), DTB {info['dtb_size']} bytes, "
           f"ramdisk {info['ramdisk_size']} bytes")
-    print(f"kernel_addr=0x{info['kernel_addr']:08x} ramdisk_addr=0x{info['ramdisk_addr']:08x} "
-          f"dtb_addr=0x{info['dtb_addr']:08x} cmdline={a.cmdline!r} "
-          f"page={PAGE_SIZE} header=v{a.header_version}")
+    print(f"format={a.format} kernel_addr=0x{info['kernel_addr']:08x} "
+          f"ramdisk_addr=0x{info['ramdisk_addr']:08x} "
+          f"cmdline={a.cmdline!r} page={PAGE_SIZE}")
     if a.boot_partition_size is None:
         print("BOOT partition capacity: UNKNOWN (not supplied; size check skipped)")
     else:

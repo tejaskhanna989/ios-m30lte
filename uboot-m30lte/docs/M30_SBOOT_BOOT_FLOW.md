@@ -30,16 +30,37 @@ proven. **UNKNOWN** = no sufficient evidence; do not implement against it.
 | Rejection branch | `Set invalid sign flag` string present (`0xee558` region, referenced as a message fragment at `0x6b088`); `SEANDROIDENFORCE` name-table entry (`0xe21c8`); TIMA strings `[TIMA trusted boot]: SEANDROID ENFORCING`, `SEAndroid MAGIC failure (boot.img)`. Whether failure hard-rejects or merely flags is **not** proven — the two hardware attempts behaved differently (v1 → charger screen; v2 → frozen logo), neither consistent with a proven single branch. | UNKNOWN — do not assume |
 | Signing-type input | `Verify_Signature_With_Signingtype` name implies a signing-type parameter; its source (header field vs PIT property vs fuse) is not identified. | UNKNOWN |
 
-## 3. Packaging format expectations
+## 3. Packaging format expectations — stock image decoded (2026-12-11)
+
+No AP package exists on the workstation, so the stock-format evidence below
+comes from the device itself: the **DTB partition** (mmcblk0p14) and the
+**RECOVERY partition** (mmcblk0p13, TWRP image that S-Boot boots on every
+recovery entry), read read-only via TWRP `dd` and pulled off-device. The
+BOOT partition currently holds our failed image, so no stock `boot.img`
+could be sampled from the device.
 
 | Question | Finding | Mark |
 |---|---|---|
 | QCDT? | No `QCDT` string anywhere in the binary. Not a Qualcomm DTB-table loader. | VERIFIED (absence) |
-| Appended DTB vs separate DTB partition | DTB partition + DTBH validation path exists → S-Boot very likely loads DTB from the **DTB partition**, not from appended-to-kernel DTB. Our appended/section DTB would then be ignored for the kernel handoff (kernel_size still governs kernel load). | LIKELY |
-| boot.img v1 vs v2 | No header-version check identified. Attempt #1 (v1) → charger fallback; attempts #2/#3 (v2) → frozen logo. Suggests format affects parser path, proves neither acceptance. | UNKNOWN |
-| Samsung trailer | `SEANDROIDENFORCE` name + TIMA strings indicate Samsung's signed-image trailer convention exists in this codebase; exact trailer format unchecked. | LIKELY presence; format UNKNOWN |
+| DTB partition | **Completely zeroed (8 MiB)** on this device. S-Boot therefore does **not** source the DTB from the DTB partition here, despite the DTBH validation strings existing in its code (shared Samsung code path, unused on this model/configuration). | VERIFIED (device read) |
+| DTB placement | TWRP recovery image carries DTBs in a **DTBH section after the ramdisk** (not appended to the kernel; no FDT magic inside the kernel payload). S-Boot passes the selected DTB to the kernel (the `/sys/firmware/fdt` seen by TWRP Linux is 161,919 bytes from this image family). | VERIFIED (device image) |
+| DTBH format | Header 12 B: `DTBH`, version=2, count=4. Entries 32 B: `[chip_id=0x1ECD, hw_rev=0x50A6, hash=0x217584da, idx, sub, offset, size, 0x20]`; DTB blobs in 0x800-aligned slots (slot size field = totalsize aligned to 0x800; slots spaced 0x28000). Five DTB blobs present for four entries (last slot unlisted). Sections/offsets computed in the investigation log. | VERIFIED (decoded) |
+| Header layout | TWRP image: `ANDROID!`, page 2048, `kernel_addr=0x10008000`, `ramdisk_addr=0x11000000`, `second_addr=0x10f00000`, `tags=0x10000100` (base **0x10000000**, not DRAM 0x80000000); word@40 = `0xa0000` (exactly the DTBH section size — Samsung-specific field, semantics LIKELY dtbh_size); word@44 nonzero (os-version-like, semantics UNKNOWN); cmdline `buildvariant=eng`. Kernel is a raw ARM64 Image (`ARMd`, `text_offset` in-kernel), not gzipped. | VERIFIED (bytes); word40/44 semantics LIKELY/UNKNOWN |
+| Samsung trailer | Image ends with 16-byte `SEANDROIDENFORCE` magic; a further ~0x4800-byte binary segment beginning with the same magic sits between DTBH and the trailer (signature-related, semantics UNKNOWN — not fabricated by our packager). | Trailer VERIFIED; segment UNKNOWN |
+| boot.img v1 vs v2 | The stock-family image uses the v0-style layout above (no v1/v2 header_size semantics). Our v1 (attempt #1) and v2 (attempts #2/#3) layouts therefore both differ from stock in addresses, DTB placement and trailer. | VERIFIED difference |
 
-## 4. Header field treatment
+## 4. Header field treatment (updated)
+
+Stock evidence now shows which values a booting image carries, but still
+not which fields S-Boot *honours* vs ignores (no parser xref). Our packager
+gains a `samsung` format (`--format samsung`, default) reproducing the
+decoded layout byte-for-byte in structure: base `0x10000000` addresses,
+word@40 = DTBH size, DTBH section (1 entry, device-matching chip/rev/hash),
+`SEANDROIDENFORCE` trailer. The signature segment remains UNKNOWN and is
+omitted — if S-Boot verifies it cryptographically, no unsigned image passes
+regardless of layout.
+
+## 4b. Header field treatment (parser view)
 
 `kernel_addr`, `text_offset`, `dtb_addr`, page size, header version:
 **none proven honored or ignored**. Our U-Boot image itself has

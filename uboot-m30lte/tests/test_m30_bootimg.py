@@ -148,6 +148,47 @@ class BuildImageTest(unittest.TestCase):
         self.assertEqual(mod.verify_image(image, boot_partition_size=len(image)), [])
 
 
+class SamsungLayoutTest(unittest.TestCase):
+    """Stock-format layout decoded from the device recovery image."""
+
+    def test_samsung_layout_fields_and_dtbh(self):
+        uboot, dtb = uboot_fixture(), dtb_fixture()
+        image, info = mod.build_samsung_image(uboot, dtb, b"", "console=ttySAC2")
+        fields = struct.unpack_from("<10I", image, 8)
+        self.assertEqual(fields[1], 0x10008000)   # kernel_addr (stock base)
+        self.assertEqual(fields[3], 0x11000000)   # ramdisk_addr
+        self.assertEqual(fields[5], 0x10F00000)   # second_addr
+        self.assertEqual(fields[6], 0x10000100)   # tags_addr
+        self.assertEqual(fields[7], 2048)         # page size
+        self.assertEqual(fields[8], info["dtbh_size"])  # word40 = DTBH section size
+        self.assertEqual(fields[0], len(uboot))   # kernel is pure U-Boot
+        # DTBH section sits after the ramdisk.
+        dtbh_off = info["ramdisk_offset_in_image"] + 4096
+        self.assertEqual(image[dtbh_off:dtbh_off + 4], b"DTBH")
+        ver, count = struct.unpack_from("<II", image, dtbh_off + 4)
+        self.assertEqual((ver, count), (2, 1))
+        entry = struct.unpack_from("<8I", image, dtbh_off + 12)
+        self.assertEqual(entry[0], 0x1ECD)
+        self.assertEqual(entry[1], 0x50A6)
+        self.assertEqual(entry[2], 0x217584DA)
+        self.assertEqual(entry[5], 0x800)         # DTB offset within section
+        self.assertEqual(entry[6] % 0x800, 0)     # slot-aligned size
+        self.assertEqual(entry[7], 0x20)
+        packaged_dtb = image[dtbh_off + 0x800:dtbh_off + 0x800 + info["dtb_size"]]
+        self.assertEqual(mod.chosen_prop(packaged_dtb, "bootargs"), b"console=ttySAC2\0")
+        start = unpack_cells(mod.chosen_prop(packaged_dtb, "linux,initrd-start"))
+        self.assertEqual(start, 0x11000000)
+        # Trailer is the final 16 bytes.
+        self.assertEqual(image[-16:], b"SEANDROIDENFORCE")
+        self.assertEqual(mod.verify_samsung_image(image, None), [])
+
+    def test_samsung_verify_rejects_missing_trailer(self):
+        image, _info = mod.build_samsung_image(uboot_fixture(), dtb_fixture(), b"", "console=ttySAC2")
+        tampered = image[:-16] + b"XXXXXXXEXXXORCEX"
+        errors = mod.verify_samsung_image(tampered, None)
+        self.assertTrue(any("trailer" in e for e in errors), errors)
+
+
 class CliTest(unittest.TestCase):
     def run_cli(self, folder: Path, *extra: str) -> subprocess.CompletedProcess:
         uboot = folder / "u-boot.bin"
