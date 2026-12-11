@@ -93,6 +93,39 @@ not test by flashing.
   table strings `Verify_Signature_With_Signingtype`, `pit_check_signature`,
   etc. are present). Acceptance of unsigned BOOT images remains UNPROVEN.
 
+## Hardware attempt #1: FAILED (2026-12-11)
+
+The v1 image (`aed3f39f…`, flashed by the owner to BOOT from TWRP) produced
+**no observable boot change**: Samsung logo followed by the charging
+circle/flash screen, with or without charger. Assessment against evidence:
+
+- **Signature rejection (primary suspect)**: unsigned image vs. S-Boot's
+  signature verification path (function-name table + TIMA/SEAndroid strings
+  in the real binary). Logo → reject → LPM charger screen matches this.
+- **Format mismatch (contributing suspect)**: our v1 layout (appended DTB)
+  may not match what this S-Boot's parser expects. The packager now also
+  implements **header v2** (DTB as its own section with `dtb_size`/`dtb_addr`,
+  the Android 10+ layout) — CI run `48809963190` produced
+  `u-boot-m30lte-boot.img` SHA-256 `c6230542…` (571,392 bytes). This is a
+  *candidate* correction, not a proven fix: no stock M30 `boot.img` sample
+  is available offline to confirm the expected version/page/trailer.
+- **Entry not reached or crashed silently**: CI evidence now exports
+  kernel-start candidates (printf-like target identified at file offset
+  `0x69a78`, 1,994 calls; `FUN_0206c8a0` boot-reason dispatch resolved).
+  None of the exported candidates is proven to be the kernel-entry jump;
+  `Starting kernel at 0x%x…` has no direct reference (string-pool access),
+  so entry register setup remains unproven.
+- **No observable diagnostics channel**: U-Boot debug UART is compiled in
+  but no UART access was available during the attempt; display output does
+  not exist in this port. A silent hang before UART init and a clean
+  S-Boot rejection are indistinguishable from the screen alone.
+
+**Do not flash again** until (a) a stock M30 `boot.img` sample (owner-provided
+file, not created by us) confirms header version/page/trailer format, or
+(b) the signature acceptance path is resolved. BOOT currently holds an
+unsigned experimental image; restore stock BOOT via TWRP with a stock image
+when available. No BOOT backup was created in this workstream.
+
 ## Remaining blockers (exact)
 
 1. Signature acceptance of unsigned images: UNPROVEN (presumed rejected).
