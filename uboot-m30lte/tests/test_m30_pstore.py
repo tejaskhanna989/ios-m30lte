@@ -92,7 +92,7 @@ int main(void) {
     printf("ok %ld %ld\n", n1, n2);
     return 0;
 }
-""".replace("load_len(slot)", "(slot[0] | (slot[1] << 8))"))
+""".replace("load_len(slot)", "((unsigned long)slot[0] | ((unsigned long)slot[1] << 8))"))
         self.assertIn("ok ", out)
 
     def test_corrupt_record_is_overwritten(self):
