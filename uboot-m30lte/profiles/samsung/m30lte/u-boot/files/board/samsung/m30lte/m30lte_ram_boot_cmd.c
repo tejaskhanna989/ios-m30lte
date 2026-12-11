@@ -37,7 +37,7 @@ static int m30lte_ram_boot(struct cmd_tbl *cmdtp, int flag, int argc,
 	size = env_get_hex("filesize", 0);
 
 	if (m30lte_ram_range_check(address, size, CONFIG_FASTBOOT_BUF_SIZE)) {
-		printf("m30lte-ram-boot: rejected address/size (addr=%llx size=%llx buf=%x)\n",
+		printf("m30lte_ram_boot: rejected address/size (addr=%llx size=%llx buf=%x)\n",
 		       (unsigned long long)address, (unsigned long long)size,
 		       CONFIG_FASTBOOT_BUF_SIZE);
 		return CMD_RET_FAILURE;
@@ -54,7 +54,7 @@ static int m30lte_ram_boot(struct cmd_tbl *cmdtp, int flag, int argc,
 	}
 
 	if (m30lte_ram_banks_check(address, size, banks, bank_count)) {
-		printf("m30lte-ram-boot: image is not contained in a known DRAM bank\n");
+		printf("m30lte_ram_boot: image is not contained in a known DRAM bank\n");
 		return CMD_RET_FAILURE;
 	}
 
@@ -62,11 +62,11 @@ static int m30lte_ram_boot(struct cmd_tbl *cmdtp, int flag, int argc,
 	       sizeof(magic));
 	format = m30lte_image_format(magic);
 	if (format == M30LTE_IMAGE_UNKNOWN) {
-		printf("m30lte-ram-boot: unknown image; only HKUB, XNUP or loader.efi accepted\n");
+		printf("m30lte_ram_boot: unknown image; only HKUB, XNUP or loader.efi accepted\n");
 		return CMD_RET_FAILURE;
 	}
 
-	printf("m30lte-ram-boot: RAM-only %s at %llx, %llu bytes\n",
+	printf("m30lte_ram_boot: RAM-only %s at %llx, %llu bytes\n",
 	       format == M30LTE_IMAGE_HKUB ? "HKUB" :
 	       format == M30LTE_IMAGE_XNUP ? "XNUP" : "loader",
 	       (unsigned long long)address, (unsigned long long)size);
@@ -78,13 +78,13 @@ static int m30lte_ram_boot(struct cmd_tbl *cmdtp, int flag, int argc,
 		return CMD_RET_FAILURE;
 	return CMD_RET_SUCCESS;
 #else
-	printf("m30lte-ram-boot: shared HakiOS command not enabled\n");
+	printf("m30lte_ram_boot: shared HakiOS command not enabled\n");
 	return CMD_RET_FAILURE;
 #endif
 }
 
 U_BOOT_CMD(
-	m30lte-ram-boot, 1, 0, m30lte_ram_boot,
+	m30lte_ram_boot, 1, 0, m30lte_ram_boot,
 	"safe M30 RAM-only Fastboot boot dispatch",
 	"Fastboot boot uses this command. No flash, erase, partition or legacy-image path."
 );

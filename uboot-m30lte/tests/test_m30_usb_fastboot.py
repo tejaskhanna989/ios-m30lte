@@ -136,7 +136,7 @@ class SafeRamFastbootTest(unittest.TestCase):
     def test_fastboot_boot_is_rerouted_to_safe_m30_ram_boot_if_unset(self):
         source = read(M30LTE)
         self.assertIn('if (!env_get("fastboot_bootcmd"))', source)
-        self.assertIn('env_set("fastboot_bootcmd", "m30lte-ram-boot");', source)
+        self.assertIn('env_set("fastboot_bootcmd", "m30lte_ram_boot");', source)
         patch = read(PATCH)
         # Existing reset-to-recovery/reboot/bootloader Fastboot dispatchers that
         # would write BCB are disabled; flash/erase were never enabled.
@@ -147,7 +147,7 @@ class SafeRamFastbootTest(unittest.TestCase):
 
     def test_command_only_accepts_ram_containers_and_calls_hakios_ram_path(self):
         source = read(RAM_BOOT_CMD)
-        self.assertIn("U_BOOT_CMD(\n\tm30lte-ram-boot", source)
+        self.assertIn("U_BOOT_CMD(\n\tm30lte_ram_boot", source)
         self.assertIn("m30lte_ram_range_check", source)
         self.assertIn("m30lte_ram_banks_check", source)
         self.assertIn("m30lte_image_format", source)

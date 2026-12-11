@@ -69,7 +69,7 @@ int board_late_init(void)
 	}
 
 	if (!env_get("fastboot_bootcmd"))
-		env_set("fastboot_bootcmd", "m30lte-ram-boot");
+		env_set("fastboot_bootcmd", "m30lte_ram_boot");
 
 	env_set("m30lte_board", "source-level");
 	return 0;
