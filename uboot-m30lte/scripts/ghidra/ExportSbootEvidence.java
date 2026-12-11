@@ -45,7 +45,11 @@ public class ExportSbootEvidence extends GhidraScript {
     };
 
     // Optional anchors: reported when present, never required by the validator.
+    // The BOOTING TIME / Skip updating / Locked entries are diagnostic: they
+    // are known ADRP+ADD targets, so nonzero xrefs there prove the reference
+    // pipeline works and the required anchors are simply not ADRP targets.
     private static final String[] OPTIONAL_ANCHORS = {
+        "BOOTING TIME", "Skip updating device tree", "Locked", "Starting kernel at",
         "fastboot", "Fastboot", "FASTBOOT",
         "download mode", "Download mode", "DOWNLOAD MODE",
         "ramdisk", "dtbo", "vendor_boot", "init_boot",
