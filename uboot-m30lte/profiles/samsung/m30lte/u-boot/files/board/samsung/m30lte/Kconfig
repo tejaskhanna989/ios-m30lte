@@ -1,0 +1,8 @@
+config M30LTE_BOARD
+	bool "Samsung Galaxy M30 SM-M305F (m30lte) source-level board glue"
+	depends on TARGET_EXYNOS_MOBILE
+	help
+	  Add M30-specific board glue on top of the generic Exynos mobile
+	  handoff. This option does not provide clock, pinctrl, DDR, USB PHY,
+	  display or regulator initialization and does not claim that the
+	  stock bootloader accepts the resulting image.

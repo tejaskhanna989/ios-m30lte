@@ -1,0 +1,126 @@
+# M30 U-Boot source audit CI: host tests and a reproducible AArch64 build on
+# every push to main that touches the port. GitHub-hosted runners only; no
+# device, flashing or storage operation of any kind.
+name: M30 U-Boot CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m30-uboot-ci.yml'
+      - 'uboot-m30lte/**'
+      - 'arch/arm64/boot/src/payload.c'
+  pull_request:
+    paths:
+      - '.github/workflows/m30-uboot-ci.yml'
+      - 'uboot-m30lte/**'
+      - 'arch/arm64/boot/src/payload.c'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m30-uboot-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    name: Host checks and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install test tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3 gcc device-tree-compiler shellcheck
+
+      - name: Shell syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n uboot-m30lte/scripts/build-m30lte.sh
+          bash -n uboot-m30lte/shared/u-boot/apply.sh
+          bash -n uboot-m30lte/shared/u-boot/build.sh
+          shellcheck -S warning uboot-m30lte/scripts/build-m30lte.sh
+
+      - name: Scaffold, evidence gate and overlay validation
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 uboot-m30lte/scripts/check-scaffold.py
+          python3 uboot-m30lte/scripts/verify-m30-evidence.py
+          python3 uboot-m30lte/scripts/validate-m30-board.py
+
+      - name: Full M30 unit test suite
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s uboot-m30lte/tests -p 'test_*.py' -v
+
+  build:
+    name: Reproducible AArch64 build (source-level only)
+    needs: host-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: UTC
+      LC_ALL: C.UTF-8
+      CROSS_COMPILE: aarch64-linux-gnu-
+      JOBS: '4'
+      U_BOOT_OUT: ${{ github.workspace }}/uboot-m30lte/build/u-boot-m30lte
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install AArch64 build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            make bison flex python3 python3-setuptools python3-dev \
+            libgnutls28-dev libssl-dev swig
+
+      - name: Reproducible source timestamp
+        shell: bash
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          echo "KBUILD_BUILD_TIMESTAMP=$(git log -1 --format=%ci)" >> "$GITHUB_ENV"
+          echo "KBUILD_BUILD_USER=m30lte" >> "$GITHUB_ENV"
+          echo "KBUILD_BUILD_HOST=m30lte-uboot" >> "$GITHUB_ENV"
+
+      - name: Build M30 U-Boot (source-level)
+        run: uboot-m30lte/scripts/build-m30lte.sh
+
+      - name: Verify artifact + checksum
+        shell: bash
+        run: |
+          cd uboot-m30lte/build/release
+          test -s u-boot-m30lte.bin
+          test -s SHA256SUMS
+          sha256sum -c SHA256SUMS
+          sha256sum u-boot-m30lte.bin
+          python3 -c \
+            "d=open('u-boot-m30lte.bin','rb').read(64); assert d[0x38:0x3c]==b'ARM\x64', 'no AArch64 header'"
+
+      - name: Upload build artifact (not a release, not flashable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-uboot-build-${{ github.sha }}
+          path: |
+            uboot-m30lte/build/release/u-boot-m30lte.bin
+            uboot-m30lte/build/release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

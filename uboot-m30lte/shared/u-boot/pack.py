@@ -26,6 +26,8 @@ def hkub(entries):
         if len(encoded) >= 16:
             raise ValueError(f"HKUB entry name is too long: {name}")
         offset = first + len(body)
+        if offset + len(data) > 0xFFFFFFFF:
+            raise ValueError(f"HKUB entry {name} runs past the 32-bit container limit")
         table += struct.pack("<16sIIII", encoded, offset, len(data), zlib.crc32(data), 0)
         body += data
         body += b"\0" * (-len(body) % 0x1000)
@@ -68,7 +70,7 @@ def main():
     p.add_argument("-o", "--output", type=Path, default=Path("build/hakios-u-boot.img"))
     a = p.parse_args()
 
-    for path in (a.u_boot, a.loader, a.dtb, a.env):
+    for path in (a.u_boot, a.loader, a.dtb, a.env, a.payload):
         if path is None:
             continue
         if not path.is_file():
@@ -80,10 +82,17 @@ def main():
     if not loader.startswith(b"MZ"):
         p.error(f"{a.loader} is not a UEFI application")
     entries = [("loader", loader)]
+    dtb = a.dtb.read_bytes()
+    if len(dtb) < 4 or dtb[:4] != b"\xd0\x0d\xfe\xed":
+        p.error(f"{a.dtb} is not a flattened device tree (bad FDT magic)")
     if a.payload:
         payload = a.payload.read_bytes()
         if len(payload) < 8 or payload[:4] != PAYLOAD_MAGIC:
             p.error(f"{a.payload} is not an XNUP payload")
+        declared = struct.unpack_from("<I", payload, 4)[0]
+        if declared + 8 > len(payload):
+            p.error(f"{a.payload} is truncated: XNUP header declares {declared + 8} bytes "
+                    f"but the file has {len(payload)}")
         if len(payload) > PAYLOAD_LIMIT:
             p.error(f"payload exceeds the 63 MiB UEFI reservation ({len(payload)} bytes)")
         entries.insert(0, ("payload", payload))
@@ -94,7 +103,7 @@ def main():
         a.hkub_output.parent.mkdir(parents=True, exist_ok=True)
         a.hkub_output.write_bytes(ramdisk)
         print(f"{a.hkub_output}: {len(ramdisk)} bytes; standalone HKUB container")
-    kernel = gzip.compress(ub, compresslevel=6, mtime=0) + a.dtb.read_bytes()
+    kernel = gzip.compress(ub, compresslevel=6, mtime=0) + dtb
     image = boot_image(kernel, ramdisk)
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_bytes(image)

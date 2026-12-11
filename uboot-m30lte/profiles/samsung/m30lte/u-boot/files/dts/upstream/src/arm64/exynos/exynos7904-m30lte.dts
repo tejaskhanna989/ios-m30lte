@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Samsung Galaxy M30 SM-M305F (m30lte), Exynos7904 / S5E7904.
+ *
+ * SOURCE-LEVEL device tree, not a hardware-verified memory map.
+ * Every address, size, interrupt and compatible below is transcribed from the
+ * pinned exact-model vendor kernel DTS (commit
+ * 095206579f69121278ed1dd5fd0d7975c0705c6a):
+ *   exynos7904-m30lte_common.dtsi, exynos7885.dtsi, exynos7884-rmem.dtsi.
+ *
+ * Implemented source-level components: PMU syscon; pin-controller 0 `uart2-bus`;
+ * pin-controller 2 verified eMMC `sd0_*`; source-level `oscclk`; M30 DWMMC
+ * controller + verified Samsung timing transcription; matching drivers.
+ * Deliberately absent because no exact-model U-Boot evidence exists:
+ *   full Exynos7904 clock driver/tables, unlisted pin-controller banks/states,
+ *   UART/MMC peripheral clocks, PMU reset vectors/IDs, USB PHY variant,
+ *   DDR timings, panel init, payload reservation, regulator supply references.
+ * The USB device node is disabled verbatim as in the vendor DTS. No donor
+ * (Exynos7870 / Exynos7885 jackpotlte / Exynos850) DTS content is copied.
+ */
+
+/dts-v1/;
+
+/ {
+	model = "Samsung Galaxy M30 SM-M305F (m30lte)";
+	compatible = "samsung,m30lte", "samsung,exynos7904", "samsung,Universal7904";
+	#address-cells = <2>;
+	#size-cells = <1>;
+	interrupt-parent = <&gic>;
+
+	/* Source-level banks. Historical M30 ADT records conflict around the
+	 * first bank's size; the runtime map after S-Boot is UNKNOWN. */
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x3DA00000>;
+	};
+
+	memory@c0000000 {
+		device_type = "memory";
+		reg = <0x0 0xC0000000 0x40000000>;
+	};
+
+	chosen {
+		bootargs = "";
+	};
+
+	oscclk: oscillator {
+		compatible = "fixed-clock";
+		clock-frequency = <26000000>;
+		#clock-cells = <0>;
+	};
+
+	/* Power management unit. Binding and address are exact-model vendor
+	 * source; no reset vector, reset ID or power-domain sequencing is added. */
+	pmu_system_controller: system-controller@11c80000 {
+		compatible = "samsung,exynos7885-pmu", "syscon";
+		reg = <0x0 0x11C80000 0x10000>;
+	};
+
+	/* Pin-controller instance 0 (ALIVE). Only verified `uart2-bus` is added. */
+	pinctrl_0: pinctrl@11cb0000 {
+		compatible = "samsung,exynos7885-pinctrl";
+		reg = <0x0 0x11CB0000 0x1000>;
+		#gpio-cells = <2>;
+		gpio-controller;
+
+		uart2_bus: uart2-bus {
+			samsung,pins = "gpq0-4", "gpq0-3";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <0>;
+		};
+	};
+
+	/* Pin-controller instance 2 (FSYS): verified eMMC defaults. */
+	pinctrl_2: pinctrl@13430000 {
+		compatible = "samsung,exynos7885-pinctrl";
+		reg = <0x0 0x13430000 0x1000>;
+		#gpio-cells = <2>;
+		gpio-controller;
+
+		sd0_clk: sd0-clk {
+			samsung,pins = "gpf0-0";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <0>;
+			samsung,pin-drv = <3>;
+		};
+		sd0_cmd: sd0-cmd {
+			samsung,pins = "gpf0-1";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <3>;
+			samsung,pin-drv = <3>;
+		};
+		sd0_rdqs: sd0-rdqs {
+			samsung,pins = "gpf0-2";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <1>;
+			samsung,pin-drv = <3>;
+		};
+		sd0_bus1: sd0-bus-width1 {
+			samsung,pins = "gpf2-0";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <3>;
+			samsung,pin-drv = <3>;
+		};
+		sd0_bus4: sd0-bus-width4 {
+			samsung,pins = "gpf2-1", "gpf2-2", "gpf2-3";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <3>;
+			samsung,pin-drv = <3>;
+		};
+		sd0_bus8: sd0-bus-width8 {
+			samsung,pins = "gpf2-4", "gpf2-5", "gpf2-6", "gpf2-7";
+			samsung,pin-function = <2>;
+			samsung,pin-pud = <3>;
+			samsung,pin-drv = <3>;
+		};
+	};
+
+	gic: interrupt-controller@12301000 {
+		compatible = "arm,cortex-a15-gic", "arm,cortex-a9-gic";
+		#interrupt-cells = <3>;
+		#address-cells = <0>;
+		interrupt-controller;
+		reg = <0x0 0x12301000 0x1000>,
+		      <0x0 0x12302000 0x1000>,
+		      <0x0 0x12304000 0x2000>,
+		      <0x0 0x12306000 0x2000>;
+		interrupts = <1 9 0xf04>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <1 13 0xff01>,
+			     <1 14 0xff01>,
+			     <1 11 0xff01>,
+			     <1 10 0xff01>;
+		clock-frequency = <26000000>;
+	};
+
+	/* Vendor compatible is samsung,exynos-uart. U-Boot's serial_s5p driver
+	 * binds samsung,exynos4210-uart, so this node does not provide a U-Boot
+	 * console. Early serial output uses CONFIG_DEBUG_UART_S5P instead. */
+	serial@13820000 {
+		compatible = "samsung,exynos-uart";
+		reg = <0x0 0x13820000 0x100>;
+		interrupts = <0 279 0>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&uart2_bus>;
+		status = "okay";
+	};
+
+	dwmmc0: dwmmc0@13500000 {
+		compatible = "samsung,exynos-dw-mshc", "samsung,exynos-dwmmc";
+		reg = <0x0 0x13500000 0x2000>,
+		      <0x0 0x13508000 0x200>;
+		reg-names = "dw_mmc", "cmdq_mem";
+		interrupts = <0 146 0>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "okay";
+		num-slots = <1>;
+		broken-cd;
+		fixed_voltage;
+		supports-highspeed;
+		supports-8bit;
+		supports-cmd23;
+		supports-erase;
+		supports-hs400-enhanced-strobe;
+		mmc-ddr-1_8v;
+		mmc-hs200-1_8v;
+		mmc-hs400-1_8v;
+		non-removable;
+		card-init-hwacg-ctrl;
+		support-cmdq;
+		bus-width = <8>;
+		fifo-depth = <0x40>;
+		desc-size = <4>;
+		card-detect-delay = <200>;
+		qos-dvfs-level = <100000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_rdqs &sd0_bus1 &sd0_bus4 &sd0_bus8>;
+		samsung,dw-mshc-ciu-div = <3>;
+		samsung,dw-mshc-sdr-timing = <3 0 4 0>;
+		samsung,dw-mshc-ddr-timing = <3 0 4 2>;
+		samsung,dw-mshc-hs200-timing = <3 0 3 0>;
+		samsung,dw-mshc-hs400-timing = <1 0 2 0>;
+		samsung,dw-mshc-hs400-ulp-timing = <3 0 2 0>;
+		slot@0 {
+			reg = <0>;
+			bus-width = <8>;
+		};
+	};
+
+	/* Source-level verified M30 USB controller inventory. Clocks, reset,
+	 * regulator aren't connected and the PHY provider fails every operation
+	 * closed, so the nodes stay disabled: enabling them would only route
+	 * DWC3 probe into a guaranteed PHY failure. Re-enable only with a
+	 * VERIFIED Exynos7904 PHY implementation. */
+	usb: usb@13600000 {
+		compatible = "samsung,exynos-dwusb";
+		reg = <0x0 0x13600000 0x10000>;
+		#address-cells = <2>;
+		#size-cells = <1>;
+		ranges;
+		status = "disabled";
+
+		dwc3: dwc3 {
+			compatible = "synopsys,dwc3";
+			reg = <0x0 0x13600000 0x10000>;
+			interrupts = <0 135 0>;
+			phys = <&usbdrd_phy 0>, <&usbdrd_phy 1>;
+			phy-names = "usb2-phy", "usb3-phy";
+			dr_mode = "otg";
+			maximum-speed = "high-speed";
+			snps,quirk-frame-length-adjustment = <0x20>;
+		};
+	};
+
+	/* Vendor PHY inventory. No donor PHY variant is selected; no verified
+	 * Exynos7904 U-Boot PHY operation is attached. */
+	usbdrd_phy: phy@135D0000 {
+		compatible = "samsung,exynos-usbdrd-phy";
+		reg = <0x0 0x135D0000 0x200>,
+		      <0x0 0x135E0000 0x1000>,
+		      <0x0 0x135F0000 0x800>;
+		samsung,pmu-syscon = <&pmu_system_controller>;
+		pmu_mask = <0x0>;
+		pmu_offset = <0x674>;
+		pmu_offset_dp = <0x66c>;
+		phy_version = <0x300>;
+		status = "disabled";
+		#phy-cells = <1>;
+		ranges;
+	};
+};

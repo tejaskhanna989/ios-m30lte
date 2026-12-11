@@ -1,0 +1,227 @@
+From: iOS-M30LTE <noreply@ios-m30lte.invalid>
+Subject: [PATCH] board: samsung: add M30LTE source-level board glue hook
+
+Hook the M30-specific board directory into the generic Exynos mobile board.
+Add only source-corroborated platform glue; no hardware value is asserted.
+
+SPDX-License-Identifier: GPL-2.0
+---
+
+diff --git a/Makefile b/Makefile
+index 7f5d8365..14c498f1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1107,6 +1107,7 @@ endif
+ libs-$(CONFIG_$(PHASE_)UNIT_TEST) += test/
+ 
+ libs-y += $(if $(wildcard $(srctree)/board/$(BOARDDIR)/Makefile),board/$(BOARDDIR)/)
++libs-$(CONFIG_M30LTE_BOARD) += board/samsung/m30lte/
+ 
+ libs-y := $(sort $(libs-y))
+ 
+diff --git a/arch/arm/mach-exynos/Kconfig b/arch/arm/mach-exynos/Kconfig
+index b084b728..d2395afd 100644
+--- a/arch/arm/mach-exynos/Kconfig
++++ b/arch/arm/mach-exynos/Kconfig
+@@ -1,5 +1,7 @@
+ if ARCH_EXYNOS
+ 
++source "board/samsung/m30lte/Kconfig"
++
+ config BOARD_COMMON
+ 	def_bool y
+ 	depends on !TARGET_SMDKV310 && !TARGET_ARNDALE && !TARGET_EXYNOS_MOBILE && !TARGET_E850_96
+diff --git a/board/samsung/exynos-mobile/exynos-mobile.c b/board/samsung/exynos-mobile/exynos-mobile.c
+index 6b2b1523..d92e011d 100644
+--- a/board/samsung/exynos-mobile/exynos-mobile.c
++++ b/board/samsung/exynos-mobile/exynos-mobile.c
+@@ -262,11 +262,21 @@ static int exynos_fastboot_setup(void)
+ 	}
+ 	env_set_hex("fastboot_addr_r", addr);
+ 
++	/* Partition aliases are optional. The M30 port runs Fastboot over USB
++	 * gadget only; CONFIG_FASTBOOT_FLASH_MMC_DEV exists only when flash
++	 * support is compiled in. */
++#ifdef CONFIG_FASTBOOT_FLASH_MMC_DEV
+ 	blk_dev = blk_get_dev("mmc", CONFIG_FASTBOOT_FLASH_MMC_DEV);
+ 	if (!blk_dev) {
+-		log_err("%s: required mmc device not available\n", __func__);
+-		return -ENODEV;
++		log_warning("%s: no MMC device for partition aliases, skipping\n",
++			    __func__);
++		return 0;
+ 	}
++#else
++	log_warning("%s: partition aliases disabled, no flash backend\n",
++		    __func__);
++	return 0;
++#endif
+ 
+ 	strcpy(buf, "fastboot_partition_alias_");
+ 	offset = strlen(buf);
+diff --git a/drivers/mmc/exynos_dw_mmc.c b/drivers/mmc/exynos_dw_mmc.c
+index 7ccd113b..deec8da8 100644
+--- a/drivers/mmc/exynos_dw_mmc.c
++++ b/drivers/mmc/exynos_dw_mmc.c
+@@ -249,12 +249,41 @@ static void exynos_dwmci_board_init(struct dwmci_host *host)
+ 		exynos_dwmci_clksel(host);
+ }
+ 
++
++/* Read legacy U-Boot 2-cell timing or Samsung Exynos 4-cell timing.
++ * Samsung order: CIU_CLK_DIVIDER, FINE_DRIVE, DRIVE, SAMPLE.
++ * The separate samsung,dw-mshc-ciu-div property supplies the divider.
++ * FINE_DRIVE is not silently discarded: no verified U-Boot register path. */
++static int m30lte_read_exynos_timing(struct udevice *dev, const char *property,
++				     u32 *sample_clk, u32 *drv_clk)
++{
++	u32 timing[4] = {0};
++	int err;
++
++	err = dev_read_u32_array(dev, property, timing, 4);
++	if (!err) {
++		if (timing[1])
++			return -EOPNOTSUPP;
++		*sample_clk = timing[3];
++		*drv_clk = timing[2];
++		return 0;
++	}
++
++	err = dev_read_u32_array(dev, property, timing, 2);
++	if (err)
++		return err;
++	*sample_clk = timing[0];
++	*drv_clk = timing[1];
++	return 0;
++}
++
+ #ifdef CONFIG_DM_MMC
+ static int exynos_dwmmc_of_to_plat(struct udevice *dev)
+ {
+ 	struct dwmci_exynos_priv_data *priv = dev_get_priv(dev);
+ 	struct dwmci_host *host = &priv->host;
+-	u32 div, timing[2];
++	u32 div;
++	u32 sample_clk, drv_clk;
+ 	int err;
+ 
+ 	priv->chip = (struct exynos_dwmmc_variant *)dev_get_driver_data(dev);
+@@ -291,13 +320,15 @@ static int exynos_dwmmc_of_to_plat(struct udevice *dev)
+ 	else
+ 		div = dev_read_u32_default(dev, "samsung,dw-mshc-ciu-div", 0);
+ 
+-	err = dev_read_u32_array(dev, "samsung,dw-mshc-sdr-timing", timing, 2);
++	err = m30lte_read_exynos_timing(dev, "samsung,dw-mshc-sdr-timing",
++					&sample_clk, &drv_clk);
+ 	if (err) {
+-		printf("DWMMC%d: Can't get sdr-timings\n", host->dev_index);
+-		return -EINVAL;
++		printf("DWMMC%d: Can't get sdr-timings (%d); unsupported timing rejected\n",
++		       host->dev_index, err);
++		return err == -EOPNOTSUPP ? err : -EINVAL;
+ 	}
+-	priv->sdr_timing = DWMCI_SET_SAMPLE_CLK(timing[0]) |
+-			   DWMCI_SET_DRV_CLK(timing[1]) |
++	priv->sdr_timing = DWMCI_SET_SAMPLE_CLK(sample_clk) |
++			   DWMCI_SET_DRV_CLK(drv_clk) |
+ 			   DWMCI_SET_DIV_RATIO(div);
+ 
+ 	/* sdr_timing wasn't set, use the default value */
+@@ -308,14 +339,17 @@ static int exynos_dwmmc_of_to_plat(struct udevice *dev)
+ 			priv->sdr_timing = DWMMC_MMC2_SDR_TIMING_VAL;
+ 	}
+ 
+-	err = dev_read_u32_array(dev, "samsung,dw-mshc-ddr-timing", timing, 2);
++	err = m30lte_read_exynos_timing(dev, "samsung,dw-mshc-ddr-timing",
++					&sample_clk, &drv_clk);
+ 	if (err) {
++		if (err == -EOPNOTSUPP)
++			return err;
+ 		debug("DWMMC%d: Can't get ddr-timings, using sdr-timings\n",
+ 		      host->dev_index);
+ 		priv->ddr_timing = priv->sdr_timing;
+ 	} else {
+-		priv->ddr_timing = DWMCI_SET_SAMPLE_CLK(timing[0]) |
+-				   DWMCI_SET_DRV_CLK(timing[1]) |
++		priv->ddr_timing = DWMCI_SET_SAMPLE_CLK(sample_clk) |
++				   DWMCI_SET_DRV_CLK(drv_clk) |
+ 				   DWMCI_SET_DIV_RATIO(div);
+ 	}
+ 
+diff --git a/drivers/serial/serial_s5p.c b/drivers/serial/serial_s5p.c
+index d46a8861..978f058a 100644
+--- a/drivers/serial/serial_s5p.c
++++ b/drivers/serial/serial_s5p.c
+@@ -257,6 +257,7 @@ static const struct dm_serial_ops s5p_serial_ops = {
+ 
+ static const struct udevice_id s5p_serial_ids[] = {
+ 	{ .compatible = "samsung,exynos4210-uart",	.data = PORT_S5P },
++	{ .compatible = "samsung,exynos-uart",	.data = PORT_S5P },
+ 	{ .compatible = "samsung,exynos850-uart",	.data = PORT_S5P },
+ 	{ .compatible = "samsung,exynos8895-uart",	.data = PORT_S5P },
+ 	{ .compatible = "apple,s5l-uart",		.data = PORT_S5L },
+diff --git a/drivers/soc/samsung/exynos-pmu.c b/drivers/soc/samsung/exynos-pmu.c
+index 0f533bcd..f1a68e93 100644
+--- a/drivers/soc/samsung/exynos-pmu.c
++++ b/drivers/soc/samsung/exynos-pmu.c
+@@ -88,6 +88,9 @@ static const struct udevice_id exynos_pmu_ids[] = {
+ 	{
+ 		.compatible = "samsung,exynos7-pmu",
+ 	},
++	{
++		.compatible = "samsung,exynos7885-pmu",
++	},
+ 	{
+ 		.compatible = "samsung,exynos850-pmu",
+ 		.data = (ulong)&exynos850_pmu_data
+diff --git a/lib/Makefile b/lib/Makefile
+index d0ffabc2..c2d06271 100644
+--- a/lib/Makefile
++++ b/lib/Makefile
+@@ -79,6 +79,7 @@ obj-$(CONFIG_BLAKE2) += blake2/blake2b.o
+ obj-$(CONFIG_$(PHASE_)MD5_LEGACY) += md5.o
+ obj-$(CONFIG_$(PHASE_)SHA1_LEGACY) += sha1.o
+ obj-$(CONFIG_$(PHASE_)SHA256) += sha256_common.o
++obj-$(CONFIG_CMD_HAKIOS) += sha256.o
+ obj-$(CONFIG_$(PHASE_)SHA256_LEGACY) += sha256.o
+ obj-$(CONFIG_$(PHASE_)SHA512_LEGACY) += sha512.o
+ obj-$(CONFIG_$(PHASE_)SM3) += sm3.o
+
+diff --git a/drivers/usb/dwc3/dwc3-generic.c b/drivers/usb/dwc3/dwc3-generic.c
+index 22b9ef0b..f4268197 100644
+--- a/drivers/usb/dwc3/dwc3-generic.c
++++ b/drivers/usb/dwc3/dwc3-generic.c
+@@ -731,6 +731,7 @@ static const struct udevice_id dwc3_glue_ids[] = {
+ 	{ .compatible = "intel,tangier-dwc3" },
+ 	{ .compatible = "samsung,exynos7870-dwusb3" },
+ 	{ .compatible = "samsung,exynos850-dwusb3" },
++	{ .compatible = "samsung,exynos-dwusb" },
+ 	{ }
+ };
+
+diff --git a/drivers/fastboot/fb_command.c b/drivers/fastboot/fb_command.c
+index 18d86988..15c4c75c 100644
+--- a/drivers/fastboot/fb_command.c
++++ b/drivers/fastboot/fb_command.c
+@@ -82,15 +82,15 @@ static const struct {
+ 	},
+ 	[FASTBOOT_COMMAND_REBOOT_BOOTLOADER] =  {
+ 		.command = "reboot-bootloader",
+-		.dispatch = reboot_bootloader
++		.dispatch = NULL
+ 	},
+ 	[FASTBOOT_COMMAND_REBOOT_FASTBOOTD] =  {
+ 		.command = "reboot-fastboot",
+-		.dispatch = reboot_fastbootd
++		.dispatch = NULL
+ 	},
+ 	[FASTBOOT_COMMAND_REBOOT_RECOVERY] =  {
+ 		.command = "reboot-recovery",
+-		.dispatch = reboot_recovery
++		.dispatch = NULL
+ 	},
+ 	[FASTBOOT_COMMAND_SET_ACTIVE] =  {
+ 		.command = "set_active",
+
+-- 
+2.43.0

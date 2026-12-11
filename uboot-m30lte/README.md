@@ -1,8 +1,32 @@
-# M30LTE U-Boot port scaffold
+# M30LTE U-Boot port
 
 **Target:** Samsung Galaxy M30 SM-M305F, codename `m30lte`, Samsung Exynos 7904 / S5E7904, ARM64.  
 **Bootloader being preserved:** Samsung **S-Boot**. No claim is made that S-Boot can RAM-boot, accepts unsigned images, bypasses secure boot, or can start this port.  
-**Status:** **scaffold only; not buildable as an M30 image; no hardware value is verified; no physical operation or release has occurred.**
+**Status:** **source-level implementation; AArch64-buildable; no hardware value is verified; no physical operation or release has occurred.** A successful build is not a bootable or flashable M30 image.
+
+## Architecture and current implementation
+
+See [Documentation/M30_PORT.md](Documentation/M30_PORT.md) for the full architecture, subsystem status, blockers and validation levels. Supporting investigations:
+
+- [Documentation/BOOT_CHAIN_INVESTIGATION.md](Documentation/BOOT_CHAIN_INVESTIGATION.md) — S-Boot handoff findings.
+- [Documentation/EXYNOS7904_UPSTREAM_AUDIT.md](Documentation/EXYNOS7904_UPSTREAM_AUDIT.md) — upstream subsystem audit.
+- [Documentation/M30_EVIDENCE_MANIFEST.md](Documentation/M30_EVIDENCE_MANIFEST.md) — machine-readable evidence contract.
+
+The M30 overlay reuses generic Exynos mobile handoff (`CONFIG_TARGET_EXYNOS_MOBILE`) and adds only evidence-backed M30 code:
+
+```text
+uboot-m30lte/profiles/samsung/m30lte/profile.env                  buildable source-level profile
+uboot-m30lte/profiles/samsung/m30lte/u-boot/files/
+  configs/m30lte_defconfig                                       M30 target configuration
+  dts/upstream/src/arm64/exynos/exynos7904-m30lte.dts             M30 source-level DTS
+  board/samsung/m30lte/                                          M30 board glue
+uboot-m30lte/patches/m30lte/                                     board-hook patch for pinned U-Boot
+uboot-m30lte/scripts/verify-m30-evidence.py                      evidence gate
+uboot-m30lte/scripts/m30_board.py + validate-m30-board.py        host-side structural checks
+uboot-m30lte/tests/                                              scaffold, evidence and board tests
+```
+
+No A30, A40s, Exynos7870 or Exynos850 configuration is used as M30 configuration. No clock table, DDR timing, pinmux, regulator, DRAM map, payload address or USB PHY value was invented.
 
 ## Location
 
@@ -28,33 +52,21 @@ Reusable shared infrastructure integrated at `uboot-m30lte/shared/` from pinned 
 - optional `mkxnup` + `mkboot` output for XNUP `kernel`, `ramdisk`, `cmdline`, `adt`, `physical`, `memsize`, if a verified `mach.development.m30lte` + real M30 ADT + `memSize` are later supplied;
 - `docs/porting-a-board.md`, including verified RAM-boot, secure-boot, DTB, DRAM reservation, `PAYLOAD_BASE=0xF0000000`, payload reservation `hakios-payload@f0000000`, `PAYLOAD_MAX_SIZE=64 MiB`, serial + recovery testing. **No M30 value for those requirements has been established.**
 
-## M30-specific contents
-
-```text
-uboot-m30lte/profiles/samsung/m30lte/        M30 profile template + overlay destination
-uboot-m30lte/configs/                        defconfig templates; no verified `m30lte_defconfig`
-uboot-m30lte/patches/                        M30-specific patches; none invented
-uboot-m30lte/docs/                           integration + verification plan
-uboot-m30lte/scripts/build-m30lte.sh         fail-closed build wrapper around shared HakiOS U-Boot
-uboot-m30lte/scripts/check-scaffold.py      read-only scaffold checks
-uboot-m30lte/tests/                          scaffold tests
-```
-
-## Required before a real build
-
-1. Verify Samsung S-Boot has an authorized **no-write RAM-boot** command + image format + secure-boot policy. Preserve S-Boot; do not flash any partition.
-2. Verify SM-M305F board revision + exact DTB source + bindings; don’t copy a donor DTB or guess registers. Inspect verified vendor source only as evidence, not as automatic U-Boot reuse.
-3. Identify correct U-Boot base board / SoC family. Source-corroborated Exynos7904 + CPU information does **not** prove U-Boot Exynos7904 M30 support. Don’t invent `CONFIG_ARCH_*`, `CONFIG_TARGET_*`, driver names, clocks, pins, regulators, addresses, `BOARD_*`, `CONFIG_SYS_*`, `CONFIG_SPL_*`, DRAM training, USB, FDT, framebuffer, eMMC, PSCI, GIC, CNTFRQ, or memory-map values.
-4. Add verified `profiles/samsung/m30lte/profile.env`, `u-boot/files/configs/m30lte_defconfig`, board C/Kconfig/Makefile, `dts`, `drivers`, and patches in this directory. Keep generated checkouts + artifacts under `uboot-m30lte/build/`, out of shared `references/`.
-5. Build to produce `uboot-m30lte/build/release/u-boot-m30lte.bin`; test U-Boot host checks + AArch64 build + serial boot + memory map + `hakios` + EFI + XNUP handoff in stages. Reaching a logo is not OS boot.
-
-## Build
+## Build and checks
 
 ```sh
+# Offline, host-only:
+PYTHONDONTWRITEBYTECODE=1 python3 uboot-m30lte/scripts/verify-m30-evidence.py
+PYTHONDONTWRITEBYTECODE=1 python3 uboot-m30lte/scripts/validate-m30-board.py
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s uboot-m30lte/tests -v
+PYTHONDONTWRITEBYTECODE=1 python3 uboot-m30lte/scripts/check-scaffold.py
+bash -n uboot-m30lte/scripts/build-m30lte.sh
+
+# Gated AArch64 source-level build:
 uboot-m30lte/scripts/build-m30lte.sh
 ```
 
-Currently exits **nonzero before cloning or copying** because verified `profile.env`, `m30lte_defconfig`, and verified board configuration are absent. `UBOOT_DEFCONFIG=m30lte_defconfig` in `profile.env.template` is **not evidence**.
+The build wrapper runs the evidence gate on the defconfig, DTS and board C file, runs the structural validator, then builds from pinned source under ignored `uboot-m30lte/build/`. It stops before `make` if any value is unregistered, prohibited, UNKNOWN or INFERRED. Outputs are `build/release/u-boot-m30lte.bin` and `build/release/SHA256SUMS`. **This is a source-level artifact only.**
 
 ## Release automation
 
@@ -62,4 +74,4 @@ Currently exits **nonzero before cloning or copying** because verified `profile.
 
 ## Prohibitions
 
-No flashing, erase, format, repartition, BOOT/USERDATA/SYSTEM/RECOVERY modification, partition reads/writes, BOOT backup, physical operation, secure-boot bypass, or pushes. No hardware value is promoted to verified.
+No flashing, erase, format, repartition, BOOT/USERDATA/SYSTEM/RECOVERY modification, partition reads/writes, BOOT backup, physical operation, secure-boot bypass, or pushes. Passing the evidence gate is not proof of hardware functionality.

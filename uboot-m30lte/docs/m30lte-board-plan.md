@@ -1,5 +1,9 @@
 # SM-M305F `m30lte` U-Boot board plan
 
+## Current implementation status
+
+A source-level M30 port now exists under this directory: a buildable `m30lte_defconfig`, `exynos7904-m30lte.dts`, M30 board glue, a board-hook patch, an evidence gate and host tests. See [Documentation/M30_PORT.md](../Documentation/M30_PORT.md) for the architecture, subsystem status and hardware blockers. The plan below remains the research target list; items still UNKNOWN there have not been silently promoted to implemented values.
+
 ## Target and constraints
 
 - Device **Samsung Galaxy M30 SM-M305F**; codename `m30lte`; **Samsung Exynos 7904 / S5E7904**; ARM64.

@@ -204,8 +204,18 @@ static ulong known_size(const void *data)
 		return head[1] + 8UL;
 	if (h->magic != HKUB_MAGIC || h->count > 16)
 		return 0;
-	for (u32 i = 0; i < h->count; i++)
-		end = max(end, (ulong)e[i].offset + e[i].size);
+	/* Mirror take_container()'s header sanity before trusting the entry
+	 * table: a bogus header_size/count must not make the scan read past
+	 * the declared header, and offset+size must not wrap in 32 bits. */
+	if (h->header_size < sizeof(*h) + h->count * sizeof(*e))
+		return 0;
+	for (u32 i = 0; i < h->count; i++) {
+		u64 entry_end = (u64)e[i].offset + e[i].size;
+
+		if (entry_end > (u64)ULONG_MAX)
+			return 0;
+		end = max(end, (ulong)entry_end);
+	}
 	return end;
 }
 
