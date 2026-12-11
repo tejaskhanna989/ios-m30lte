@@ -9,7 +9,7 @@
 // exported evidence types.
 
 import ghidra.app.script.GhidraScript;
-import ghidra.app.disassemble.Disassembler;
+import ghidra.program.disassemble.Disassembler;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
