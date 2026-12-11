@@ -127,7 +127,7 @@ jobs:
       EXPECTED_SBOOT_SIZE: "1972752"
       PROCESSOR: "AARCH64:LE:64:v8A"
       LOADER: "BinaryLoader"
-      BASE_ADDR: "0x0"
+      BASE_ADDR: "0x2000000"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -242,6 +242,7 @@ jobs:
             -processor "$PROCESSOR" \
             -loader "$LOADER" -loader-blockName sboot -loader-baseAddr "$BASE_ADDR" \
             -scriptPath "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra" \
+            -preScript SweepDisassemble.java \
             -postScript ExportSbootEvidence.java /tmp/ghout \
             -deleteProject > "$LOG" 2>&1
           rc=$?
