@@ -284,6 +284,7 @@ jobs:
           sed -n '1,160p' /tmp/ghout/sboot_evidence.txt
 
       - name: Write analysis metadata
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -291,8 +292,10 @@ jobs:
           import json
           import os
 
-          with open("/tmp/fw/firmware_metadata.json", encoding="utf-8") as f:
-              meta = json.load(f)
+          meta = {}
+          if os.path.exists("/tmp/fw/firmware_metadata.json"):
+              with open("/tmp/fw/firmware_metadata.json", encoding="utf-8") as f:
+                  meta = json.load(f)
           meta.update(
               {
                   "schema": "m30-sboot-analysis-metadata-v1",
@@ -311,7 +314,7 @@ jobs:
           with open("/tmp/ghout/analysis_metadata.json", "w", encoding="utf-8") as f:
               json.dump(meta, f, indent=2, sort_keys=True)
               f.write("\n")
-          print(json.dumps({k: meta[k] for k in ("sboot", "processor", "ghidra_version", "source_kind")}, indent=2))
+          print(json.dumps({k: meta.get(k) for k in ("sboot", "processor", "ghidra_version", "source_kind")}, indent=2))
           PY
 
       - name: Confirm no firmware in workspace
@@ -325,6 +328,7 @@ jobs:
           echo "workspace clean of firmware binaries"
 
       - name: Upload analysis artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: m30-sboot-ghidra-evidence
@@ -333,7 +337,7 @@ jobs:
             /tmp/ghout/sboot_evidence.txt
             /tmp/ghout/ghidra_headless.log
             /tmp/ghout/analysis_metadata.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Remove temporary firmware and Ghidra project

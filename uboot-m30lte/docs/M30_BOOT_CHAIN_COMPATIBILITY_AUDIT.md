@@ -63,12 +63,12 @@ S-Boot accepts **Android boot image** format with the following structure (parse
 ### 2.3 Kernel, Ramdisk and DTB Location Calculation
 - **Kernel**: Legacy Android header has a 32-bit `kernel_addr` at 0x0C; actual M30/S-Boot parsed value NOT verified. Prior 0xffffff80f8e00000 value was an ASCII string artifact (incorrect as header field).
 - **Ramdisk**: Legacy Android header has a 32-bit `ramdisk_addr` at 0x14; actual parsed value NOT verified. Prior 0xffffff80fa000000 value was an ASCII string artifact.
-- **DTB**: Load address from boot image header field at offset 0x20; validated via `Invalid DTB length` check
+- **DTB**: Load address from boot image header field at offset 0x20; validated via `Invalid DT LENGTH!` check
 
 **Size validations** (in order):
 1. `kernel_size` overflow check → `"Could not do normal boot. Ramdisk_size overflow!"`
 2. `ramdisk_size` range check → `"Could not do normal boot.(invalid ramdisk length)"` / `"Could not do normal boot.Invalid RAMDISK LENGTH!"`
-3. `dt_size` range check → `"Could not do normal boot.Invalid DTB length!"`
+3. `dt_size` range check → `"Could not do normal boot.Invalid DT LENGTH!!"`
 
 **Alignment**: No explicit alignment checks observed; sizes are used directly in `memcpy`/load operations.
 
@@ -98,7 +98,7 @@ Three-level signature verification, executed in order:
 
 ### 2.5 DTB Location, Validation and onward Passing
 - DTB loaded at address from boot image header offset 0x20
-- DTB size validated via `dt_size` field → `"Could not do normal boot.Invalid DTB length!"`
+- DTB size validated via `dt_size` field → `"Could not do normal boot.Invalid DT LENGTH!!"`
 - No device-tree overlay observed; flat DTB passed directly to kernel
 - TIMA trusted boot: SEAndroid MAGIC check → `"[TIMA trusted boot]: SEAndroid MAGIC failure (boot.img)"`
   - Failure does NOT prevent boot; switches to normal boot mode

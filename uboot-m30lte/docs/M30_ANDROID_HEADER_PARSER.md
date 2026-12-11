@@ -10,7 +10,7 @@
 | `boot.img` | 0xee546 | string present |
 | `recovery.img` | 0xee506 | string present |
 | `kernel size = 0x%x, ramdisk size = 0x%x` | 0xee3e8 region | string present |
-| `Invalid DTB length` | 0xee39a region | string present |
+| `Invalid DT LENGTH!` | 0xee39a region | string present |
 | `loading boot image from %d..` | 0xee17c region | string present |
 
 ## Required Ghidra-confirmed facts (to promote)

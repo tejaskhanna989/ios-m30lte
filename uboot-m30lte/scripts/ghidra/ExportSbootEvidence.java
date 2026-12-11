@@ -36,7 +36,7 @@ public class ExportSbootEvidence extends GhidraScript {
         "boot.img",
         "recovery.img",
         "kernel size = 0x%x, ramdisk size = 0x%x",
-        "Invalid DTB length",
+        "Invalid DT LENGTH!",
         "loading boot image from %d..",
         "Starting kernel",
         "Verify_Signature_With_Signingtype",

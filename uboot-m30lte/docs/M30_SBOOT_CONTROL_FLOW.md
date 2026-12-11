@@ -11,7 +11,7 @@ Static offline analysis of `sboot.bin` (SHA-256 `f5b56d12304f00dc1a2679070bdf749
 | `ANDROID!` | `0xee498` | Android boot magic string present |
 | `boot.img` / `recovery.img` | `0xee546` / `0xee506` | Boot/recovery image name strings present |
 | `kernel size = 0x%x, ramdisk size = 0x%x` | `0xee3e8` region | Size-parsing/print path exists |
-| `Invalid DTB length` / DTB error strings | `0xee39a` region | DTB size validation path exists |
+| `Invalid DT LENGTH!` / DTB error strings | `0xee39a` region | DTB size validation path exists |
 | `Starting kernel` | `0xedff8` | Kernel handoff diagnostic string exists |
 | `loading boot image from %d..` | `0xee17c` region | Partition/image load path exists |
 | `pit_check_signature` / `pit_check_system_signature` | `0xe2290` / `0xe22e8` (string table region) | Signature-related symbols/strings present |

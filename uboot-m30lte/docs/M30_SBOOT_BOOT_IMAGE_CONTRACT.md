@@ -32,7 +32,7 @@ S-Boot parses the Android boot image header from the eMMC boot partition (mmcblk
 | 0x10 | 4 bytes | Ramdisk size | `ramdisk_size = 0x%x`; range check → `"Could not do normal boot.(invalid ramdisk length)"` / `"Could not do normal boot.Invalid RAMDISK LENGTH!"` |
 | 0x14 | 4 bytes | Ramdisk load addr (legacy v0/v1) | 32-bit field. Actual parsed runtime value NOT verified; prior 0xffffff80* claim incorrect. |
 | 0x18 | 4 bytes | Tags address | Standard U-Boot tags address `0x07c00000` |
-| 0x1C | 4 bytes | DTB size | `dt_size = 0x%x`; range check → `"Could not do normal boot.Invalid DTB length!"` |
+| 0x1C | 4 bytes | DTB size | `dt_size = 0x%x`; range check → `"Could not do normal boot.Invalid DT LENGTH!!"` |
 | 0x20 | 4 bytes | DTB load address | From header; validated via `dt_size` |
 | 0x24 | 4 bytes | CMD line size | `cmdline_size = 0x%x` |
 | 0x28 | 1 byte | OS variant | Kernel compression type |
@@ -59,7 +59,7 @@ The parsing and validation sequence (in order) is:
 
 5. **Extract and validate DTB size**
    - `dt_size = 0x%x`
-   - Range check → `"Could not do normal boot.Invalid DTB length!"`
+   - Range check → `"Could not do normal boot.Invalid DT LENGTH!!"`
 
 6. **Load kernel** at address parsed from header (exact field/version UNVERIFIED in this pass; prior 0xffffff80* claim incorrect).
    - `memcpy` or direct copy to destination

@@ -26,7 +26,7 @@ They are embedded command-line/default address strings (diagnostic/configuration
 |---|---|---|
 | `ANDROID!` magic string present | `0xee498` | VERIFIED (string exists) |
 | `boot.img` / `recovery.img` strings | `0xee546` / `0xee506` | VERIFIED (strings exist) |
-| `Invalid DTB length` / DTB-related strings | `0xee39a` (and others) | VERIFIED (strings exist) |
+| `Invalid DT LENGTH!` / DTB-related strings | `0xee39a` (and others) | VERIFIED (strings exist) |
 | `kernel`/`ramdisk` size/validation strings (e.g. `kernel size = 0x%x, ramdisk size = 0x%x`) | `0xee3e8` region | VERIFIED (strings exist) |
 | `Starting kernel` string | `0xedff8` | VERIFIED (string exists) |
 
