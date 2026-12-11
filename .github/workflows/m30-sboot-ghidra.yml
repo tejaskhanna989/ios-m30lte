@@ -134,7 +134,16 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends openjdk-21-jdk-headless unzip lz4 curl ca-certificates python3
-          java -version
+          JAVA21_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+          if [ ! -x "$JAVA21_HOME/bin/java" ]; then
+            echo "::error::JDK 21 not found at $JAVA21_HOME"
+            exit 1
+          fi
+          # Pin the JVM for Ghidra 11.2.1. Its OSGi resolver treats newer JDKs
+          # as osgi.ee=UNKNOWN, which breaks Java script loading.
+          echo "JAVA_HOME=$JAVA21_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA21_HOME/bin" >> "$GITHUB_PATH"
+          "$JAVA21_HOME/bin/java" -version
           gh --version
 
       - name: Download Ghidra (pinned)
@@ -226,6 +235,10 @@ jobs:
           if [ "$rc" -ne 0 ]; then
             emit_annotation "Ghidra headless failed (exit $rc)" "$LOG"
             exit "$rc"
+          fi
+          if grep -qE 'SCRIPT ERROR|ClassNotFoundException|Unresolved requirements|ScriptException' "$LOG"; then
+            emit_annotation "Ghidra reported a script error despite exit 0" "$LOG"
+            exit 1
           fi
           test -s /tmp/ghout/sboot_evidence.json
           test -s /tmp/ghout/sboot_evidence.txt
