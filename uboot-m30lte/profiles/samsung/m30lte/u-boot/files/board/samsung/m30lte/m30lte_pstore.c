@@ -261,7 +261,7 @@ void m30lte_pstore_write_entry(void)
  * (apply_core_errata has returned; lowlevel_init sets its own return
  * values afterwards), so x9-x11 scratch use in steps 1-2 is safe.
  */
-static unsigned char entry_stack[4096] __attribute__((aligned(16)));
+unsigned char m30lte_entry_stack[4096] __attribute__((aligned(16)));
 
 void m30lte_pstore_entry_hook(void) __attribute__((naked));
 void m30lte_pstore_entry_hook(void)
@@ -270,8 +270,8 @@ void m30lte_pstore_entry_hook(void)
 		"mrs x9, MPIDR_EL1\n"
 		"tst x9, #16777215\n"
 		"b.ne 1f\n"
-		"adrp x10, entry_stack\n"
-		"add x10, x10, #:lo12:entry_stack\n"
+		"adrp x10, m30lte_entry_stack\n"
+		"add x10, x10, #:lo12:m30lte_entry_stack\n"
 		"mov sp, x10\n"
 		"add sp, sp, #4096\n"
 		"sub sp, sp, #192\n"
