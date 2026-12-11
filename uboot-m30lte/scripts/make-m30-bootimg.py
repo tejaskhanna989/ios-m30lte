@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an original Android boot image (header v1) carrying our M30 U-Boot.
+"""Build an original Android boot image (header v1 or v2) carrying our M30 U-Boot.
 
 Written from scratch for the SM-M305F (m30lte) U-Boot port. No copied
 packaging code, no reference image, no XNU involvement. This script only
@@ -45,9 +45,13 @@ KERNEL_OFFSET = 0x00008000
 RAMDISK_OFFSET = 0x01000000
 SECOND_OFFSET = 0x00F00000
 TAGS_OFFSET = 0x00000100
-HEADER_VERSION = 1
-HEADER_SIZE = 1648
+HEADER_VERSION = 2
+HEADER_SIZE_V1 = 1648
+HEADER_SIZE_V2 = 1660
+DTB_OFFSET = 0x01F00000         # standard mkbootimg dtb offset (unverified for sboot)
 DEFAULT_CMDLINE = "console=ttySAC2"
+
+HEADER_SIZE = HEADER_SIZE_V2    # default header version's size (kept for callers)
 
 ARM64_IMAGE_MAGIC = b"ARM\x64"
 FDT_MAGIC = 0xD00DFEED
@@ -258,15 +262,24 @@ def pad(data: bytes) -> bytes:
     return data + b"\0" * (-len(data) % PAGE_SIZE)
 
 
-def build_header(kernel: bytes, ramdisk: bytes, cmdline: str) -> bytes:
+def build_header(kernel: bytes, ramdisk: bytes, dtb: bytes, cmdline: str,
+                 header_version: int) -> bytes:
     encoded = cmdline.encode("utf-8")
     if len(encoded) > 511:
         raise ValueError("cmdline exceeds the 512-byte bootimg field")
+    if header_version not in (1, 2):
+        raise ValueError(f"unsupported header version {header_version}")
     sha = hashlib.sha1()
-    for part in (kernel, ramdisk, b""):
+    if header_version == 1:
+        parts = (kernel, ramdisk, b"")
+    else:
+        parts = (kernel, ramdisk, b"", dtb)
+    for part in parts:
         sha.update(part)
         sha.update(struct.pack("<I", len(part)))
-    sha.update(struct.pack("<I", 0))  # recovery_dtbo_size
+    if header_version == 1:
+        sha.update(struct.pack("<I", 0))  # recovery_dtbo_size
+    header_size = HEADER_SIZE_V1 if header_version == 1 else HEADER_SIZE_V2
     fields = struct.pack(
         "<8s10I16s512s32s1024s",
         b"ANDROID!",
@@ -274,36 +287,48 @@ def build_header(kernel: bytes, ramdisk: bytes, cmdline: str) -> bytes:
         len(ramdisk), DRAM_BASE + RAMDISK_OFFSET,
         0, DRAM_BASE + SECOND_OFFSET,
         DRAM_BASE + TAGS_OFFSET,
-        PAGE_SIZE, HEADER_VERSION, 0,
+        PAGE_SIZE, header_version, 0,
         b"", encoded, sha.digest(), b"",
     )
-    fields += struct.pack("<IQI", 0, 0, HEADER_SIZE)
-    assert len(fields) == HEADER_SIZE
+    fields += struct.pack("<IQI", 0, 0, header_size)
+    if header_version == 2:
+        fields += struct.pack("<IQ", len(dtb), DRAM_BASE + DTB_OFFSET)
+    assert len(fields) == header_size
     return fields
 
 
-def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str) -> tuple[bytes, dict]:
+def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str,
+                header_version: int = HEADER_VERSION) -> tuple[bytes, dict]:
     if len(uboot) < 64 or uboot[0x38:0x3C] != ARM64_IMAGE_MAGIC:
         raise ValueError("U-Boot payload is not an AArch64 Linux image (ARMd header missing)")
     ramdisk = hkub([("env", env_data)])
     ramdisk_addr = DRAM_BASE + RAMDISK_OFFSET
     dtb = patch_chosen(dtb_raw, cmdline, ramdisk_addr, ramdisk_addr + len(ramdisk))
-    kernel = uboot + dtb
-    header = build_header(kernel, ramdisk, cmdline)
+    if header_version == 1:
+        kernel = uboot + dtb
+        dtb_section = b""
+    else:
+        kernel = uboot
+        dtb_section = dtb
+    header = build_header(kernel, ramdisk, dtb, cmdline, header_version)
     image = pad(header) + pad(kernel) + pad(ramdisk)
+    dtb_offset = len(image)
+    if dtb_section:
+        image += pad(dtb_section)
     info = {
         "kernel_offset_in_image": PAGE_SIZE,
         "kernel_size": len(kernel),
         "uboot_size": len(uboot),
-        "dtb_offset_in_image": PAGE_SIZE + len(uboot),
+        "dtb_offset_in_image": dtb_offset,
         "dtb_size": len(dtb),
         "ramdisk_offset_in_image": PAGE_SIZE + len(pad(kernel)),
         "ramdisk_size": len(ramdisk),
         "total_size": len(image),
         "page_size": PAGE_SIZE,
-        "header_version": HEADER_VERSION,
+        "header_version": header_version,
         "kernel_addr": DRAM_BASE + KERNEL_OFFSET,
         "ramdisk_addr": ramdisk_addr,
+        "dtb_addr": DRAM_BASE + DTB_OFFSET,
     }
     return image, info
 
@@ -316,9 +341,11 @@ def verify_image(image: bytes, boot_partition_size: int | None) -> list[str]:
      page_size, header_version, _osv) = struct.unpack_from("<10I", image, 8)
     if page_size != PAGE_SIZE:
         errors.append(f"page_size {page_size} != {PAGE_SIZE}")
-    if header_version != HEADER_VERSION:
-        errors.append(f"header_version {header_version} != {HEADER_VERSION}")
-    if struct.unpack_from("<I", image, HEADER_SIZE - 4)[0] != HEADER_SIZE:
+    if header_version not in (1, 2):
+        errors.append(f"header_version {header_version} not in (1, 2)")
+        return errors
+    expected_header_size = HEADER_SIZE_V1 if header_version == 1 else HEADER_SIZE_V2
+    if struct.unpack_from("<I", image, expected_header_size - 4)[0] != expected_header_size:
         errors.append("header_size field mismatch")
     kernel_off = PAGE_SIZE
     ramdisk_off = kernel_off + (kernel_size + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE
@@ -341,6 +368,9 @@ def main() -> int:
     p.add_argument("--env", type=Path, help="optional HakiOS env text for the HKUB ramdisk entry")
     p.add_argument("--cmdline", default=DEFAULT_CMDLINE,
                    help=f"bootargs / header cmdline (default: {DEFAULT_CMDLINE!r})")
+    p.add_argument("--header-version", type=int, choices=(1, 2), default=HEADER_VERSION,
+                   help="Android boot image header version (default: 2; "
+                        "v1 appends the DTB to the kernel, v2 uses a DTB section)")
     p.add_argument("--boot-partition-size", type=lambda s: int(s, 0),
                    help="BOOT partition capacity in bytes (hex ok); checked if given")
     p.add_argument("-o", "--output", type=Path, default=Path("u-boot-m30lte-boot.img"))
@@ -351,7 +381,8 @@ def main() -> int:
             p.error(f"missing {path}")
 
     env_data = a.env.read_bytes() if a.env else b""
-    image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data, a.cmdline)
+    image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data,
+                              a.cmdline, a.header_version)
     errors = verify_image(image, a.boot_partition_size)
     if errors:
         for error in errors:
@@ -364,7 +395,8 @@ def main() -> int:
           f"(U-Boot {info['uboot_size']} + DTB {info['dtb_size']}), "
           f"ramdisk {info['ramdisk_size']} bytes")
     print(f"kernel_addr=0x{info['kernel_addr']:08x} ramdisk_addr=0x{info['ramdisk_addr']:08x} "
-          f"cmdline={a.cmdline!r} page={PAGE_SIZE} header=v{HEADER_VERSION}")
+          f"dtb_addr=0x{info['dtb_addr']:08x} cmdline={a.cmdline!r} "
+          f"page={PAGE_SIZE} header=v{a.header_version}")
     if a.boot_partition_size is None:
         print("BOOT partition capacity: UNKNOWN (not supplied; size check skipped)")
     else:

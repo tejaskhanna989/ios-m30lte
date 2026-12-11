@@ -58,20 +58,17 @@ def unpack_cells(data: bytes) -> int:
 
 
 class BuildImageTest(unittest.TestCase):
-    def test_header_fields_layout_and_chosen_patch(self):
-        uboot, dtb = uboot_fixture(), dtb_fixture()
-        image, info = mod.build_image(uboot, dtb, b"", "console=ttySAC2")
+    def _check_common(self, image, info, version):
         self.assertEqual(image[:8], b"ANDROID!")
         fields = struct.unpack_from("<10I", image, 8)
         self.assertEqual(fields[1], 0x80008000)   # kernel_addr
         self.assertEqual(fields[3], 0x81000000)   # ramdisk_addr
         self.assertEqual(fields[7], 2048)         # page size
-        self.assertEqual(fields[8], 1)            # header version
-        # cmdline field: 512 bytes at offset 64.
+        self.assertEqual(fields[8], version)      # header version
         self.assertEqual(image[64:64 + 16], b"console=ttySAC2\0")
-        self.assertEqual(struct.unpack_from("<I", image, mod.HEADER_SIZE - 4)[0], mod.HEADER_SIZE)
+        expected_hsize = mod.HEADER_SIZE_V1 if version == 1 else mod.HEADER_SIZE_V2
+        self.assertEqual(struct.unpack_from("<I", image, expected_hsize - 4)[0], expected_hsize)
         self.assertEqual(image[2048 + 0x38:2048 + 0x3C], b"ARM\x64")
-        # DTB in the image parses and carries the patched /chosen values.
         packaged_dtb = image[info["dtb_offset_in_image"]:
                              info["dtb_offset_in_image"] + info["dtb_size"]]
         self.assertEqual(mod.chosen_prop(packaged_dtb, "bootargs"), b"console=ttySAC2\0")
@@ -79,25 +76,46 @@ class BuildImageTest(unittest.TestCase):
         end = unpack_cells(mod.chosen_prop(packaged_dtb, "linux,initrd-end"))
         self.assertEqual(start, fields[3])                    # == ramdisk_addr
         self.assertEqual(end - start, fields[2])              # == ramdisk_size
-        # Ramdisk is our HKUB container.
         ram = image[info["ramdisk_offset_in_image"]:]
-        magic, version, count, header_size = struct.unpack_from("<4sIII", ram, 0)
-        self.assertEqual((magic, version, count), (b"HKUB", 1, 1))
-        self.assertEqual(header_size, 16 + 32)
+        magic, hver, count, hsize = struct.unpack_from("<4sIII", ram, 0)
+        self.assertEqual((magic, hver, count), (b"HKUB", 1, 1))
+        self.assertEqual(hsize, 16 + 32)
         name, off, size, crc, _rsv = struct.unpack_from("<16sIIII", ram, 16)
         self.assertEqual(name.rstrip(b"\0"), b"env")
         self.assertEqual(off, 4096)
         self.assertEqual(crc, zlib.crc32(ram[off:off + size]))
-        # id field parity with the documented construction.
-        kernel = image[2048:2048 + fields[0]]
+        self.assertEqual(len(image) % 2048, 0)
+        self.assertEqual(mod.verify_image(image, None), [])
+        return fields, packaged_dtb, ram
+
+    def test_v2_layout_default(self):
+        uboot, dtb = uboot_fixture(), dtb_fixture()
+        image, info = mod.build_image(uboot, dtb, b"", "console=ttySAC2")
+        fields, packaged_dtb, ram = self._check_common(image, info, 2)
+        # v2: kernel is pure U-Boot; DTB is its own section after ramdisk.
+        self.assertEqual(fields[0], len(uboot))
+        self.assertEqual(info["dtb_offset_in_image"],
+                         info["ramdisk_offset_in_image"] + 4096)
+        dtb_size, dtb_addr = struct.unpack_from("<IQ", image, mod.HEADER_SIZE_V1)
+        self.assertEqual(dtb_size, info["dtb_size"])
+        self.assertEqual(dtb_addr, 0x81F00000)
         sha = hashlib.sha1()
-        for part in (kernel, ram[:fields[2]], b""):
+        for part in (uboot, ram[:fields[2]], b"", packaged_dtb):
+            sha.update(part)
+            sha.update(struct.pack("<I", len(part)))
+        self.assertEqual(image[576:576 + 20], sha.digest())
+
+    def test_v1_layout_appends_dtb(self):
+        uboot, dtb = uboot_fixture(), dtb_fixture()
+        image, info = mod.build_image(uboot, dtb, b"", "console=ttySAC2", 1)
+        fields, packaged_dtb, ram = self._check_common(image, info, 1)
+        self.assertEqual(fields[0], len(uboot) + info["dtb_size"])  # appended
+        sha = hashlib.sha1()
+        for part in (uboot + packaged_dtb, ram[:fields[2]], b""):
             sha.update(part)
             sha.update(struct.pack("<I", len(part)))
         sha.update(struct.pack("<I", 0))
         self.assertEqual(image[576:576 + 20], sha.digest())
-        self.assertEqual(len(image) % 2048, 0)
-        self.assertEqual(mod.verify_image(image, None), [])
 
     def test_bad_uboot_magic_rejected(self):
         with self.assertRaises(ValueError):

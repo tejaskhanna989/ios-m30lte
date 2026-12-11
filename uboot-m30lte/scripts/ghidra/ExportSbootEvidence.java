@@ -122,6 +122,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("handoffWindow", handoffFn == null ? new ArrayList<Map<String, Object>>() : tailInstructions(handoffFn, 64));
         root.put("handoffLastInstruction", handoffLast == null ? null : instructionMap(handoffLast));
         root.put("handoffScan", handoffScanEvidence());
+        root.put("kernelStartCandidates", kernelStartCandidates());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -499,6 +500,97 @@ public class ExportSbootEvidence extends GhidraScript {
         m.put("address", "0x" + ins.getAddress().toString());
         m.put("instruction", ins.toString());
         return m;
+    }
+
+    // Locate likely kernel-start jumps: the most-called direct target is
+    // treated as the printf-like logger; export windows where an indirect
+    // branch (blr/br) follows a call to it within 40 instructions. These
+    // are candidates only -- the exporter makes no claim which one (if any)
+    // is the kernel entry; register setup in the window is the evidence.
+    private Map<String, Object> kernelStartCandidates() {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Listing listing = currentProgram.getListing();
+        // Pass 1: most frequent direct-call target.
+        java.util.Map<String, Integer> counts = new java.util.HashMap<String, Integer>();
+        java.util.Map<String, Address> byKey = new java.util.HashMap<String, Address>();
+        InstructionIterator scan = listing.getInstructions(true);
+        while (scan.hasNext()) {
+            Instruction ins = scan.next();
+            if (ins.getFlowType().isCall()) {
+                for (Reference r : ins.getReferencesFrom()) {
+                    if (r.getReferenceType().isCall() && r.getToAddress() != null) {
+                        String key = r.getToAddress().toString();
+                        counts.put(key, Integer.valueOf(counts.getOrDefault(key, Integer.valueOf(0)).intValue() + 1));
+                        byKey.put(key, r.getToAddress());
+                    }
+                }
+            }
+        }
+        String bestKey = null;
+        int best = -1;
+        for (java.util.Map.Entry<String, Integer> e : counts.entrySet()) {
+            if (e.getValue().intValue() > best) {
+                best = e.getValue().intValue();
+                bestKey = e.getKey();
+            }
+        }
+        List<Map<String, Object>> candidates = new ArrayList<Map<String, Object>>();
+        if (bestKey != null) {
+            Address printfAddr = byKey.get(bestKey);
+            out.put("printfLikeOffset", off(printfAddr));
+            out.put("printfLikeCallCount", Integer.valueOf(best));
+            // Pass 2: printf call -> indirect branch within 40 instructions.
+            java.util.Deque<Instruction> ring = new java.util.ArrayDeque<Instruction>();
+            InstructionIterator it = listing.getInstructions(true);
+            long lastPrintfIdx = -1000000;
+            String lastPrintfOff = null;
+            java.util.List<Instruction> lastPrintfWindow = null;
+            long idx = 0;
+            java.util.Set<String> seenBranch = new java.util.HashSet<String>();
+            while (it.hasNext() && candidates.size() < 24) {
+                Instruction ins = it.next();
+                String mnem = ins.getMnemonicString().toLowerCase();
+                boolean isPrintfCall = false;
+                if (ins.getFlowType().isCall()) {
+                    for (Reference r : ins.getReferencesFrom()) {
+                        if (r.getReferenceType().isCall() && printfAddr.equals(r.getToAddress())) {
+                            isPrintfCall = true;
+                        }
+                    }
+                }
+                ring.addLast(ins);
+                while (ring.size() > 56) {
+                    ring.removeFirst();
+                }
+                if (isPrintfCall) {
+                    lastPrintfIdx = idx;
+                    lastPrintfOff = off(ins.getAddress());
+                    lastPrintfWindow = new ArrayList<Instruction>(ring);
+                } else if ((mnem.equals("blr") || mnem.equals("br"))
+                        && idx - lastPrintfIdx <= 40 && lastPrintfWindow != null) {
+                    String branchOff = off(ins.getAddress());
+                    if (!seenBranch.contains(branchOff)) {
+                        seenBranch.add(branchOff);
+                        Map<String, Object> cand = new LinkedHashMap<String, Object>();
+                        cand.put("printfOffset", lastPrintfOff);
+                        cand.put("branchOffset", branchOff);
+                        cand.put("branchInstruction", ins.toString());
+                        cand.put("distanceInstructions", Long.valueOf(idx - lastPrintfIdx));
+                        List<Map<String, Object>> win = new ArrayList<Map<String, Object>>();
+                        cand.put("window", win);
+                        for (Instruction w : lastPrintfWindow) {
+                            win.add(instructionMap(w));
+                        }
+                        win.add(instructionMap(ins));
+                        candidates.add(cand);
+                    }
+                    lastPrintfWindow = null;
+                }
+                idx++;
+            }
+        }
+        out.put("candidates", candidates);
+        return out;
     }
 
     private Map<String, Object> scanIndirectControlFlow() {
