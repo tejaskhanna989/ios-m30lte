@@ -178,13 +178,13 @@ class SamsungLayoutTest(unittest.TestCase):
         self.assertEqual(mod.chosen_prop(packaged_dtb, "bootargs"), b"console=ttySAC2\0")
         start = unpack_cells(mod.chosen_prop(packaged_dtb, "linux,initrd-start"))
         self.assertEqual(start, 0x11000000)
-        # Trailer is the final 16 bytes.
-        self.assertEqual(image[-16:], b"SEANDROIDENFORCE")
+        # No fabricated trailer: image ends exactly at the DTBH section end.
+        self.assertNotEqual(image[-16:], b"SEANDROIDENFORCE")
         self.assertEqual(mod.verify_samsung_image(image, None), [])
 
-    def test_samsung_verify_rejects_missing_trailer(self):
+    def test_samsung_verify_rejects_fabricated_trailer(self):
         image, _info = mod.build_samsung_image(uboot_fixture(), dtb_fixture(), b"", "console=ttySAC2")
-        tampered = image[:-16] + b"XXXXXXXEXXXORCEX"
+        tampered = image + b"SEANDROIDENFORCE"
         errors = mod.verify_samsung_image(tampered, None)
         self.assertTrue(any("trailer" in e for e in errors), errors)
 

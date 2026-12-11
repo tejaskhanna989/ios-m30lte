@@ -404,7 +404,9 @@ def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
         b"", encoded, sha.digest(), b"",
     )
     assert len(header) == 1632  # v0-style header; page padding follows
-    image = pad(header) + pad(uboot) + pad(ramdisk) + dtbh + SEANDROID_TRAILER
+    # Stock images end with the signature segment (no end trailer); we do
+    # not fabricate signature bytes or a trailer -- the image ends at DTBH.
+    image = pad(header) + pad(uboot) + pad(ramdisk) + dtbh
     info = {
         "format": "samsung",
         "kernel_offset_in_image": PAGE_SIZE,
@@ -444,10 +446,10 @@ def verify_samsung_image(image: bytes, boot_partition_size: int | None) -> list[
         errors.append("kernel payload lacks ARMd header at expected offset")
     if image[dtbh_off:dtbh_off + 4] != DTBH_MAGIC:
         errors.append("DTBH magic missing at expected offset")
-    if dtbh_off + dtbh_size + len(SEANDROID_TRAILER) != len(image):
-        errors.append("DTBH section size / trailer position mismatch")
-    if image[-len(SEANDROID_TRAILER):] != SEANDROID_TRAILER:
-        errors.append("SEANDROID trailer magic missing at image end")
+    if dtbh_off + dtbh_size != len(image):
+        errors.append("image does not end exactly at DTBH section end")
+    if image[-len(SEANDROID_TRAILER):] == SEANDROID_TRAILER:
+        errors.append("unexpected fabricated trailer at image end")
     if boot_partition_size is not None and len(image) > boot_partition_size:
         errors.append(
             f"image size {len(image)} exceeds BOOT partition capacity {boot_partition_size}")

@@ -251,14 +251,29 @@ void m30lte_pstore_write_entry(void)
 }
 
 /*
- * Called from start.S immediately before lowlevel_init. Preserves every
- * caller-saved register (x0 carries the master-CPU flag across this point)
- * plus x29/x30, keeps SP 16-byte aligned for the C call, then restores.
+ * Called from start.S immediately before lowlevel_init -- BEFORE crt0
+ * sets up any stack (incoming SP is undefined by the kernel entry
+ * protocol). The wrapper therefore: (1) checks MPIDR in asm and returns
+ * untouched on secondary CPUs, (2) switches SP to a private static stack
+ * buffer via PC-relative addressing (PI-safe, no GOT), (3) preserves every
+ * caller-saved register plus x29/x30 around the C call, (4) restores.
+ * Caller-saved registers are dead at this call boundary in start.S
+ * (apply_core_errata has returned; lowlevel_init sets its own return
+ * values afterwards), so x9-x11 scratch use in steps 1-2 is safe.
  */
+static unsigned char entry_stack[4096] __attribute__((aligned(16)));
+
 void m30lte_pstore_entry_hook(void) __attribute__((naked));
 void m30lte_pstore_entry_hook(void)
 {
 	__asm__ volatile(
+		"mrs x9, MPIDR_EL1\n"
+		"tst x9, #16777215\n"
+		"b.ne 1f\n"
+		"adrp x10, entry_stack\n"
+		"add x10, x10, #:lo12:entry_stack\n"
+		"mov sp, x10\n"
+		"add sp, sp, #4096\n"
 		"sub sp, sp, #192\n"
 		"stp x0, x1, [sp, #0]\n"
 		"stp x2, x3, [sp, #16]\n"
@@ -284,7 +299,7 @@ void m30lte_pstore_entry_hook(void)
 		"ldr x18, [sp, #144]\n"
 		"ldp x29, x30, [sp, #160]\n"
 		"add sp, sp, #192\n"
-		"ret\n");
+		"1: ret\n");
 }
 
 void m30lte_pstore_early(void)
