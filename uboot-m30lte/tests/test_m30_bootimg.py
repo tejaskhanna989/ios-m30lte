@@ -67,7 +67,7 @@ class BuildImageTest(unittest.TestCase):
         self.assertEqual(fields[8], version)      # header version
         self.assertEqual(image[64:64 + 16], b"console=ttySAC2\0")
         expected_hsize = mod.HEADER_SIZE_V1 if version == 1 else mod.HEADER_SIZE_V2
-        self.assertEqual(struct.unpack_from("<I", image, expected_hsize - 4)[0], expected_hsize)
+        self.assertEqual(struct.unpack_from("<I", image, mod.HEADER_SIZE_V1 - 4)[0], expected_hsize)
         self.assertEqual(image[2048 + 0x38:2048 + 0x3C], b"ARM\x64")
         packaged_dtb = image[info["dtb_offset_in_image"]:
                              info["dtb_offset_in_image"] + info["dtb_size"]]

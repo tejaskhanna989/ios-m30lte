@@ -312,7 +312,10 @@ def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str,
         dtb_section = dtb
     header = build_header(kernel, ramdisk, dtb, cmdline, header_version)
     image = pad(header) + pad(kernel) + pad(ramdisk)
-    dtb_offset = len(image)
+    if header_version == 1:
+        dtb_offset = PAGE_SIZE + len(uboot)  # appended to the kernel payload
+    else:
+        dtb_offset = len(image)              # separate section after ramdisk
     if dtb_section:
         image += pad(dtb_section)
     info = {
@@ -345,7 +348,8 @@ def verify_image(image: bytes, boot_partition_size: int | None) -> list[str]:
         errors.append(f"header_version {header_version} not in (1, 2)")
         return errors
     expected_header_size = HEADER_SIZE_V1 if header_version == 1 else HEADER_SIZE_V2
-    if struct.unpack_from("<I", image, expected_header_size - 4)[0] != expected_header_size:
+    # header_size field itself always sits at offset 1644 (end of the v1 part).
+    if struct.unpack_from("<I", image, HEADER_SIZE_V1 - 4)[0] != expected_header_size:
         errors.append("header_size field mismatch")
     kernel_off = PAGE_SIZE
     ramdisk_off = kernel_off + (kernel_size + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE
