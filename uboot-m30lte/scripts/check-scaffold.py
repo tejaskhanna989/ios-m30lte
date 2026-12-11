@@ -34,6 +34,8 @@ REQUIRED = [
     "tests/test_m30_platform_drivers.py",
     "tests/test_m30_emmc.py",
     "tests/test_m30_memory_safety.py",
+    "scripts/make-m30-bootimg.py",
+    "tests/test_m30_bootimg.py",
     "tests/test_m30_usb_fastboot.py",
     "tests/test_m30_image_check.py",
     "Documentation/BOOT_CHAIN_INVESTIGATION.md",

@@ -133,7 +133,7 @@ The parsing and validation sequence (in order) is:
 |---|---|
 | Entry address | UNKNOWN (not verified) |
 | Final diagnostic | `"Starting kernel"` at offset `0xedff8` |
-| Ramdisk address | `0xffffff80fa000000` (from header offset 0x14) |
+| Ramdisk address | UNKNOWN (not verified; prior `0xffffff80*` claim was an ASCII string artifact) |
 | DTB address | From header offset 0x20 |
 | Command line | `androidboot.dram_info=%02X,%02X,%02X,%s` |
 | Entry count check | Maximum entry number limit |

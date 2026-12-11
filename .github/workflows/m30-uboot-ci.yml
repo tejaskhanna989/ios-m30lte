@@ -122,7 +122,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
             make bison flex python3 python3-setuptools python3-dev \
-            libgnutls28-dev libssl-dev swig
+            libgnutls28-dev libssl-dev swig device-tree-compiler
 
       - name: Reproducible source timestamp
         shell: bash
@@ -160,6 +160,37 @@ jobs:
           sha256sum u-boot-m30lte.bin
           python3 -c \
             "d=open('u-boot-m30lte.bin','rb').read(64); assert d[0x38:0x3c]==b'ARM\x64', 'no AArch64 header'"
+
+      - name: Package experimental BOOT image (unsigned, not flash-ready)
+        shell: bash
+        run: |
+          set -euo pipefail
+          DTB=$(find uboot-m30lte/build -name 'exynos7904-m30lte.dtb' | head -1)
+          if [ -z "$DTB" ]; then
+            echo "built DTB not found; compiling DTS with dtc"
+            dtc -O dtb -o /tmp/exynos7904-m30lte.dtb \
+              uboot-m30lte/profiles/samsung/m30lte/u-boot/files/dts/upstream/src/arm64/exynos/exynos7904-m30lte.dts
+            DTB=/tmp/exynos7904-m30lte.dtb
+          fi
+          echo "DTB: $DTB"
+          python3 uboot-m30lte/scripts/make-m30-bootimg.py \
+            --u-boot uboot-m30lte/build/release/u-boot-m30lte.bin \
+            --dtb "$DTB" \
+            -o uboot-m30lte/build/release/u-boot-m30lte-boot.img
+          cd uboot-m30lte/build/release
+          sha256sum u-boot-m30lte-boot.img > BOOTIMG-SHA256SUMS
+          sha256sum -c BOOTIMG-SHA256SUMS
+          ls -la u-boot-m30lte-boot.img
+
+      - name: Upload experimental BOOT image (unsigned, not flash-ready)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-uboot-bootimg-experimental-unsigned-${{ github.sha }}
+          path: |
+            uboot-m30lte/build/release/u-boot-m30lte-boot.img
+            uboot-m30lte/build/release/BOOTIMG-SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload build artifact (not a release, not flashable)
         uses: actions/upload-artifact@v4
