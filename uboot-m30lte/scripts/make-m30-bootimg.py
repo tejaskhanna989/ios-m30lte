@@ -403,7 +403,7 @@ def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
         PAGE_SIZE, len(dtbh), 0,
         b"", encoded, sha.digest(), b"",
     )
-    assert len(header) == HEADER_SIZE_V1
+    assert len(header) == 1632  # v0-style header; page padding follows
     image = pad(header) + pad(uboot) + pad(ramdisk) + dtbh + SEANDROID_TRAILER
     info = {
         "format": "samsung",
