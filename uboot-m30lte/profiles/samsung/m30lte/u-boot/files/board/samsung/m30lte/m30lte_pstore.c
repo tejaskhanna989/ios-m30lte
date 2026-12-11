@@ -125,7 +125,7 @@ unsigned long m30lte_pstore_record_len(const void *region, unsigned long size)
 			rebuilt[25] = ']';
 			rebuilt[26] = '\n';
 			rebuilt[27] = 0;
-			if (memcmp(rebuilt, expect, 27) != 0)
+			if (memcmp(rebuilt, expect, 26) != 0)
 				return 0;
 		}
 	}
