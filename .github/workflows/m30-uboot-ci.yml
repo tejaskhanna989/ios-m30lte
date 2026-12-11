@@ -133,7 +133,22 @@ jobs:
           echo "KBUILD_BUILD_HOST=m30lte-uboot" >> "$GITHUB_ENV"
 
       - name: Build M30 U-Boot (source-level)
-        run: uboot-m30lte/scripts/build-m30lte.sh
+        run: |
+          set +e
+          uboot-m30lte/scripts/build-m30lte.sh > /tmp/build.log 2>&1
+          rc=$?
+          tail -150 /tmp/build.log
+          if [ $rc -ne 0 ]; then
+            python3 - /tmp/build.log <<'PY'
+          import pathlib, sys
+          lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          keep = [l for l in lines if "error" in l.lower() or "Error" in l or "undefined" in l.lower() or "No such" in l or "failed" in l.lower()]
+          msg = "\n".join(keep[-50:] if keep else lines[-60:])
+          msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=M30 U-Boot build failed::" + msg)
+          PY
+            exit 1
+          fi
 
       - name: Verify artifact + checksum
         shell: bash
