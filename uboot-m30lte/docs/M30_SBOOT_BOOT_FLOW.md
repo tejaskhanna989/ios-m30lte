@@ -118,6 +118,38 @@ Latest CI exports (sweep disassembly, base `0x2000000`):
   parser, the signature verifier, or the entry jump. Their identities are
   UNKNOWN, not merely unexported.
 
+## 9. Signature segment decode (in progress, AP package pending)
+
+The ~0x4800-byte segment between DTBH and the final trailer in the stock
+recovery image begins with `SEANDROIDENFORCE` followed by structured
+little-endian u32 records (small increasing offsets such as `0x15ca`,
+`0x15d7`, `0x15e6` observed in the captured head bytes) — consistent with a
+Samsung auth/signature metadata block rather than padding. Full byte map
+(nonzero ranges, entropy profile, digest-binding tests) is pending the
+AP package; the offline analyzer `scripts/analyze-samsung-segment.py`
+implements the boundary/digest/entropy analysis and is test-covered with
+synthetic fixtures.
+
+S-Boot-side signature machinery (strings in the real binary, VERIFIED as
+strings): an `EMC` crypto module (`[EMC]Couldn't parse certificate`,
+`[EMC]Couldn't parse ROOT public key to RSA format`, `[EMC]Certificate
+verify fail`, `[EMC]Token verify fail`, `size of Sig: 0x%04x`), ACE hash
+contexts (`SHA_INIT`, `HASH_INFO`, `ace_hash_ctx_t`, `image_info`,
+`shared_sigdata_t` at `0xeb9bf` region), signer APIs
+(`GetSignerInfo`/`GetSignerSig`/`GetSignerVer`, `initialize_secdata_rpmb`),
+and per-image lookup (`%s (%s) does not have signature info`). This proves
+a certificate-chain RSA verification design exists; whether the BOOT path
+enforces it for recovery-style images, and what the segment contains
+(hash? RSA signature? certificate chain? all three?), remains UNKNOWN
+until the segment bytes are mapped against these functions.
+
+**Interim go/no-go: NO-GO for a BOOT-only test of any unsigned image.**
+Rationale flips only with (a) segment decode showing it is structural/
+magic-only, or (b) a stock `boot.img` whose acceptance-relevant bytes we
+can legitimately reproduce without copying signature material. TWRP
+recovery booting proves the *recovery* path accepts its image; BOOT-path
+acceptance for unsigned images is a separate, unproven question.
+
 ## Bottom line for our image
 
 Specified by evidence: Android boot image with `ANDROID!` magic and
