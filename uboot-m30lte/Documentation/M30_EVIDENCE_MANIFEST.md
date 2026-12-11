@@ -76,6 +76,7 @@ New prohibitions may be added, but each needs a stable `id`, an exact literal `t
 | `VENDOR_DRAM_BANKS` | VERIFIED | yes (source literal) | Vendor DRAM bank declarations; conflicts with historical ADT |
 | `DRAM_POST_SBOOT_MAP` | UNKNOWN | no | Actual post-S-Boot banks, top, and reservations |
 | `VENDOR_RESERVED_MEMORY` | VERIFIED | no | Vendor reserved-memory declarations incl. framebuffer |
+| `VENDOR_RAMOOPS_REGION` | VERIFIED | yes (device-verified) | TWRP kernel ramoops region 0x92400000+0x8000, record 0x4000 |
 | `VENDOR_UART_NODES` | VERIFIED | yes (source literal) | Enabled/disabled UART nodes in vendor DTS |
 | `VENDOR_EMMC_CONTROLLER` | VERIFIED | yes (source literal) | DWMMC controller node in vendor DTS |
 | `VENDOR_USB_NODE` | VERIFIED | yes (source literal) | Disabled USB device node and PHY in vendor DTS |
@@ -360,6 +361,17 @@ Passing this tool only means the manifest is well formed and that scanned files 
       "safe_for_implementation": false,
       "implementation_tokens": [],
       "verification_requirements": "U-Boot-safe reservation set and overlap with payload/firmware are unknown.",
+      "physically_measured": false
+    },
+    {
+      "id": "VENDOR_RAMOOPS_REGION",
+      "description": "TWRP kernel ramoops region hard-coded in the stock kernel (no DTB node): mem_address 2453667840 (0x92400000), mem_size 32768 (0x8000), record_size 16384 (0x4000), pmsg_size 16384, console_size 0. Read from /sys/module/ramoops/parameters/* on the physical SM-M305F in TWRP on 2026-12-11; stock DTB reserved-memory contains no ramoops node (verified by parsing /sys/firmware/fdt). Region is clear of sec_avc_log (0x9240a000), framebuffer (0xEC000000) and the HakiOS payload window (0xF0000000).",
+      "classification": "VERIFIED",
+      "source_ref": "SM-M305F TWRP /sys/module/ramoops/parameters (device read 2026-12-11); /proc/config.gz CONFIG_PSTORE_RAM/PMSG=y; stock DTB /sys/firmware/fdt parsed locally",
+      "value": "ramoops mem_address=0x92400000 mem_size=0x8000 record_size=0x4000 pmsg_size=0x4000 dmesg slot at +0x4000",
+      "safe_for_implementation": true,
+      "implementation_tokens": ["0x92400000", "0x8000", "0x4000"],
+      "verification_requirements": "U-Boot writer must touch only the dmesg slot (region+0x4000), never the pmsg area, and must LMB-reserve the whole region before payload staging so heap/LMB allocations cannot alias it. Kernel-side record format interpretation on next boot is the consumer contract (kernmsg header, see m30lte_pstore.c).",
       "physically_measured": false
     },
     {

@@ -223,5 +223,29 @@ index 18d86988..15c4c75c 100644
  	[FASTBOOT_COMMAND_SET_ACTIVE] =  {
  		.command = "set_active",
 
+--- a/board/samsung/exynos-mobile/exynos-mobile.c
++++ b/board/samsung/exynos-mobile/exynos-mobile.c
+@@ -331,7 +331,10 @@
+ 
+ int board_early_init_f(void)
+ {
++	extern void m30lte_pstore_early(void);
++
+ 	exynos_parse_dram_banks(gd->fdt_blob);
++	m30lte_pstore_early();
+ 
+ 	return 0;
+ }
+@@ -370,8 +373,10 @@
+ 
+ int misc_init_r(void)
+ {
++	extern void m30lte_pstore_late(void);
+ 	int ret;
+ 
++	m30lte_pstore_late();
+ 	exynos_env_setup();
+ 
+ 	ret = exynos_blk_env_setup();
 -- 
 2.43.0

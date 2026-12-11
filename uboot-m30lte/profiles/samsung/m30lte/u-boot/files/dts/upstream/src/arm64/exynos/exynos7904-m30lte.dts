@@ -44,6 +44,28 @@
 		bootargs = "";
 	};
 
+	/*
+	 * Device-verified ramoops region (TWRP kernel module parameters on
+	 * SM-M305F: mem_address=0x92400000, mem_size=0x8000,
+	 * record_size=0x4000). The stock DTB has no ramoops node; the stock
+	 * kernel hard-codes the same layout. Declared here so kernels booted
+	 * with this DTB reserve the region identically. See manifest record
+	 * VENDOR_RAMOOPS_REGION.
+	 */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <1>;
+
+		ramoops@92400000 {
+			compatible = "ramoops";
+			reg = <0x0 0x92400000 0x8000>;
+			record-size = <0x4000>;
+			console-size = <0>;
+			pmsg-size = <0x4000>;
+			no-map;
+		};
+	};
+
 	oscclk: oscillator {
 		compatible = "fixed-clock";
 		clock-frequency = <26000000>;

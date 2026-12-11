@@ -8,5 +8,6 @@ obj-y := m30lte.o \
 	 m30lte_ram_boot.o \
 	 m30lte_ram_boot_cmd.o \
 	 m30lte_image_check.o \
+	 m30lte_pstore.o \
 	 m30lte_reset.o \
 	 m30lte_usb_phy.o
