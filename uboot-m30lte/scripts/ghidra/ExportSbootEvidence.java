@@ -244,9 +244,21 @@ public class ExportSbootEvidence extends GhidraScript {
 
     private Map<String, Object> handoffScanEvidence() throws Exception {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        Address strAddr = findAscii("Starting kernel");
+        // "Starting kernel" has no direct ADRP+ADD reference in the real
+        // binary (accessed via a runtime string pool), so fall back to the
+        // BOOTING TIME print site, which is in the same boot path and does
+        // resolve. Record which anchor was used.
+        String anchor = "Starting kernel";
+        Address strAddr = findAscii(anchor);
         List<Long> refs = strAddr == null ? new ArrayList<Long>()
                 : adrpAddXrefs(strAddr.subtract(currentProgram.getMinAddress()));
+        if (refs.isEmpty()) {
+            anchor = "BOOTING TIME";
+            strAddr = findAscii(anchor);
+            refs = strAddr == null ? new ArrayList<Long>()
+                    : adrpAddXrefs(strAddr.subtract(currentProgram.getMinAddress()));
+        }
+        m.put("anchorUsed", anchor);
         List<Map<String, Object>> refMaps = new ArrayList<Map<String, Object>>();
         for (Long pc : refs) {
             Map<String, Object> r = new LinkedHashMap<String, Object>();
