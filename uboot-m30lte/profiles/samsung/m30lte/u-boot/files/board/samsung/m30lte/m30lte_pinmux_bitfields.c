@@ -14,7 +14,7 @@ uint32_t m30lte_pinmux_set_field(uint32_t reg, unsigned int pin,
 	if (!width || width > 31)
 		return reg;
 	/* pin * width must not wrap before the range check below. */
-	if (pin > 0xffffffffU / width)
+	if (pin > ~0U / width)
 		return reg;
 	shift = pin * width;
 	if (shift > 32 || shift + width > 32)
