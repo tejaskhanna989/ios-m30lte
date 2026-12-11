@@ -51,7 +51,7 @@ def compile_harness(cc: str, folder: Path, body: str) -> Path:
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
     if result.returncode:
-        raise AssertionError(f"compile failed:\n{result.stderr}")
+        raise AssertionError("CCERROR " + " | ".join(result.stderr.splitlines()))
     return out
 
 

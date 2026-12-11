@@ -88,7 +88,7 @@ jobs:
             python3 - /tmp/unittest.log <<'PY'
           import pathlib, sys
           text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
-          lines = [l for l in text.splitlines() if "FAIL:" in l or "ERROR:" in l or "AssertionError" in l or "Error" in l]
+          lines = [l for l in text.splitlines() if "FAIL:" in l or "ERROR:" in l or "AssertionError" in l or "Error" in l or "error:" in l or "CCERROR" in l]
           msg = "\n".join(lines[-40:] if lines else text.splitlines()[-40:])
           msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
           print("::error title=M30 unit tests failed::" + msg)
