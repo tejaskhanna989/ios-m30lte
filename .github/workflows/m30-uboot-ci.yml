@@ -173,10 +173,23 @@ jobs:
             DTB=/tmp/exynos7904-m30lte.dtb
           fi
           echo "DTB: $DTB"
+          set +e
           python3 uboot-m30lte/scripts/make-m30-bootimg.py \
             --u-boot uboot-m30lte/build/release/u-boot-m30lte.bin \
             --dtb "$DTB" \
-            -o uboot-m30lte/build/release/u-boot-m30lte-boot.img
+            -o uboot-m30lte/build/release/u-boot-m30lte-boot.img > /tmp/bootimg.log 2>&1
+          brc=$?
+          set -e
+          cat /tmp/bootimg.log
+          if [ $brc -ne 0 ]; then
+            python3 - /tmp/bootimg.log <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          msg = text[-3000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=M30 BOOT image packaging failed::" + msg)
+          PY
+            exit 1
+          fi
           cd uboot-m30lte/build/release
           sha256sum u-boot-m30lte-boot.img > BOOTIMG-SHA256SUMS
           sha256sum -c BOOTIMG-SHA256SUMS

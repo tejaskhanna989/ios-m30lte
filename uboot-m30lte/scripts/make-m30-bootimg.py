@@ -1,74 +1,267 @@
 #!/usr/bin/env python3
-"""Build an experimental Android boot image (header v1) carrying the M30 U-Boot.
+"""Build an original Android boot image (header v1) carrying our M30 U-Boot.
 
-Target partition: BOOT (mmcblk0p12 on stock SM-M305F firmware), never
-BOOTLOADER/BL/S-Boot/PIT. This script only *creates* an image file; it never
-writes to any device or partition.
+Written from scratch for the SM-M305F (m30lte) U-Boot port. No copied
+packaging code, no reference image, no XNU involvement. This script only
+creates an image file; it never writes to any device or partition.
 
-Evidence basis / honesty register:
-  - DRAM base 0x80000000: exact-model vendor DTS (see
-    Documentation/M30_EVIDENCE_MANIFEST.md, VENDOR_DRAM_BANKS).
-  - Page size 2048, header v1: shared HakiOS pack.py convention used by this
-    repository; NOT proven against the real S-Boot parser (SBOOT_IMAGE_FORMAT
-    remains UNKNOWN in the manifest).
-  - kernel/ramdisk/second/tags offsets: standard mkbootimg Exynos offsets
-    relative to the DRAM base, NOT verified S-Boot contract values. Prior
-    0xffffff80* "addresses" in this repo were ASCII string artifacts.
-  - Kernel payload: the CI-built AArch64 U-Boot Linux image (ARMd header)
-    with the M30 DTB appended (Samsung kernel convention Image+dtb; S-Boot
-    entry-register/DTB convention for a U-Boot-as-kernel is UNVERIFIED).
-  - Ramdisk: HKUB container with a single "env" entry (shared pack.py
-    format), so ramdisk_size is non-zero; no loader/payload is included.
-  - Signature: UNSIGNED. The real S-Boot contains signature-verification
-    functions (Verify_Signature_With_Signingtype, pit_check_signature,
-    pit_check_system_signature) and TIMA/SEAndroid checks. Acceptance of an
-    unsigned custom image is UNPROVEN and presumed rejected. This image is
-    experimental and NOT flash-ready.
+Target partition: BOOT only. Never BOOTLOADER/BL/S-Boot/PIT.
+
+Design basis (all labelled, nothing invented silently):
+  - DRAM base 0x80000000: exact-model vendor DTS (manifest VENDOR_DRAM_BANKS).
+  - Page size 2048 / header v1: standard Android boot image format
+    (bootimg v1 layout). S-Boot's exact expected version is UNVERIFIED
+    (manifest SBOOT_IMAGE_FORMAT remains UNKNOWN).
+  - kernel/ramdisk/second/tags offsets: standard mkbootimg offsets from the
+    DRAM base (0x8000 / 0x1000000 / 0xF00000 / 0x100), conventions only.
+  - DTB handoff: the pinned upstream U-Boot exynos-mobile glue saves the
+    entry register x0 as the previous-bootloader FDT address
+    (save_boot_params/get_prev_bl_fdt_addr), falls back to it in
+    board_fdt_blob_setup(), parses DRAM banks from its /memory nodes and
+    the timer rate from its timer node, and reads /chosen/linux,initrd-*.
+    We therefore append the M30 DTB to the kernel payload (Samsung
+    Image+dtb convention; the caller is expected to enter with x0 pointing
+    at it, per the ARM64 Linux image protocol) and patch /chosen in the
+    packaged DTB copy with bootargs and the exact ramdisk range.
+  - Ramdisk: HKUB container (format implemented below) holding a single
+    "env" entry, so ramdisk_size is non-zero.
+  - Signature: UNSIGNED. The real S-Boot contains signature verification
+    (Verify_Signature_With_Signingtype / PIT / TIMA-SEAndroid). Acceptance
+    of unsigned images is UNPROVEN and presumed rejected. NOT flash-ready.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
 import struct
 import sys
+import zlib
 from pathlib import Path
 
-UBOOT_DIR = Path(__file__).resolve().parents[1]
-PACK_PY = UBOOT_DIR / "shared" / "u-boot" / "pack.py"
-
 PAGE_SIZE = 2048
-DRAM_BASE = 0x80000000          # vendor DTS, evidence manifest VENDOR_DRAM_BANKS
-KERNEL_OFFSET = 0x00008000      # standard mkbootimg offset (unverified for sboot)
-RAMDISK_OFFSET = 0x01000000     # standard mkbootimg offset (unverified for sboot)
-SECOND_OFFSET = 0x00F00000      # standard mkbootimg offset (unverified for sboot)
-TAGS_OFFSET = 0x00000100        # standard mkbootimg offset (unverified for sboot)
+DRAM_BASE = 0x80000000
+KERNEL_OFFSET = 0x00008000
+RAMDISK_OFFSET = 0x01000000
+SECOND_OFFSET = 0x00F00000
+TAGS_OFFSET = 0x00000100
 HEADER_VERSION = 1
-HEADER_SIZE = 1648              # Android boot image header v1 size
+HEADER_SIZE = 1648
+DEFAULT_CMDLINE = "console=ttySAC2"
 
 ARM64_IMAGE_MAGIC = b"ARM\x64"
-FDT_MAGIC = b"\xd0\x0d\xfe\xed"
+FDT_MAGIC = 0xD00DFEED
+
+HKUB_MAGIC = b"HKUB"
+HKUB_VERSION = 1
+HKUB_ENTRY_ALIGN = 0x1000
 
 
-def load_pack():
-    spec = importlib.util.spec_from_file_location("hakios_pack", PACK_PY)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+# --------------------------------------------------------------------------
+# HKUB container (our own implementation of the documented format):
+#   header: u32 magic "HKUB", u32 version=1, u32 count, u32 header_size
+#   entries[count]: char name[16], u32 offset, u32 size, u32 crc32, u32 rsvd
+#   entry bodies follow the header, each starting 4 KiB aligned.
+# --------------------------------------------------------------------------
 
+def hkub(entries: list[tuple[str, bytes]]) -> bytes:
+    header_size = 16 + 32 * len(entries)
+    first = (header_size + HKUB_ENTRY_ALIGN - 1) & ~(HKUB_ENTRY_ALIGN - 1)
+    table = bytearray()
+    body = bytearray()
+    for name, data in entries:
+        encoded = name.encode("ascii")
+        if len(encoded) >= 16:
+            raise ValueError(f"HKUB entry name too long: {name!r}")
+        offset = first + len(body)
+        if offset + len(data) > 0xFFFFFFFF:
+            raise ValueError(f"HKUB entry {name!r} exceeds 32-bit container limit")
+        table += struct.pack("<16sIIII", encoded, offset, len(data), zlib.crc32(data), 0)
+        body += data
+        body += b"\0" * (-len(body) % HKUB_ENTRY_ALIGN)
+    head = struct.pack("<4sIII", HKUB_MAGIC, HKUB_VERSION, len(entries), header_size) + table
+    return head + b"\0" * (first - len(head)) + body
+
+
+# --------------------------------------------------------------------------
+# Minimal FDT parser/serializer sufficient to patch /chosen in a DTB.
+# Standard flattened-device-tree format (big-endian throughout).
+# --------------------------------------------------------------------------
+
+FDT_BEGIN_NODE, FDT_END_NODE, FDT_PROP, FDT_NOP, FDT_END = 1, 2, 3, 4, 9
+
+
+class FdtNode:
+    __slots__ = ("name", "props", "children")
+
+    def __init__(self, name: str):
+        self.name = name
+        self.props: list[tuple[str, bytes]] = []
+        self.children: list[FdtNode] = []
+
+    def child(self, name: str) -> FdtNode | None:
+        for node in self.children:
+            if node.name == name:
+                return node
+        return None
+
+    def set_prop(self, name: str, value: bytes) -> None:
+        for i, (key, _) in enumerate(self.props):
+            if key == name:
+                self.props[i] = (name, value)
+                return
+        self.props.append((name, value))
+
+    def get_prop(self, name: str) -> bytes | None:
+        for key, value in self.props:
+            if key == name:
+                return value
+        return None
+
+
+def _align4(n: int) -> int:
+    return (n + 3) & ~3
+
+
+def parse_fdt(data: bytes) -> tuple[FdtNode, bytes, tuple[int, ...]]:
+    """Return (root node, mem_rsvmap bytes, original header fields 2..9)."""
+    if len(data) < 40:
+        raise ValueError("DTB shorter than its header")
+    fields = struct.unpack_from(">10I", data, 0)
+    magic, totalsize = fields[0], fields[1]
+    if magic != FDT_MAGIC:
+        raise ValueError("bad FDT magic")
+    if totalsize != len(data):
+        raise ValueError(f"FDT totalsize {totalsize} != file size {len(data)}")
+    (_m, _t, off_struct, off_strings, off_rsv, version, last_comp,
+     _boot_cpu, size_strings, size_struct) = fields
+    strings = data[off_strings:off_strings + size_strings]
+    rsvmap = data[off_rsv:off_struct]
+    pos = off_struct
+    end = off_struct + size_struct
+    stack: list[FdtNode] = []
+    root: FdtNode | None = None
+
+    def read_string(table: bytes, offset: int) -> str:
+        stop = table.index(b"\0", offset)
+        return table[offset:stop].decode("utf-8", "replace")
+
+    while pos < end:
+        (token,) = struct.unpack_from(">I", data, pos)
+        pos += 4
+        if token == FDT_BEGIN_NODE:
+            stop = data.index(b"\0", pos)
+            name = data[pos:stop].decode("utf-8", "replace")
+            pos += _align4(stop - pos + 1)
+            node = FdtNode(name)
+            if stack:
+                stack[-1].children.append(node)
+            elif root is None:
+                root = node
+            else:
+                raise ValueError("multiple root nodes")
+            stack.append(node)
+        elif token == FDT_END_NODE:
+            stack.pop()
+        elif token == FDT_PROP:
+            length, nameoff = struct.unpack_from(">II", data, pos)
+            pos += 8
+            value = data[pos:pos + length]
+            pos += _align4(length)
+            if not stack:
+                raise ValueError("property outside node")
+            stack[-1].props.append((read_string(strings, nameoff), value))
+        elif token == FDT_NOP:
+            continue
+        elif token == FDT_END:
+            break
+        else:
+            raise ValueError(f"bad FDT token {token} at {pos - 4:#x}")
+    if root is None:
+        raise ValueError("no root node in DTB")
+    return root, rsvmap, fields[5:]
+
+
+def serialize_fdt(root: FdtNode, rsvmap: bytes, header_tail: tuple[int, ...]) -> bytes:
+    strings = bytearray(b"\0")
+    string_off: dict[str, int] = {}
+
+    def intern(name: str) -> int:
+        if name not in string_off:
+            string_off[name] = len(strings)
+            strings.extend(name.encode("utf-8") + b"\0")
+        return string_off[name]
+
+    struct_block = bytearray()
+
+    def emit(node: FdtNode) -> None:
+        struct_block.extend(struct.pack(">I", FDT_BEGIN_NODE))
+        raw = node.name.encode("utf-8") + b"\0"
+        struct_block.extend(raw + b"\0" * (-len(raw) % 4))
+        for key, value in node.props:
+            struct_block.extend(struct.pack(">III", FDT_PROP, len(value), intern(key)))
+            struct_block.extend(value + b"\0" * (-len(value) % 4))
+        for child in node.children:
+            emit(child)
+        struct_block.extend(struct.pack(">I", FDT_END_NODE))
+
+    emit(root)
+    struct_block.extend(struct.pack(">I", FDT_END))
+
+    version, last_comp, boot_cpu = header_tail[0], header_tail[1], header_tail[2]
+    off_rsv = 40
+    off_struct = off_rsv + len(rsvmap)
+    off_strings = off_struct + len(struct_block)
+    totalsize = off_strings + len(strings)
+    header = struct.pack(
+        ">10I", FDT_MAGIC, totalsize, off_struct, off_strings, off_rsv,
+        version, last_comp, boot_cpu, len(strings), len(struct_block))
+    return header + rsvmap + bytes(struct_block) + bytes(strings)
+
+
+def patch_chosen(dtb: bytes, cmdline: str, initrd_start: int, initrd_end: int) -> bytes:
+    """Return a copy of dtb with /chosen bootargs + initrd range set."""
+    root, rsvmap, tail = parse_fdt(dtb)
+    acells_raw = root.get_prop("#address-cells")
+    address_cells = struct.unpack(">I", acells_raw)[0] if acells_raw else 2
+    if address_cells not in (1, 2):
+        raise ValueError(f"unsupported #address-cells {address_cells}")
+
+    def cells(value: int) -> bytes:
+        if address_cells == 2:
+            return struct.pack(">II", (value >> 32) & 0xFFFFFFFF, value & 0xFFFFFFFF)
+        if value > 0xFFFFFFFF:
+            raise ValueError("initrd address does not fit 32-bit cells")
+        return struct.pack(">I", value)
+
+    chosen = root.child("chosen")
+    if chosen is None:
+        chosen = FdtNode("chosen")
+        root.children.insert(0, chosen)
+    chosen.set_prop("bootargs", cmdline.encode("utf-8") + b"\0")
+    chosen.set_prop("linux,initrd-start", cells(initrd_start))
+    chosen.set_prop("linux,initrd-end", cells(initrd_end))
+    return serialize_fdt(root, rsvmap, tail)
+
+
+def chosen_prop(dtb: bytes, name: str) -> bytes | None:
+    root, _rsv, _tail = parse_fdt(dtb)
+    chosen = root.child("chosen")
+    return None if chosen is None else chosen.get_prop(name)
+
+
+# --------------------------------------------------------------------------
+# Android boot image v1
+# --------------------------------------------------------------------------
 
 def pad(data: bytes) -> bytes:
     return data + b"\0" * (-len(data) % PAGE_SIZE)
 
 
-def build_header(kernel: bytes, ramdisk: bytes) -> bytes:
-    kernel_size = len(kernel)
-    ramdisk_size = len(ramdisk)
-    # id field exactly like shared pack.py's boot_image(): SHA-1 over
-    # kernel, ramdisk, second (empty), each followed by its u32 length,
-    # then the recovery_dtbo size (0). Keep the two implementations in sync.
+def build_header(kernel: bytes, ramdisk: bytes, cmdline: str) -> bytes:
+    encoded = cmdline.encode("utf-8")
+    if len(encoded) > 511:
+        raise ValueError("cmdline exceeds the 512-byte bootimg field")
     sha = hashlib.sha1()
     for part in (kernel, ramdisk, b""):
         sha.update(part)
@@ -77,29 +270,26 @@ def build_header(kernel: bytes, ramdisk: bytes) -> bytes:
     fields = struct.pack(
         "<8s10I16s512s32s1024s",
         b"ANDROID!",
-        kernel_size, DRAM_BASE + KERNEL_OFFSET,
-        ramdisk_size, DRAM_BASE + RAMDISK_OFFSET,
+        len(kernel), DRAM_BASE + KERNEL_OFFSET,
+        len(ramdisk), DRAM_BASE + RAMDISK_OFFSET,
         0, DRAM_BASE + SECOND_OFFSET,
         DRAM_BASE + TAGS_OFFSET,
         PAGE_SIZE, HEADER_VERSION, 0,
-        b"", b"", sha.digest(), b"",
+        b"", encoded, sha.digest(), b"",
     )
-    fields += struct.pack("<IQI", 0, 0, HEADER_SIZE)  # recovery_dtbo_size, offset, header_size
-    assert len(fields) == HEADER_SIZE, len(fields)
+    fields += struct.pack("<IQI", 0, 0, HEADER_SIZE)
+    assert len(fields) == HEADER_SIZE
     return fields
 
 
-def build_image(uboot: bytes, dtb: bytes, ramdisk: bytes) -> tuple[bytes, dict]:
+def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str) -> tuple[bytes, dict]:
     if len(uboot) < 64 or uboot[0x38:0x3C] != ARM64_IMAGE_MAGIC:
         raise ValueError("U-Boot payload is not an AArch64 Linux image (ARMd header missing)")
-    if len(dtb) < 4 or dtb[:4] != FDT_MAGIC:
-        raise ValueError("DTB does not start with the FDT magic")
-    dtb_total = struct.unpack_from(">I", dtb, 4)[0]
-    if dtb_total != len(dtb):
-        raise ValueError(
-            f"DTB totalsize field ({dtb_total}) != file size ({len(dtb)}); refusing to package")
+    ramdisk = hkub([("env", env_data)])
+    ramdisk_addr = DRAM_BASE + RAMDISK_OFFSET
+    dtb = patch_chosen(dtb_raw, cmdline, ramdisk_addr, ramdisk_addr + len(ramdisk))
     kernel = uboot + dtb
-    header = build_header(kernel, ramdisk)
+    header = build_header(kernel, ramdisk, cmdline)
     image = pad(header) + pad(kernel) + pad(ramdisk)
     info = {
         "kernel_offset_in_image": PAGE_SIZE,
@@ -113,27 +303,25 @@ def build_image(uboot: bytes, dtb: bytes, ramdisk: bytes) -> tuple[bytes, dict]:
         "page_size": PAGE_SIZE,
         "header_version": HEADER_VERSION,
         "kernel_addr": DRAM_BASE + KERNEL_OFFSET,
-        "ramdisk_addr": DRAM_BASE + RAMDISK_OFFSET,
+        "ramdisk_addr": ramdisk_addr,
     }
     return image, info
 
 
 def verify_image(image: bytes, boot_partition_size: int | None) -> list[str]:
-    """Structural self-check of a produced image. Returns error strings."""
     errors: list[str] = []
     if len(image) < PAGE_SIZE or image[:8] != b"ANDROID!":
         return ["bad boot image magic"]
-    (kernel_size, _kaddr, ramdisk_size, _raddr, _second_size, _saddr,
-     _tags, page_size, header_version, _osver) = struct.unpack_from("<10I", image, 8)
+    (kernel_size, _ka, ramdisk_size, _ra, _ss, _sa, _tags,
+     page_size, header_version, _osv) = struct.unpack_from("<10I", image, 8)
     if page_size != PAGE_SIZE:
         errors.append(f"page_size {page_size} != {PAGE_SIZE}")
     if header_version != HEADER_VERSION:
         errors.append(f"header_version {header_version} != {HEADER_VERSION}")
-    header_size = struct.unpack_from("<I", image, HEADER_SIZE - 4)[0]
-    if header_size != HEADER_SIZE:
-        errors.append(f"header_size field {header_size} != {HEADER_SIZE}")
+    if struct.unpack_from("<I", image, HEADER_SIZE - 4)[0] != HEADER_SIZE:
+        errors.append("header_size field mismatch")
     kernel_off = PAGE_SIZE
-    ramdisk_off = kernel_off + (-kernel_size % PAGE_SIZE) + kernel_size
+    ramdisk_off = kernel_off + (kernel_size + PAGE_SIZE - 1) // PAGE_SIZE * PAGE_SIZE
     if kernel_size < 64 or image[kernel_off + 0x38:kernel_off + 0x3C] != ARM64_IMAGE_MAGIC:
         errors.append("kernel payload lacks ARMd header at expected offset")
     if ramdisk_off + ramdisk_size > len(image):
@@ -151,6 +339,8 @@ def main() -> int:
     p.add_argument("--u-boot", type=Path, required=True, help="AArch64 U-Boot image (u-boot.bin)")
     p.add_argument("--dtb", type=Path, required=True, help="M30 DTB (exynos7904-m30lte.dtb)")
     p.add_argument("--env", type=Path, help="optional HakiOS env text for the HKUB ramdisk entry")
+    p.add_argument("--cmdline", default=DEFAULT_CMDLINE,
+                   help=f"bootargs / header cmdline (default: {DEFAULT_CMDLINE!r})")
     p.add_argument("--boot-partition-size", type=lambda s: int(s, 0),
                    help="BOOT partition capacity in bytes (hex ok); checked if given")
     p.add_argument("-o", "--output", type=Path, default=Path("u-boot-m30lte-boot.img"))
@@ -160,11 +350,8 @@ def main() -> int:
         if path is not None and not path.is_file():
             p.error(f"missing {path}")
 
-    pack = load_pack()
     env_data = a.env.read_bytes() if a.env else b""
-    ramdisk = pack.hkub([("env", env_data)])
-
-    image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), ramdisk)
+    image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data, a.cmdline)
     errors = verify_image(image, a.boot_partition_size)
     if errors:
         for error in errors:
@@ -177,7 +364,7 @@ def main() -> int:
           f"(U-Boot {info['uboot_size']} + DTB {info['dtb_size']}), "
           f"ramdisk {info['ramdisk_size']} bytes")
     print(f"kernel_addr=0x{info['kernel_addr']:08x} ramdisk_addr=0x{info['ramdisk_addr']:08x} "
-          f"page={PAGE_SIZE} header=v{HEADER_VERSION}")
+          f"cmdline={a.cmdline!r} page={PAGE_SIZE} header=v{HEADER_VERSION}")
     if a.boot_partition_size is None:
         print("BOOT partition capacity: UNKNOWN (not supplied; size check skipped)")
     else:
