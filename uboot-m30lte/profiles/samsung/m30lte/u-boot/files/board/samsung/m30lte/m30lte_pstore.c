@@ -251,7 +251,7 @@ void m30lte_pstore_write_entry(void)
 }
 
 /*
- * Called from start.S immediately after lowlevel_init. Preserves every
+ * Called from start.S immediately before lowlevel_init. Preserves every
  * caller-saved register (x0 carries the master-CPU flag across this point)
  * plus x29/x30, keeps SP 16-byte aligned for the C call, then restores.
  */
