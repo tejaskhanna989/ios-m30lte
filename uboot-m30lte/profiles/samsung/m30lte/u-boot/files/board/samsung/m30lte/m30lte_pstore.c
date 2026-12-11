@@ -218,7 +218,7 @@ void m30lte_pstore_write_entry(void)
 	int n;
 
 	__asm__ volatile("mrs %0, MPIDR_EL1" : "=r"(mpidr));
-	if ((mpidr & 0xffffffUL) != 0)
+	if ((mpidr & 16777215UL) != 0) /* Aff0|Aff1|Aff2 mask */
 		return; /* primary CPU only */
 	__asm__ volatile("mrs %0, CurrentEL" : "=r"(el));
 	fdt = get_prev_bl_fdt_addr();
