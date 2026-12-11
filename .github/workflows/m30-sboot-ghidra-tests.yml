@@ -161,11 +161,9 @@ jobs:
             emit_annotation "Ghidra reported a script error despite exit 0" "$LOG"
             exit 1
           fi
-          echo "::warning::smoke: analyzeHeadless exit 0"
           ls -la /tmp/smoke/out
           test -s /tmp/smoke/out/sboot_evidence.json
           test -s /tmp/smoke/out/sboot_evidence.txt
-          echo "::warning::smoke: evidence files present"
 
           set +e
           python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/smoke/out/sboot_evidence.json > /tmp/smoke/out/validate.log 2>&1
@@ -180,7 +178,6 @@ jobs:
             } >> "$LOG"
             exit "$vrc"
           fi
-          echo "::warning::smoke: validator exit 0"
           sed -n '1,160p' /tmp/smoke/out/sboot_evidence.txt
 
       - name: Upload smoke evidence

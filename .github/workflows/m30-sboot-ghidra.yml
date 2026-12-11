@@ -197,7 +197,7 @@ jobs:
       - name: Run Ghidra headless analysis
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           mkdir -p /tmp/ghproj /tmp/ghout
           LOG=/tmp/ghout/ghidra_headless.log
           emit_annotation() {
@@ -221,6 +221,15 @@ jobs:
           print("::error::" + msg)
           PY
           }
+          on_error() {
+            local rc=$?
+            echo "::error::analysis step failed at line ${LINENO} (rc=${rc})"
+            local f="$LOG"
+            [ -f "$f" ] || f=/dev/null
+            emit_annotation "analysis step failed at line ${LINENO} (rc=${rc})" "$f" || true
+            exit "$rc"
+          }
+          trap on_error ERR
           set +e
           "$GHIDRA_HOME/support/analyzeHeadless" /tmp/ghproj M30SBoot \
             -import /tmp/fw/sboot.bin \

@@ -117,7 +117,10 @@ fails with a clear configuration error.
 - an actual Ghidra 11.2.1 headless smoke run on a synthetic AArch64 fixture, producing and
   validating the evidence JSON/TXT artifact.
 
-The smoke test is not real firmware evidence and does not promote any manifest record.
+The smoke test is not real firmware evidence and does not promote any manifest record. The smoke
+job passed in Actions run `48763872964`: Ghidra 11.2.1 headless import, post-script export,
+validator, and artifact upload all completed on a synthetic AArch64 fixture (JDK 21 pinned via
+`JAVA_HOME`).
 
 ## Device safety
 

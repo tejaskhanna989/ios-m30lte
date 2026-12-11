@@ -2,9 +2,11 @@
 
 ## Status
 **SECURE INPUT PIPELINE IMPLEMENTED; REAL ANALYSIS BLOCKED.** No real-firmware Ghidra run has
-completed because the repository has no configured authorized firmware source. The synthetic
-Ghidra 11.2.1 smoke run validates the toolchain and artifact path only; it is not S-Boot evidence.
-The nine manifest records remain UNKNOWN/null.
+completed because the repository has no configured authorized firmware source. A synthetic
+Ghidra 11.2.1 headless smoke run now passes in GitHub Actions (run `48763872964`), validating the
+JDK 21 pin, `AARCH64:LE:64:v8A` processor, `BinaryLoader`, post-script, evidence JSON/TXT, and
+validator. That smoke run is **not** S-Boot evidence. The nine manifest records remain
+UNKNOWN/null.
 
 ## Workflow
 - `.github/workflows/m30-sboot-ghidra.yml`:
@@ -41,6 +43,9 @@ are no relevant variables, environments, or matching release assets. The owner m
 option 1 or 2 before a real run can succeed.
 
 ## Analysis configuration (pinned)
+- JVM: JDK 21 (`/usr/lib/jvm/java-21-openjdk-amd64`), exported via `JAVA_HOME`/`PATH`. Ghidra
+  11.2.1's OSGi resolver fails with `osgi.ee=UNKNOWN` on newer JDKs, which prevents Java
+  post-scripts from loading.
 - Processor: `AARCH64:LE:64:v8A`
 - Loader: `BinaryLoader` (`blockName=sboot`, `baseAddr=0x0`) — raw image, no ELF symbols.
 - Entry: not forced beyond base 0; prior static evidence shows valid A64 decode at 0x0

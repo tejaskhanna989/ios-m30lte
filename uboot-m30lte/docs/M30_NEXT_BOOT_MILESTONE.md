@@ -17,6 +17,9 @@ U-Boot RAM handoff is established.
   - evidence-only artifact with analysis metadata.
 - CI tests added for missing input, invalid ZIP/inner/S-Boot hashes, wrong size, secret
   redaction, synthetic fetch success, and an actual Ghidra 11.2.1 smoke run.
+- Ghidra 11.2.1 smoke run now passes in Actions (run `48763872964`): JDK 21 pinned, synthetic
+  AArch64 import, evidence export, validator, and artifact upload all succeed. This is a
+  toolchain check, not real S-Boot evidence.
 
 ## Blocker (exact)
 `tejaskhanna989/ios-m30lte` has no authorized firmware source configured:
