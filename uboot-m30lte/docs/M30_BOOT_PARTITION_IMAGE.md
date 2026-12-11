@@ -6,12 +6,14 @@ flashing is out of scope and unauthorized in this workstream.
 
 ## What is produced
 
-`uboot-m30lte/scripts/make-m30-bootimg.py` (run in `m30-uboot-ci.yml` after
-the reproducible build) emits `u-boot-m30lte-boot.img`:
+`uboot-m30lte/scripts/make-m30-bootimg.py` — an original, dependency-free
+packager written for this port (own HKUB builder, own FDT parser/serializer;
+no shared packager import, no reference image) — run in `m30-uboot-ci.yml`
+after the reproducible build, emits `u-boot-m30lte-boot.img`:
 
-- Android boot image **header v1**, page size **2048** (shared `pack.py`
-  convention in this repo; S-Boot's exact expected version is UNVERIFIED —
-  `SBOOT_IMAGE_FORMAT` remains UNKNOWN in the manifest).
+- Android boot image **header v1**, page size **2048** (S-Boot's exact
+  expected version is UNVERIFIED — `SBOOT_IMAGE_FORMAT` remains UNKNOWN in
+  the manifest).
 - `kernel_addr = 0x80008000`, `ramdisk_addr = 0x81000000`, `second_addr = 0x80F00000`,
   `tags_addr = 0x80000100`: standard mkbootimg offsets from the vendor-DTS
   DRAM base `0x80000000`. These are conventions, **not** verified S-Boot
@@ -19,13 +21,20 @@ the reproducible build) emits `u-boot-m30lte-boot.img`:
   artifacts and are retracted).
 - Kernel payload: CI-built `u-boot.bin` (AArch64 Linux image, `ARMd` header
   verified) with the M30 DTB appended (Samsung Image+dtb convention). No
-  gzip: the U-Boot image has no decompressor stub, and the S-Boot→U-Boot
-  entry-register/DTB convention (`x0` per Linux Image protocol vs. the
-  previous-BL FDT the exynos-mobile board glue expects) is **UNVERIFIED**.
+  gzip: the U-Boot image has no decompressor stub.
+- DTB handoff (from pinned upstream U-Boot source): entry saves `x0` as the
+  previous-bootloader FDT address (`save_boot_params`/`get_prev_bl_fdt_addr`),
+  falls back to it when no internal FDT is present, parses DRAM banks from
+  `/memory`, timer rate from the timer node, and reads
+  `/chosen/linux,initrd-start`. The packager therefore patches the packaged
+  DTB copy's `/chosen` with `bootargs` (`console=ttySAC2` default) and the
+  exact `linux,initrd-start/end` range matching the header ramdisk fields,
+  and mirrors bootargs into the header cmdline. Whether S-Boot actually
+  enters with `x0` = appended-DTB address (Linux Image protocol) remains
+  **UNVERIFIED**.
 - Ramdisk: HKUB container with a single `env` entry (non-zero size), no
   loader/payload.
-- `id` field: SHA-1 over kernel/ramdisk/second + lengths + dtbo size,
-  identical construction to shared `pack.py`.
+- `id` field: SHA-1 over kernel/ramdisk/second + lengths + dtbo size.
 
 Automated checks (packager self-verify + `tests/test_m30_bootimg.py` +
 CI `sha256sum -c`): magic, page size, header version/size field, ARMd at
