@@ -97,7 +97,8 @@ unsigned long m30lte_pstore_record_len(const void *region, unsigned long size)
 		if (end <= HDR_SIZE)
 			return 0;
 		start = end - 1;
-		while (start > HDR_SIZE && r[start - 1] != '[')
+		while (start > HDR_SIZE &&
+		       memcmp(r + start, "[M30UBOOTLOG fnv=", 17) != 0)
 			start--;
 		if (memcmp(r + start, "[M30UBOOTLOG fnv=", 17) != 0)
 			return 0;
