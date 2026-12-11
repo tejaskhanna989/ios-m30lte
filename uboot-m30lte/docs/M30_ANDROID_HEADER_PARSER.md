@@ -1,7 +1,7 @@
 # M30 S-Boot Android Header Parser (Evidence Contract)
 
 ## Status
-**NOT VERIFIED by Ghidra run (CI blocked on firmware URL).** Prior static string evidence exists; instruction-level parser proof is pending CI artifact.
+**NOT VERIFIED by real-firmware Ghidra run (CI input not configured).** The secure input pipeline and synthetic Ghidra smoke test are implemented, but they are not S-Boot evidence. Instruction-level parser proof is pending a real CI artifact. See `M30_SBOOT_CI_INPUT.md`.
 
 ## Prior static anchors (verified as strings present)
 | Anchor | sboot.bin offset | Evidence |

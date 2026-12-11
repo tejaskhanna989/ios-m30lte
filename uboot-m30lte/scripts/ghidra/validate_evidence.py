@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Validate bounded evidence exported by ExportSbootEvidence.java.
+
+This validator is intentionally strict about the known-required anchors and
+the pinned architecture, but tolerant of unresolved function boundaries. It
+does not promote any evidence record; promotion is a separate, human-reviewed
+step against the evidence manifest.
+"""
 import json
 import sys
 from pathlib import Path
@@ -28,8 +35,9 @@ def main():
         return 2
     p = Path(sys.argv[1])
     data = json.loads(p.read_text())
-    assert data.get("schema") == "m30-sboot-ghidra-evidence-v1"
-    assert data.get("language") == "AARCH64:LE:64:v8A"
+    assert data.get("schema") == "m30-sboot-ghidra-evidence-v1", "unexpected evidence schema"
+    assert data.get("language") == "AARCH64:LE:64:v8A", f"unexpected language: {data.get('language')}"
+
     anchors = {a["string"]: a for a in data.get("anchors", [])}
     missing = REQUIRED_ANCHORS - set(anchors)
     assert not missing, f"missing anchors: {missing}"
@@ -37,20 +45,39 @@ def main():
         a = anchors[name]
         assert a.get("found") is True, f"anchor not found: {name}"
         assert isinstance(a.get("fileOffset"), str) and a["fileOffset"].startswith("0x")
+
     sigs = {s["nameHint"]: s for s in data.get("signatureFunctions", [])}
     missing = REQUIRED_SIG - set(sigs)
     assert not missing, f"missing signature functions: {missing}"
-    # must be present as symbols/strings; function resolution may be partial but must be reported
     for name in REQUIRED_SIG:
         s = sigs[name]
         assert "found" in s
-        assert s.get("stringOffset", "0x0").startswith("0x")
-    handoff = data.get("handoffAnchor")
-    assert handoff and handoff.get("nameHint") == "Starting kernel"
+        assert isinstance(s.get("stringOffset"), str) and s["stringOffset"].startswith("0x")
+
+    entry = data.get("entryInstructions")
+    assert isinstance(entry, list) and entry, "entryInstructions missing or empty"
+    for ins in entry[:3]:
+        assert isinstance(ins, dict)
+        assert isinstance(ins.get("offset"), str) and ins["offset"].startswith("0x")
+        assert isinstance(ins.get("instruction"), str) and ins["instruction"]
+
+    assert isinstance(data.get("handoffWindow"), list), "handoffWindow missing"
+    assert isinstance(data.get("optionalAnchors"), list), "optionalAnchors missing"
+    assert "handoffLastInstruction" in data, "handoffLastInstruction missing"
+    assert "handoffFunction" in data, "handoffFunction missing"
+
     icf = data.get("indirectControlFlow")
+    assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
     assert isinstance(icf.get("brCount"), int)
+    assert isinstance(icf.get("retCount"), int)
+
+    found_optional = [a["string"] for a in data["optionalAnchors"] if a.get("found") is True]
     print("evidence json valid")
+    print(f"entryInstructions={len(entry)}")
+    print(f"handoffWindow={len(data['handoffWindow'])}")
+    print(f"signatureFunctions={len(sigs)}")
+    print(f"optionalAnchorsFound={len(found_optional)}")
     return 0
 
 

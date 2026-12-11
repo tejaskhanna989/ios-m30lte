@@ -1,25 +1,36 @@
 // @category M30
 // @menupath Tools.M30.Export S-Boot Evidence
 // Headless-safe Ghidra post-script: exports bounded, machine-readable evidence
-// about Android header parsing, signature call graph, and kernel handoff.
+// about Android header parsing, signature call graph, boot-mode branches,
+// kernel handoff, and alternate payload anchors.
 // Usage (headless): -postScript ExportSbootEvidence.java /tmp/ghout
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
-import ghidra.program.model.listing.*;
-import ghidra.program.model.symbol.*;
+import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.listing.InstructionIterator;
+import ghidra.program.model.listing.Listing;
 import ghidra.program.model.mem.Memory;
-import ghidra.program.model.scalar.Scalar;
-import ghidra.util.task.TaskMonitor;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.ReferenceIterator;
+import ghidra.program.model.symbol.Symbol;
+import ghidra.program.model.symbol.SymbolIterator;
+import ghidra.program.model.symbol.SymbolTable;
+import ghidra.program.model.symbol.SymbolType;
 
-import java.io.*;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class ExportSbootEvidence extends GhidraScript {
 
-    private static final String[] ANCHORS = {
+    private static final String[] REQUIRED_ANCHORS = {
         "ANDROID!",
         "boot.img",
         "recovery.img",
@@ -30,6 +41,19 @@ public class ExportSbootEvidence extends GhidraScript {
         "Verify_Signature_With_Signingtype",
         "pit_check_signature",
         "pit_check_system_signature"
+    };
+
+    // Optional anchors: reported when present, never required by the validator.
+    private static final String[] OPTIONAL_ANCHORS = {
+        "fastboot", "Fastboot", "FASTBOOT",
+        "download mode", "Download mode", "DOWNLOAD MODE",
+        "ramdisk", "dtbo", "vendor_boot", "init_boot",
+        "odin", "Odin", "ODIN",
+        "U-Boot", "u-boot", "uboot", "U_BOOT",
+        "secure boot", "Secure Boot", "signature", "Signature",
+        "eret", "EL2", "EL1", "smc", "SMC",
+        "boot mode", "boot_mode", "Boot mode",
+        "reboot", "reason", "LPM", "charge", "charger"
     };
 
     @Override
@@ -49,34 +73,40 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("imageBase", "0x" + currentProgram.getImageBase().toString());
         root.put("minAddress", "0x" + currentProgram.getMinAddress().toString());
         root.put("maxAddress", "0x" + currentProgram.getMaxAddress().toString());
-
-        // program sha256 from bytes (best effort)
         root.put("programSha256", sha256Program());
 
         List<Map<String, Object>> anchors = new ArrayList<Map<String, Object>>();
-        for (String s : ANCHORS) {
+        for (String s : REQUIRED_ANCHORS) {
             anchors.add(findAnchor(s));
         }
         root.put("anchors", anchors);
 
-        // function-level evidence for signature symbols
+        List<Map<String, Object>> optional = new ArrayList<Map<String, Object>>();
+        for (String s : OPTIONAL_ANCHORS) {
+            optional.add(findAnchor(s));
+        }
+        root.put("optionalAnchors", optional);
+
+        root.put("entryInstructions", headInstructions(32));
+
         List<Map<String, Object>> sigFuncs = new ArrayList<Map<String, Object>>();
         sigFuncs.add(functionEvidence("Verify_Signature_With_Signingtype"));
         sigFuncs.add(functionEvidence("pit_check_signature"));
         sigFuncs.add(functionEvidence("pit_check_system_signature"));
         root.put("signatureFunctions", sigFuncs);
 
-        // handoff/boot anchors
         root.put("handoffAnchor", functionEvidence("Starting kernel"));
+        Function handoffFn = findFunctionForString("Starting kernel");
+        Instruction handoffLast = handoffFn == null ? null : lastInstruction(handoffFn);
+        root.put("handoffFunction", handoffFn == null ? null : functionSummary(handoffFn));
+        root.put("handoffWindow", handoffFn == null ? new ArrayList<Map<String, Object>>() : tailInstructions(handoffFn, 64));
+        root.put("handoffLastInstruction", handoffLast == null ? null : instructionMap(handoffLast));
 
-        // bounded indirect-branch/call scan summary
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
-        // write JSON (manual, no external deps)
         File json = new File(dir, "sboot_evidence.json");
         writeFile(json, toJson(root));
 
-        // human summary
         File txt = new File(dir, "sboot_evidence.txt");
         writeFile(txt, toText(root));
 
@@ -124,26 +154,40 @@ public class ExportSbootEvidence extends GhidraScript {
         Memory mem = currentProgram.getMemory();
         byte[] pat = needle.getBytes(StandardCharsets.US_ASCII);
         Address start = mem.getMinAddress();
-        Address found = mem.findBytes(start, pat, null, true, monitor);
-        return found;
+        return mem.findBytes(start, pat, null, true, monitor);
+    }
+
+    private Function findFunctionForString(String needle) throws Exception {
+        Address strAddr = findAscii(needle);
+        if (strAddr == null) {
+            return null;
+        }
+        ReferenceIterator it = currentProgram.getReferenceManager().getReferencesTo(strAddr);
+        while (it.hasNext()) {
+            Function f = currentProgram.getFunctionManager().getFunctionContaining(it.next().getFromAddress());
+            if (f != null) {
+                return f;
+            }
+        }
+        return null;
     }
 
     private Map<String, Object> functionEvidence(String nameHint) throws Exception {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("nameHint", nameHint);
-        // find by symbol name first
         Function fn = findFunctionByName(nameHint);
         Address strAddr = findAscii(nameHint);
         if (strAddr != null) {
             m.put("stringOffset", off(strAddr));
-            // if no direct symbol, try function containing xref to string
             if (fn == null) {
                 ReferenceIterator it = currentProgram.getReferenceManager().getReferencesTo(strAddr);
                 while (it.hasNext() && fn == null) {
                     Reference r = it.next();
                     fn = currentProgram.getFunctionManager().getFunctionContaining(r.getFromAddress());
                 }
-                if (fn != null) m.put("resolvedVia", "xref-to-string");
+                if (fn != null) {
+                    m.put("resolvedVia", "xref-to-string");
+                }
             } else {
                 m.put("resolvedVia", "symbol");
             }
@@ -158,7 +202,6 @@ public class ExportSbootEvidence extends GhidraScript {
         m.put("entryOffset", off(fn.getEntryPoint()));
         m.put("bodySize", (int) fn.getBody().getNumAddresses());
 
-        // callers
         List<Map<String, Object>> callers = new ArrayList<Map<String, Object>>();
         ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(fn.getEntryPoint());
         int n = 0;
@@ -179,8 +222,8 @@ public class ExportSbootEvidence extends GhidraScript {
             }
         }
         m.put("callers", callers);
+        m.put("callSiteContext", callSiteContext(fn));
 
-        // sample instructions (first 48)
         List<String> insns = new ArrayList<String>();
         Listing listing = currentProgram.getListing();
         InstructionIterator ii = listing.getInstructions(fn.getBody(), true);
@@ -191,22 +234,74 @@ public class ExportSbootEvidence extends GhidraScript {
             c++;
         }
         m.put("instructions", insns);
-
-        // returns / tail behavior summary
         m.put("returns", summarizeReturns(fn));
         return m;
     }
 
+    private Map<String, Object> functionSummary(Function fn) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("name", fn.getName());
+        m.put("entry", "0x" + fn.getEntryPoint().toString());
+        m.put("entryOffset", off(fn.getEntryPoint()));
+        m.put("bodySize", (int) fn.getBody().getNumAddresses());
+        m.put("returns", summarizeReturns(fn));
+        return m;
+    }
+
+    private List<Map<String, Object>> callSiteContext(Function fn) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        Listing listing = currentProgram.getListing();
+        ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(fn.getEntryPoint());
+        while (refs.hasNext() && out.size() < 16) {
+            Reference r = refs.next();
+            if (!(r.getReferenceType().isCall() || r.getReferenceType().isJump())) {
+                continue;
+            }
+            Address from = r.getFromAddress();
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("from", "0x" + from.toString());
+            m.put("fromOffset", off(from));
+            m.put("type", r.getReferenceType().getName());
+            Function caller = currentProgram.getFunctionManager().getFunctionContaining(from);
+            if (caller != null) {
+                m.put("caller", caller.getName());
+                m.put("callerEntryOffset", off(caller.getEntryPoint()));
+            }
+
+            List<Map<String, Object>> before = new ArrayList<Map<String, Object>>();
+            Instruction cur = listing.getInstructionBefore(from);
+            while (cur != null && before.size() < 6) {
+                before.add(0, instructionMap(cur));
+                cur = listing.getInstructionBefore(cur.getAddress());
+            }
+            List<Map<String, Object>> after = new ArrayList<Map<String, Object>>();
+            cur = listing.getInstructionAfter(from);
+            while (cur != null && after.size() < 8) {
+                after.add(instructionMap(cur));
+                cur = listing.getInstructionAfter(cur.getAddress());
+            }
+            m.put("before", before);
+            m.put("after", after);
+            out.add(m);
+        }
+        return out;
+    }
+
     private Map<String, Object> summarizeReturns(Function fn) {
         Map<String, Object> r = new LinkedHashMap<String, Object>();
-        int rets = 0; int br = 0;
+        int rets = 0;
+        int br = 0;
         Listing listing = currentProgram.getListing();
         InstructionIterator ii = listing.getInstructions(fn.getBody(), true);
         while (ii.hasNext()) {
             Instruction ins = ii.next();
             String mnem = ins.getMnemonicString().toLowerCase();
-            if (mnem.equals("ret")) rets++;
-            if (mnem.startsWith("b.") || mnem.equals("cbz") || mnem.equals("cbnz") || mnem.equals("tbz") || mnem.equals("tbnz")) br++;
+            if (mnem.equals("ret")) {
+                rets++;
+            }
+            if (mnem.startsWith("b.") || mnem.equals("cbz") || mnem.equals("cbnz") || mnem.equals("tbz") || mnem.equals("tbnz")) {
+                br++;
+            }
         }
         r.put("retCount", Integer.valueOf(rets));
         r.put("conditionalBranchCount", Integer.valueOf(br));
@@ -225,17 +320,65 @@ public class ExportSbootEvidence extends GhidraScript {
         return null;
     }
 
+    private List<Map<String, Object>> headInstructions(int limit) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        InstructionIterator it = currentProgram.getListing().getInstructions(currentProgram.getMinAddress(), true);
+        while (it.hasNext() && out.size() < limit) {
+            out.add(instructionMap(it.next()));
+        }
+        return out;
+    }
+
+    private List<Map<String, Object>> tailInstructions(Function fn, int limit) {
+        List<Instruction> buf = new ArrayList<Instruction>();
+        InstructionIterator it = currentProgram.getListing().getInstructions(fn.getBody(), true);
+        while (it.hasNext()) {
+            if (buf.size() == limit) {
+                buf.remove(0);
+            }
+            buf.add(it.next());
+        }
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        for (Instruction ins : buf) {
+            out.add(instructionMap(ins));
+        }
+        return out;
+    }
+
+    private Instruction lastInstruction(Function fn) {
+        Instruction last = null;
+        InstructionIterator it = currentProgram.getListing().getInstructions(fn.getBody(), true);
+        while (it.hasNext()) {
+            last = it.next();
+        }
+        return last;
+    }
+
+    private Map<String, Object> instructionMap(Instruction ins) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("offset", off(ins.getAddress()));
+        m.put("address", "0x" + ins.getAddress().toString());
+        m.put("instruction", ins.toString());
+        return m;
+    }
+
     private Map<String, Object> scanIndirectControlFlow() {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        int blr = 0; int br = 0; int ret = 0;
+        int blr = 0;
+        int br = 0;
+        int ret = 0;
         Listing listing = currentProgram.getListing();
         InstructionIterator ii = listing.getInstructions(true);
         while (ii.hasNext()) {
             Instruction ins = ii.next();
-            String m =nem = ins.getMnemonicString().toLowerCase();
-            if (mnem.equals("blr")) blr++;
-            else if (mnem.equals("br")) br++;
-            else if (mnem.equals("ret")) ret++;
+            String mnem = ins.getMnemonicString().toLowerCase();
+            if (mnem.equals("blr")) {
+                blr++;
+            } else if (mnem.equals("br")) {
+                br++;
+            } else if (mnem.equals("ret")) {
+                ret++;
+            }
         }
         m.put("blrCount", Integer.valueOf(blr));
         m.put("brCount", Integer.valueOf(br));
@@ -258,66 +401,132 @@ public class ExportSbootEvidence extends GhidraScript {
             while (addr != null && addr.compareTo(mem.getMaxAddress()) <= 0) {
                 int n = Math.min(buf.length, (int) mem.getMaxAddress().subtract(addr) + 1);
                 int got = mem.getBytes(addr, buf, 0, n);
-                if (got > 0) md.update(buf, 0, got);
-                try { addr = addr.add(got > 0 ? got : 1); } catch (Exception e) { break; }
+                if (got > 0) {
+                    md.update(buf, 0, got);
+                }
+                try {
+                    addr = addr.add(got > 0 ? got : 1);
+                } catch (Exception e) {
+                    break;
+                }
             }
             byte[] dig = md.digest();
             StringBuilder sb = new StringBuilder();
-            for (byte b : dig) sb.append(String.format("%02x", b));
+            for (byte b : dig) {
+                sb.append(String.format("%02x", b));
+            }
             return sb.toString();
         } catch (Exception e) {
             return "unavailable:" + e.getMessage();
         }
     }
 
-    // minimal JSON writer (no external libs)
-    private String toJson(Object o) { StringBuilder sb = new StringBuilder(); writeJson(o, sb, 0); sb.append("\n"); return sb.toString(); }
+    private String toJson(Object o) {
+        StringBuilder sb = new StringBuilder();
+        writeJson(o, sb, 0);
+        sb.append("\n");
+        return sb.toString();
+    }
+
     @SuppressWarnings("unchecked")
     private void writeJson(Object o, StringBuilder sb, int indent) {
-        if (o == null) { sb.append("null"); return; }
-        if (o instanceof String) { sb.append('"').append(esc((String)o)).append('"'); return; }
-        if (o instanceof Number || o instanceof Boolean) { sb.append(o.toString()); return; }
+        if (o == null) {
+            sb.append("null");
+            return;
+        }
+        if (o instanceof String) {
+            sb.append('"').append(esc((String) o)).append('"');
+            return;
+        }
+        if (o instanceof Number || o instanceof Boolean) {
+            sb.append(o.toString());
+            return;
+        }
         if (o instanceof Map) {
             sb.append("{\n");
-            Map<String,Object> m = (Map<String,Object>) o;
-            int i=0; for (Map.Entry<String,Object> e : m.entrySet()) {
-                pad(sb, indent+2); sb.append('"').append(esc(e.getKey())).append('"').append(": "); writeJson(e.getValue(), sb, indent+2);
-                if (++i < m.size()) sb.append(',');
+            Map<String, Object> m = (Map<String, Object>) o;
+            int i = 0;
+            for (Map.Entry<String, Object> e : m.entrySet()) {
+                pad(sb, indent + 2);
+                sb.append('"').append(esc(e.getKey())).append('"').append(": ");
+                writeJson(e.getValue(), sb, indent + 2);
+                if (++i < m.size()) {
+                    sb.append(',');
+                }
                 sb.append('\n');
             }
-            pad(sb, indent); sb.append('}'); return;
+            pad(sb, indent);
+            sb.append('}');
+            return;
         }
         if (o instanceof List) {
             sb.append("[\n");
             List<?> l = (List<?>) o;
-            for (int i=0;i<l.size();i++) { pad(sb, indent+2); writeJson(l.get(i), sb, indent+2); if (i+1<l.size()) sb.append(','); sb.append('\n'); }
-            pad(sb, indent); sb.append(']'); return;
+            for (int i = 0; i < l.size(); i++) {
+                pad(sb, indent + 2);
+                writeJson(l.get(i), sb, indent + 2);
+                if (i + 1 < l.size()) {
+                    sb.append(',');
+                }
+                sb.append('\n');
+            }
+            pad(sb, indent);
+            sb.append(']');
+            return;
         }
         sb.append('"').append(esc(String.valueOf(o))).append('"');
     }
-    private void pad(StringBuilder sb,int n){ for(int i=0;i<n;i++) sb.append(' '); }
-    private String esc(String s){ return s.replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n").replace("\r","\\r").replace("\t","\\t"); }
 
-    private String toText(Map<String,Object> root) {
+    private void pad(StringBuilder sb, int n) {
+        for (int i = 0; i < n; i++) {
+            sb.append(' ');
+        }
+    }
+
+    private String esc(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
+    }
+
+    private String toText(Map<String, Object> root) {
         StringBuilder sb = new StringBuilder();
         sb.append("M30 S-Boot Ghidra evidence\n");
         sb.append("program=").append(root.get("program")).append("\n");
         sb.append("language=").append(root.get("language")).append("\n");
         sb.append("imageBase=").append(root.get("imageBase")).append("\n");
         sb.append("sha256=").append(root.get("programSha256")).append("\n");
+        sb.append("indirectControlFlow=").append(root.get("indirectControlFlow")).append("\n");
+        sb.append("handoffLastInstruction=").append(root.get("handoffLastInstruction")).append("\n");
         sb.append("anchors:\n");
         @SuppressWarnings("unchecked")
-        List<Map<String,Object>> anchors = (List<Map<String,Object>>) root.get("anchors");
-        for (Map<String,Object> a: anchors) {
+        List<Map<String, Object>> anchors = (List<Map<String, Object>>) root.get("anchors");
+        for (Map<String, Object> a : anchors) {
             sb.append(" - ").append(a.get("string")).append(" found=").append(a.get("found"));
-            if (Boolean.TRUE.equals(a.get("found"))) sb.append(" offset=").append(a.get("fileOffset")).append(" xrefs=").append(a.get("xrefCount"));
+            if (Boolean.TRUE.equals(a.get("found"))) {
+                sb.append(" offset=").append(a.get("fileOffset")).append(" xrefs=").append(a.get("xrefCount"));
+            }
             sb.append("\n");
+        }
+        sb.append("optional anchors found:\n");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> optional = (List<Map<String, Object>>) root.get("optionalAnchors");
+        for (Map<String, Object> a : optional) {
+            if (Boolean.TRUE.equals(a.get("found"))) {
+                sb.append(" - ").append(a.get("string")).append(" offset=").append(a.get("fileOffset")).append("\n");
+            }
         }
         return sb.toString();
     }
 
     private void writeFile(File f, String s) throws Exception {
         FileOutputStream fos = new FileOutputStream(f);
-        try { fos.write(s.getBytes(StandardCharsets.UTF_8)); } finally { fos.close(); }
+        try {
+            fos.write(s.getBytes(StandardCharsets.UTF_8));
+        } finally {
+            fos.close();
+        }
     }
 }

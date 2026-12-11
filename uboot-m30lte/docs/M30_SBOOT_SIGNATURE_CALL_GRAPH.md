@@ -1,7 +1,7 @@
 # M30 S-Boot Signature Call Graph (Evidence Contract)
 
 ## Status
-**NOT VERIFIED by Ghidra run (CI blocked on firmware URL).** Symbol/string presence is known; executable call graph/enforcement is pending.
+**NOT VERIFIED by real-firmware Ghidra run (CI input not configured).** The secure input pipeline and synthetic Ghidra smoke test are implemented, but symbol/string presence is all that is known; executable call graph/enforcement is pending a real artifact. See `M30_SBOOT_CI_INPUT.md`.
 
 ## Known symbol/string anchors
 | Symbol | sboot.bin string offset (prior) |

@@ -1,7 +1,7 @@
 # M30 S-Boot Kernel Handoff (Evidence Contract)
 
 ## Status
-**NOT VERIFIED by Ghidra run (CI blocked on firmware URL).**
+**NOT VERIFIED by real-firmware Ghidra run (CI input not configured).** The secure input pipeline and synthetic Ghidra smoke test are implemented, but no kernel-handoff evidence has been produced. See `M30_SBOOT_CI_INPUT.md`.
 
 ## Known anchors
 - `Starting kernel` string present (0xedff8 region).

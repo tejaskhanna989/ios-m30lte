@@ -1,0 +1,122 @@
+name: M30 S-Boot Ghidra Pipeline Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m30-sboot-ghidra-tests.yml'
+      - '.github/workflows/m30-sboot-ghidra.yml'
+      - 'uboot-m30lte/scripts/ghidra/**'
+      - 'uboot-m30lte/tests/test_ghidra_input_pipeline.py'
+      - 'uboot-m30lte/tests/test_m30_sboot_ghidra_evidence.py'
+  pull_request:
+    paths:
+      - '.github/workflows/m30-sboot-ghidra-tests.yml'
+      - '.github/workflows/m30-sboot-ghidra.yml'
+      - 'uboot-m30lte/scripts/ghidra/**'
+      - 'uboot-m30lte/tests/test_ghidra_input_pipeline.py'
+      - 'uboot-m30lte/tests/test_m30_sboot_ghidra_evidence.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  input-and-unit:
+    name: Input resolution and hash-gate tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install test tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 lz4 unzip curl ca-certificates
+          bash -n uboot-m30lte/scripts/ghidra/fetch_verify_sboot.sh
+
+      - name: Run targeted Ghidra input/evidence tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 uboot-m30lte/tests/test_ghidra_input_pipeline.py -v
+          python3 uboot-m30lte/tests/test_m30_sboot_ghidra_evidence.py -v
+
+      - name: Run full M30 test suite
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s uboot-m30lte/tests -p 'test_*.py' -v
+
+  ghidra-smoke:
+    name: Ghidra 11.2.1 smoke analysis (synthetic AArch64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GHIDRA_VERSION: "11.2.1"
+      GHIDRA_DATE: "20241105"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Java and tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openjdk-21-jdk-headless unzip curl ca-certificates python3
+          java -version
+
+      - name: Download Ghidra (pinned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ghidra
+          cd /tmp/ghidra
+          curl -fL --retry 3 --silent --show-error \
+            -o ghidra.zip \
+            "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_${GHIDRA_VERSION}_build/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
+          unzip -q ghidra.zip
+          echo "GHIDRA_HOME=/tmp/ghidra/ghidra_${GHIDRA_VERSION}_PUBLIC" >> "$GITHUB_ENV"
+
+      - name: Generate synthetic AArch64 fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 uboot-m30lte/scripts/ghidra/make_smoke_fixture.py /tmp/smoke/sboot.bin
+          sha256sum /tmp/smoke/sboot.bin
+
+      - name: Run Ghidra headless and export evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/smoke/ghproj /tmp/smoke/out
+          "$GHIDRA_HOME/support/analyzeHeadless" /tmp/smoke/ghproj M30Smoke \
+            -import /tmp/smoke/sboot.bin \
+            -processor AARCH64:LE:64:v8A \
+            -loader BinaryLoader -loader-blockName sboot -loader-baseAddr 0x0 \
+            -scriptPath "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra" \
+            -postScript ExportSbootEvidence.java /tmp/smoke/out \
+            -deleteProject \
+            2>&1 | tee /tmp/smoke/out/ghidra_headless.log
+          test -s /tmp/smoke/out/sboot_evidence.json
+          test -s /tmp/smoke/out/sboot_evidence.txt
+          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/smoke/out/sboot_evidence.json
+          sed -n '1,160p' /tmp/smoke/out/sboot_evidence.txt
+
+      - name: Upload smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-sboot-ghidra-smoke
+          path: |
+            /tmp/smoke/out/sboot_evidence.json
+            /tmp/smoke/out/sboot_evidence.txt
+            /tmp/smoke/out/ghidra_headless.log
+          if-no-files-found: error
+          retention-days: 7

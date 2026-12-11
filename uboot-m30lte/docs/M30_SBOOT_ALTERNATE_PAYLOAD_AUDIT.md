@@ -1,7 +1,7 @@
 # M30 S-Boot Alternate Payload / Second-Stage Audit
 
 ## Status
-**BOUNDED / NOT EXHAUSTIVE.** No alternate RAM-only U-Boot handoff established.
+**BOUNDED / NOT EXHAUSTIVE.** No alternate RAM-only U-Boot handoff established. The secure CI input path and synthetic Ghidra smoke test are implemented; a real-firmware audit remains blocked on configured input (`M30_SBOOT_CI_INPUT.md`).
 
 ## Scope examined (this repo pass)
 - Static string anchors in `sboot.bin` (Android magic, boot/recovery, size/DTB, signature symbols, `Starting kernel`).

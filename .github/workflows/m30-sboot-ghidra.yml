@@ -5,8 +5,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/m30-sboot-ghidra.yml'
+      - '.github/workflows/m30-sboot-ghidra-tests.yml'
       - 'uboot-m30lte/scripts/ghidra/**'
       - 'uboot-m30lte/docs/M30_SBOOT_GHIDRA_ANALYSIS.md'
+      - 'uboot-m30lte/docs/M30_SBOOT_CI_INPUT.md'
       - 'uboot-m30lte/docs/M30_ANDROID_HEADER_PARSER.md'
       - 'uboot-m30lte/docs/M30_SBOOT_SIGNATURE_CALL_GRAPH.md'
       - 'uboot-m30lte/docs/M30_SBOOT_KERNEL_HANDOFF.md'
@@ -14,46 +16,117 @@ on:
       - 'uboot-m30lte/docs/M30_NEXT_BOOT_MILESTONE.md'
       - 'uboot-m30lte/Documentation/M30_EVIDENCE_MANIFEST.md'
       - 'uboot-m30lte/tests/test_m30_sboot_ghidra_evidence.py'
+      - 'uboot-m30lte/tests/test_ghidra_input_pipeline.py'
   workflow_dispatch:
     inputs:
       firmware_zip_url:
-        description: 'Explicit HTTPS URL to BL_M305FDDU8CVK1_CL22392479_QB59594757_REV00_user_low_ship.tar.md5.zip (must match expected hash)'
-        required: true
+        description: 'Optional authorized HTTPS URL (masked in logs). Leave empty to use a configured secret/release source.'
+        required: false
         type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: m30-sboot-ghidra-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  preflight:
+    name: Resolve authorized firmware input
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      analysis_enabled: ${{ steps.resolve.outputs.analysis_enabled }}
+      source_kind: ${{ steps.resolve.outputs.source_kind }}
+    steps:
+      - name: Resolve source (values are never printed)
+        id: resolve
+        shell: bash
+        env:
+          MANUAL_URL: ${{ inputs.firmware_zip_url }}
+          SECRET_URL: ${{ secrets.M30_FIRMWARE_ZIP_URL }}
+          RELEASE_TOKEN: ${{ secrets.M30_FIRMWARE_RELEASE_TOKEN }}
+          RELEASE_REPO: ${{ vars.M30_FIRMWARE_RELEASE_REPO }}
+          RELEASE_TAG: ${{ vars.M30_FIRMWARE_RELEASE_TAG }}
+          RELEASE_ASSET: ${{ vars.M30_FIRMWARE_RELEASE_ASSET }}
+        run: |
+          set -euo pipefail
+          enabled=false
+          kind=none
+
+          if [ -n "${MANUAL_URL:-}" ]; then
+            case "$MANUAL_URL" in
+              https://*) ;;
+              *) echo "::error::firmware_zip_url must use https://"; exit 1 ;;
+            esac
+            # Signed URLs are not secrets, but are masked so they do not appear
+            # in later log lines.
+            echo "::add-mask::$MANUAL_URL"
+            enabled=true
+            kind=manual_url
+          elif [ -n "${SECRET_URL:-}" ]; then
+            case "$SECRET_URL" in
+              https://*) ;;
+              *) echo "::error::M30_FIRMWARE_ZIP_URL secret must use https://"; exit 1 ;;
+            esac
+            enabled=true
+            kind=secret_url
+          elif [ -n "${RELEASE_TOKEN:-}" ] || [ -n "${RELEASE_REPO:-}" ] || [ -n "${RELEASE_TAG:-}" ] || [ -n "${RELEASE_ASSET:-}" ]; then
+            if [ -z "${RELEASE_TOKEN:-}" ] || [ -z "${RELEASE_REPO:-}" ] || [ -z "${RELEASE_TAG:-}" ] || [ -z "${RELEASE_ASSET:-}" ]; then
+              echo "::error::Incomplete release asset configuration. Set secret M30_FIRMWARE_RELEASE_TOKEN and repository variables M30_FIRMWARE_RELEASE_REPO, M30_FIRMWARE_RELEASE_TAG, M30_FIRMWARE_RELEASE_ASSET."
+              exit 1
+            fi
+            case "$RELEASE_ASSET" in
+              */*|*..*) echo "::error::M30_FIRMWARE_RELEASE_ASSET must be a plain file name"; exit 1 ;;
+            esac
+            enabled=true
+            kind=release_asset
+          fi
+
+          {
+            echo "analysis_enabled=$enabled"
+            echo "source_kind=$kind"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## M30 S-Boot Ghidra input resolution"
+            echo ""
+            if [ "$enabled" = "true" ]; then
+              echo "- Authorized source: \`$kind\` (URL/token values are not printed)."
+              echo "- The analysis job will verify the exact hashes and run Ghidra."
+            else
+              echo "- **SKIPPED**: no authorized firmware input is configured."
+              echo "- No analysis was attempted; this is not an analysis failure."
+              echo "- Configure one of:"
+              echo "  - secret \`M30_FIRMWARE_ZIP_URL\` (plus optional \`M30_FIRMWARE_ZIP_AUTH_HEADER\`)"
+              echo "  - secret \`M30_FIRMWARE_RELEASE_TOKEN\` + vars \`M30_FIRMWARE_RELEASE_REPO\`, \`M30_FIRMWARE_RELEASE_TAG\`, \`M30_FIRMWARE_RELEASE_ASSET\`"
+              echo "  - manual dispatch input \`firmware_zip_url\` (prefer a short-lived authorized URL)"
+              echo "- See \`uboot-m30lte/docs/M30_SBOOT_CI_INPUT.md\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
   ghidra:
     name: Headless Ghidra S-Boot analysis
+    needs: preflight
+    if: needs.preflight.outputs.analysis_enabled == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GHIDRA_VERSION: "11.2.1"
       GHIDRA_DATE: "20241105"
       EXPECTED_ZIP_SHA256: "a0da4c8fb3aa926a2f885f80199d66e1c7d6aba3cb41b11275e6e75e1e01bb92"
+      EXPECTED_INNER_SHA256: "38726f9b8b4a9aab2f76ce9a01f35f142437e2b3f9db64d575b836a96ce9ed82"
       EXPECTED_SBOOT_SHA256: "f5b56d12304f00dc1a2679070bdf749dd19b0bea686a465e33bc7af11f2971bb"
       EXPECTED_SBOOT_SIZE: "1972752"
+      PROCESSOR: "AARCH64:LE:64:v8A"
+      LOADER: "BinaryLoader"
+      BASE_ADDR: "0x0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Validate input source (no secrets, no repo firmware)
-        shell: bash
-        run: |
-          set -euo pipefail
-          URL="${{ inputs.firmware_zip_url || '' }}"
-          if [ -z "$URL" ]; then
-            echo "No firmware_zip_url provided. This workflow cannot download the proprietary BL package without an explicit authorized URL."
-            echo "BLOCKER: re-run workflow_dispatch with firmware_zip_url set to an authorized HTTPS source for BL_M305FDDU8CVK1_CL22392479_QB59594757_REV00_user_low_ship.tar.md5.zip (expected sha256 $EXPECTED_ZIP_SHA256)."
-            exit 2
-          fi
-          case "$URL" in
-            https://*) ;;
-            *) echo "URL must be https"; exit 2 ;;
-          esac
-          echo "FIRMWARE_URL=$URL" >> "$GITHUB_ENV"
+        with:
+          persist-credentials: false
 
       - name: Install dependencies
         shell: bash
@@ -62,6 +135,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends openjdk-21-jdk-headless unzip lz4 curl ca-certificates python3
           java -version
+          gh --version
 
       - name: Download Ghidra (pinned)
         shell: bash
@@ -69,26 +143,47 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/ghidra
           cd /tmp/ghidra
-          curl -fL --retry 3 -o ghidra.zip "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_${GHIDRA_VERSION}_build/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
+          curl -fL --retry 3 --silent --show-error \
+            -o ghidra.zip \
+            "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_${GHIDRA_VERSION}_build/ghidra_${GHIDRA_VERSION}_PUBLIC_${GHIDRA_DATE}.zip"
           unzip -q ghidra.zip
           echo "GHIDRA_HOME=/tmp/ghidra/ghidra_${GHIDRA_VERSION}_PUBLIC" >> "$GITHUB_ENV"
 
-      - name: Obtain firmware (explicit URL) and verify hashes
+      - name: Fetch and verify exact firmware (hash-gated)
         shell: bash
+        env:
+          FETCH_MODE: ${{ needs.preflight.outputs.source_kind }}
+          MANUAL_URL: ${{ inputs.firmware_zip_url }}
+          SECRET_URL: ${{ secrets.M30_FIRMWARE_ZIP_URL }}
+          FIRMWARE_AUTH_HEADER: ${{ secrets.M30_FIRMWARE_ZIP_AUTH_HEADER }}
+          RELEASE_TOKEN: ${{ secrets.M30_FIRMWARE_RELEASE_TOKEN }}
+          RELEASE_REPO: ${{ vars.M30_FIRMWARE_RELEASE_REPO }}
+          RELEASE_TAG: ${{ vars.M30_FIRMWARE_RELEASE_TAG }}
+          RELEASE_ASSET: ${{ vars.M30_FIRMWARE_RELEASE_ASSET }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/fw
-          cd /tmp/fw
-          curl -fL --retry 3 -o bl.zip "$FIRMWARE_URL"
-          echo "$EXPECTED_ZIP_SHA256  bl.zip" | sha256sum -c -
-          unzip -p bl.zip "BL_M305FDDU8CVK1_CL22392479_QB59594757_REV00_user_low_ship.tar.md5" > inner.tar.md5
-          tar -xf inner.tar.md5 sboot.bin.lz4
-          lz4 -dc sboot.bin.lz4 > sboot.bin
-          SZ=$(stat -c%s sboot.bin)
-          test "$SZ" = "$EXPECTED_SBOOT_SIZE"
-          echo "$EXPECTED_SBOOT_SHA256  sboot.bin" | sha256sum -c -
-          cp sboot.bin /tmp/sboot.bin
-          echo "Verified sboot.bin sha256=$EXPECTED_SBOOT_SHA256 size=$EXPECTED_SBOOT_SIZE"
+          case "$FETCH_MODE" in
+            manual_url)
+              export FIRMWARE_URL="$MANUAL_URL"
+              SCRIPT_MODE=url
+              ;;
+            secret_url)
+              export FIRMWARE_URL="$SECRET_URL"
+              SCRIPT_MODE=url
+              ;;
+            release_asset)
+              SCRIPT_MODE=release
+              ;;
+            *)
+              echo "::error::unexpected firmware source kind: $FETCH_MODE"
+              exit 1
+              ;;
+          esac
+          unset MANUAL_URL SECRET_URL 2>/dev/null || true
+          bash uboot-m30lte/scripts/ghidra/fetch_verify_sboot.sh --mode "$SCRIPT_MODE" --out-dir /tmp/fw
+          test -s /tmp/fw/sboot.bin
+          test -s /tmp/fw/firmware_metadata.json
 
       - name: Run Ghidra headless analysis
         shell: bash
@@ -96,13 +191,13 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/ghproj /tmp/ghout
           "$GHIDRA_HOME/support/analyzeHeadless" /tmp/ghproj M30SBoot \
-            -import /tmp/sboot.bin \
-            -processor AARCH64:LE:64:v8A \
-            -loader BinaryLoader -loader-blockName sboot -loader-baseAddr 0x0 \
+            -import /tmp/fw/sboot.bin \
+            -processor "$PROCESSOR" \
+            -loader "$LOADER" -loader-blockName sboot -loader-baseAddr "$BASE_ADDR" \
             -scriptPath "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra" \
             -postScript ExportSbootEvidence.java /tmp/ghout \
             -deleteProject \
-            | tee /tmp/ghout/ghidra_headless.log
+            2>&1 | tee /tmp/ghout/ghidra_headless.log
           test -s /tmp/ghout/sboot_evidence.json
           test -s /tmp/ghout/sboot_evidence.txt
 
@@ -110,9 +205,50 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra/validate_evidence.py" /tmp/ghout/sboot_evidence.json
+          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/ghout/sboot_evidence.json
           echo "--- evidence summary ---"
-          sed -n '1,120p' /tmp/ghout/sboot_evidence.txt
+          sed -n '1,160p' /tmp/ghout/sboot_evidence.txt
+
+      - name: Write analysis metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+
+          with open("/tmp/fw/firmware_metadata.json", encoding="utf-8") as f:
+              meta = json.load(f)
+          meta.update(
+              {
+                  "schema": "m30-sboot-analysis-metadata-v1",
+                  "ghidra_version": os.environ["GHIDRA_VERSION"],
+                  "ghidra_date": os.environ["GHIDRA_DATE"],
+                  "processor": os.environ["PROCESSOR"],
+                  "loader": os.environ["LOADER"],
+                  "base_addr": os.environ["BASE_ADDR"],
+                  "workflow_run_id": os.environ.get("GITHUB_RUN_ID"),
+                  "workflow_run_url": f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}",
+                  "commit": os.environ.get("GITHUB_SHA"),
+              }
+          )
+          for key in ("url", "token", "auth_header"):
+              meta.pop(key, None)
+          with open("/tmp/ghout/analysis_metadata.json", "w", encoding="utf-8") as f:
+              json.dump(meta, f, indent=2, sort_keys=True)
+              f.write("\n")
+          print(json.dumps({k: meta[k] for k in ("sboot", "processor", "ghidra_version", "source_kind")}, indent=2))
+          PY
+
+      - name: Confirm no firmware in workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find "$GITHUB_WORKSPACE" -type f \( -name 'sboot.bin' -o -name 'sboot.bin.lz4' -o -name '*.tar.md5' -o -name 'BL_*.zip' \) | grep -v '/build/u-boot-m30lte-src/'; then
+            echo "::error::firmware file found in workspace"
+            exit 1
+          fi
+          echo "workspace clean of firmware binaries"
 
       - name: Upload analysis artifacts
         uses: actions/upload-artifact@v4
@@ -122,16 +258,15 @@ jobs:
             /tmp/ghout/sboot_evidence.json
             /tmp/ghout/sboot_evidence.txt
             /tmp/ghout/ghidra_headless.log
+            /tmp/ghout/analysis_metadata.json
           if-no-files-found: error
           retention-days: 30
 
-      - name: Confirm no firmware in workspace
+      - name: Remove temporary firmware and Ghidra project
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-          # ensure no firmware artifacts leaked into the checked-out repo
-          if find "$GITHUB_WORKSPACE" -type f \( -name 'sboot.bin' -o -name 'sboot.bin.lz4' -o -name '*.tar.md5' -o -name 'BL_*.zip' \) | grep -v '/build/u-boot-m30lte-src/'; then
-            echo "ERROR: firmware file found in workspace"
-            exit 1
-          fi
-          echo "workspace clean of firmware binaries"
+          set +e
+          shred -u /tmp/fw/sboot.bin /tmp/fw/bl.zip /tmp/fw/inner.tar.md5 /tmp/fw/sboot.bin.lz4 2>/dev/null
+          rm -rf /tmp/fw /tmp/ghproj
+          echo "temporary firmware/project cleaned"
