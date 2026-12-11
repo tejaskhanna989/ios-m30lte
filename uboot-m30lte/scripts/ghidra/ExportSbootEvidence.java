@@ -6,6 +6,7 @@
 // Usage (headless): -postScript ExportSbootEvidence.java /tmp/ghout
 
 import ghidra.app.script.GhidraScript;
+import ghidra.program.disassemble.Disassembler;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Instruction;
@@ -66,6 +67,12 @@ public class ExportSbootEvidence extends GhidraScript {
         File dir = new File(outDir);
         dir.mkdirs();
 
+        // BinaryLoader imports raw bytes without a defined entry point, so a
+        // fresh project may contain no instructions. Disassemble at the image
+        // base once (bounded) so entry evidence exists. Real headers/vectors
+        // are not skipped; only the base address is seeded.
+        ensureEntryDisassembly();
+
         Map<String, Object> root = new LinkedHashMap<String, Object>();
         root.put("schema", "m30-sboot-ghidra-evidence-v1");
         root.put("program", currentProgram.getName());
@@ -114,8 +121,16 @@ public class ExportSbootEvidence extends GhidraScript {
         println("Wrote " + txt.getAbsolutePath());
     }
 
-    private Map<String, Object> findAnchor(String needle) throws Exception {
-        Map<String, Object> m = new LinkedHashMap<String, Object>();
+    private void ensureEntryDisassembly() throws Exception {
+        Address min = currentProgram.getMinAddress();
+        if (min == null || currentProgram.getListing().getInstructionAt(min) != null) {
+            return;
+        }
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        dis.disassemble(min, null);
+    }
+
+    private Map<String, Object> findAnchor(String needle) throws Exception {        Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("string", needle);
         Address addr = findAscii(needle);
         if (addr == null) {

@@ -190,14 +190,43 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/ghproj /tmp/ghout
+          LOG=/tmp/ghout/ghidra_headless.log
+          emit_annotation() {
+            local label="$1"
+            local file="$2"
+            LABEL="$label" python3 - "$file" <<'PY'
+          import os
+          import pathlib
+          import sys
+
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          lines = text.splitlines()
+          keys = ("ERROR", "Error", "error:", "Exception", "Caused by", "Unable",
+                  "Cannot", "Could not", "No such", "failed", "FAILED", "assert",
+                  "COMPILE", "Compile")
+          selected = [ln for ln in lines if any(k in ln for k in keys)]
+          if not selected:
+              selected = lines[-60:]
+          msg = os.environ["LABEL"] + "\n" + "\n".join(selected[-80:])
+          msg = msg[-6000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error::" + msg)
+          PY
+          }
+          set +e
           "$GHIDRA_HOME/support/analyzeHeadless" /tmp/ghproj M30SBoot \
             -import /tmp/fw/sboot.bin \
             -processor "$PROCESSOR" \
             -loader "$LOADER" -loader-blockName sboot -loader-baseAddr "$BASE_ADDR" \
             -scriptPath "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra" \
             -postScript ExportSbootEvidence.java /tmp/ghout \
-            -deleteProject \
-            2>&1 | tee /tmp/ghout/ghidra_headless.log
+            -deleteProject > "$LOG" 2>&1
+          rc=$?
+          set -e
+          tail -120 "$LOG" || true
+          if [ "$rc" -ne 0 ]; then
+            emit_annotation "Ghidra headless failed (exit $rc)" "$LOG"
+            exit "$rc"
+          fi
           test -s /tmp/ghout/sboot_evidence.json
           test -s /tmp/ghout/sboot_evidence.txt
 
@@ -205,7 +234,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/ghout/sboot_evidence.json
+          set +e
+          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/ghout/sboot_evidence.json > /tmp/ghout/validate.log 2>&1
+          vrc=$?
+          set -e
+          cat /tmp/ghout/validate.log
+          if [ "$vrc" -ne 0 ]; then
+            LABEL="Evidence validation failed (exit $vrc)" python3 - /tmp/ghout/validate.log <<'PY'
+          import os
+          import pathlib
+          import sys
+
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          msg = os.environ["LABEL"] + "\n" + "\n".join(text.splitlines()[-80:])
+          msg = msg[-6000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error::" + msg)
+          PY
+            exit "$vrc"
+          fi
           echo "--- evidence summary ---"
           sed -n '1,160p' /tmp/ghout/sboot_evidence.txt
 

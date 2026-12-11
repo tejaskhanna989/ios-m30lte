@@ -97,17 +97,63 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/smoke/ghproj /tmp/smoke/out
+          LOG=/tmp/smoke/out/ghidra_headless.log
+
+          # Emit a compact check-run annotation so a failure is diagnosable even
+          # when the Actions log endpoint is unreachable.
+          emit_annotation() {
+            local label="$1"
+            local file="$2"
+            LABEL="$label" python3 - "$file" <<'PY'
+          import os
+          import pathlib
+          import sys
+
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          lines = text.splitlines()
+          keys = ("ERROR", "Error", "error:", "Exception", "Caused by", "Unable",
+                  "Cannot", "Could not", "No such", "failed", "FAILED", "assert",
+                  "COMPILE", "Compile")
+          selected = [ln for ln in lines if any(k in ln for k in keys)]
+          if not selected:
+              selected = lines[-60:]
+          msg = os.environ["LABEL"] + "\n" + "\n".join(selected[-80:])
+          msg = msg[-6000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error::" + msg)
+          PY
+          }
+
+          set +e
           "$GHIDRA_HOME/support/analyzeHeadless" /tmp/smoke/ghproj M30Smoke \
             -import /tmp/smoke/sboot.bin \
             -processor AARCH64:LE:64:v8A \
             -loader BinaryLoader -loader-blockName sboot -loader-baseAddr 0x0 \
             -scriptPath "$GITHUB_WORKSPACE/uboot-m30lte/scripts/ghidra" \
             -postScript ExportSbootEvidence.java /tmp/smoke/out \
-            -deleteProject \
-            2>&1 | tee /tmp/smoke/out/ghidra_headless.log
+            -deleteProject > "$LOG" 2>&1
+          rc=$?
+          set -e
+          tail -120 "$LOG" || true
+          if [ "$rc" -ne 0 ]; then
+            emit_annotation "Ghidra headless failed (exit $rc)" "$LOG"
+            exit "$rc"
+          fi
           test -s /tmp/smoke/out/sboot_evidence.json
           test -s /tmp/smoke/out/sboot_evidence.txt
-          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/smoke/out/sboot_evidence.json
+
+          set +e
+          python3 uboot-m30lte/scripts/ghidra/validate_evidence.py /tmp/smoke/out/sboot_evidence.json > /tmp/smoke/out/validate.log 2>&1
+          vrc=$?
+          set -e
+          cat /tmp/smoke/out/validate.log
+          if [ "$vrc" -ne 0 ]; then
+            emit_annotation "Evidence validation failed (exit $vrc)" /tmp/smoke/out/validate.log
+            {
+              echo "--- exported evidence (validation failed) ---"
+              sed -n '1,160p' /tmp/smoke/out/sboot_evidence.txt || true
+            } >> "$LOG"
+            exit "$vrc"
+          fi
           sed -n '1,160p' /tmp/smoke/out/sboot_evidence.txt
 
       - name: Upload smoke evidence
