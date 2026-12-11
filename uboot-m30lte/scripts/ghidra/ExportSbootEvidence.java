@@ -108,6 +108,15 @@ public class ExportSbootEvidence extends GhidraScript {
 
         root.put("handoffAnchor", functionEvidence("Starting kernel"));
         Function handoffFn = findFunctionForString("Starting kernel");
+        String handoffFnAnchor = "Starting kernel";
+        if (handoffFn == null) {
+            // "Starting kernel" is only reachable via the runtime string
+            // pool (no direct reference). Fall back to the BOOTING TIME
+            // print site in the same boot path, which does resolve.
+            handoffFn = findFunctionForString("BOOTING TIME");
+            handoffFnAnchor = "BOOTING TIME (fallback)";
+        }
+        root.put("handoffFunctionAnchor", handoffFnAnchor);
         Instruction handoffLast = handoffFn == null ? null : lastInstruction(handoffFn);
         root.put("handoffFunction", handoffFn == null ? null : functionSummary(handoffFn));
         root.put("handoffWindow", handoffFn == null ? new ArrayList<Map<String, Object>>() : tailInstructions(handoffFn, 64));

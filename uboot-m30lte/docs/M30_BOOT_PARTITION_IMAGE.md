@@ -63,6 +63,36 @@ prints this warning on every run and CI uploads it under an
 (`Set invalid sign flag`) or hard-rejects cannot be determined offline; do
 not test by flashing.
 
+## Startup determination (from pinned upstream source + real-binary evidence)
+
+- **Entry state**: ARM64 `start.S` accepts EL3/EL2/EL1, little-endian, MMU/caches
+  off (its documented initial state), sets vector bases per EL, enables FP/SIMD,
+  writes `CNTFRQ_EL0` only at the highest EL. `save_boot_params(x0)` runs first
+  and preserves the DTB pointer in `x0`. This matches the ARM64 Linux Image
+  entry protocol S-Boot must use for its own kernel — compatible *if* S-Boot
+  follows it (unverified for our payload; `ENTRY_EL_CACHE_STATE` stays UNKNOWN).
+- **DRAM**: previous stage must have initialized DRAM (`SKIP_LOWLEVEL_INIT`).
+  Banks are parsed at runtime from the DTB `/memory` nodes (vendor banks
+  `0x80000000+0x3DA00000`, `0xC0000000+0x40000000`); U-Boot runs from the
+  largest bank and LMB-reserves its staging buffers, so no fixed text/load
+  address is assumed. Vendor reserved regions (framebuffer `0xEC000000`
+  size `0x1400000`, modem/CP/GNSS/security/audio) are recorded in the
+  manifest with **no implementation tokens**, so they are not encoded in the
+  DTS yet — relocation targets the largest bank top, clear of the
+  framebuffer region, but `DRAM_POST_SBOOT_MAP`/`PAYLOAD_NON_OVERLAP` remain
+  UNKNOWN.
+- **UART2**: `serial_2@13820000` okay in vendor DTS; pinmux `gpq0-3/gpq0-4`
+  function 2 implemented source-level in `m30lte_pinctrl.c`. The UART source
+  clock (CMU_PERI divider) has **no implementation-safe evidence** (clock
+  controller record has no tokens); debug-UART clock therefore remains the
+  declared 26 MHz oscillator value and the physical baud rate is UNVERIFIED.
+  `CNTFRQ_EL0_RUNTIME` likewise remains UNKNOWN (timer rate is taken from the
+  DTB timer node by `timer_init`).
+- **Signature/loading**: no direct code references to the parser/signature
+  strings exist in the real binary (runtime string-pool access; function-name
+  table strings `Verify_Signature_With_Signingtype`, `pit_check_signature`,
+  etc. are present). Acceptance of unsigned BOOT images remains UNPROVEN.
+
 ## Remaining blockers (exact)
 
 1. Signature acceptance of unsigned images: UNPROVEN (presumed rejected).
