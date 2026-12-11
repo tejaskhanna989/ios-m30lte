@@ -184,6 +184,8 @@ class RegionEvidenceTest(unittest.TestCase):
         patch = read(PATCH)
         self.assertIn("m30lte_pstore_early();", patch)
         self.assertIn("m30lte_pstore_late();", patch)
+        self.assertIn("bl\tm30lte_pstore_entry_hook", patch)  # start.S entry marker
+        self.assertIn("MPIDR_EL1", read(PSTORE_C))             # primary-CPU guard
         source = read(PSTORE_C)
         self.assertIn("LMB_MEM_ALLOC_ADDR", source)  # region reservation
         self.assertIn("CurrentEL", source)

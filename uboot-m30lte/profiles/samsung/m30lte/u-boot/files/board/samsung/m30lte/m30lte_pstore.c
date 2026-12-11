@@ -209,6 +209,63 @@ static void log_line(const char *text)
 	m30lte_pstore_append(slot(), PSTORE_RECORD_SIZE, text, strlen(text));
 }
 
+void m30lte_pstore_write_entry(void)
+{
+	unsigned long mpidr = 0;
+	unsigned long el = 0;
+	phys_addr_t fdt = 0;
+	char buf[96];
+	int n;
+
+	__asm__ volatile("mrs %0, MPIDR_EL1" : "=r"(mpidr));
+	if ((mpidr & 0xffffffUL) != 0)
+		return; /* primary CPU only */
+	__asm__ volatile("mrs %0, CurrentEL" : "=r"(el));
+	fdt = get_prev_bl_fdt_addr();
+	n = snprintf(buf, sizeof(buf),
+		     "[M30UBOOT] start.S entry el=%lu x0_dtb=0x%llx\n",
+		     el >> 2, (unsigned long long)fdt);
+	if (n > 0)
+		log_line(buf);
+}
+
+/*
+ * Called from start.S immediately after lowlevel_init. Preserves every
+ * caller-saved register (x0 carries the master-CPU flag across this point)
+ * plus x29/x30, keeps SP 16-byte aligned for the C call, then restores.
+ */
+void m30lte_pstore_entry_hook(void) __attribute__((naked));
+void m30lte_pstore_entry_hook(void)
+{
+	__asm__ volatile(
+		"sub sp, sp, #192\n"
+		"stp x0, x1, [sp, #0]\n"
+		"stp x2, x3, [sp, #16]\n"
+		"stp x4, x5, [sp, #32]\n"
+		"stp x6, x7, [sp, #48]\n"
+		"stp x8, x9, [sp, #64]\n"
+		"stp x10, x11, [sp, #80]\n"
+		"stp x12, x13, [sp, #96]\n"
+		"stp x14, x15, [sp, #112]\n"
+		"stp x16, x17, [sp, #128]\n"
+		"str x18, [sp, #144]\n"
+		"stp x29, x30, [sp, #160]\n"
+		"bl m30lte_pstore_write_entry\n"
+		"ldp x0, x1, [sp, #0]\n"
+		"ldp x2, x3, [sp, #16]\n"
+		"ldp x4, x5, [sp, #32]\n"
+		"ldp x6, x7, [sp, #48]\n"
+		"ldp x8, x9, [sp, #64]\n"
+		"ldp x10, x11, [sp, #80]\n"
+		"ldp x12, x13, [sp, #96]\n"
+		"ldp x14, x15, [sp, #112]\n"
+		"ldp x16, x17, [sp, #128]\n"
+		"ldr x18, [sp, #144]\n"
+		"ldp x29, x30, [sp, #160]\n"
+		"add sp, sp, #192\n"
+		"ret\n");
+}
+
 void m30lte_pstore_early(void)
 {
 	unsigned long el = 0;
