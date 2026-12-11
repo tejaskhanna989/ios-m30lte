@@ -375,6 +375,17 @@ Passing this tool only means the manifest is well formed and that scanned files 
       "physically_measured": false
     },
     {
+      "id": "VENDOR_WATCHDOG_BASE",
+      "description": "Stock DTB watchdog node watchdog@10060000 compatible samsung,exynos8-wdt reg size 0x100, read from the physical SM-M305F /sys/firmware/fdt in TWRP on 2026-12-11. Standard Exynos WDT register offsets WTCON+0 WTDAT+4 WTCNT+8.",
+      "classification": "VERIFIED",
+      "source_ref": "SM-M305F stock DTB /sys/firmware/fdt watchdog@10060000 (device read 2026-12-11)",
+      "value": "watchdog base 0x10060000 size 0x100",
+      "safe_for_implementation": true,
+      "implementation_tokens": ["0x10060000"],
+      "verification_requirements": "Diagnostic entry watchdog only: arm reset after the pstore entry write on the primary CPU; timeout approximate (source clock unverified). Disable for non-diagnostic builds.",
+      "physically_measured": false
+    },
+    {
       "id": "VENDOR_UART_NODES",
       "description": "Vendor board DTSI disables serial_1 and marks serial_2 with uart-logging and okay.",
       "classification": "VERIFIED",

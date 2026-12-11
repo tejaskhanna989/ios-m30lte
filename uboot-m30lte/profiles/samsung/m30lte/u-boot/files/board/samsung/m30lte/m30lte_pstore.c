@@ -227,6 +227,27 @@ void m30lte_pstore_write_entry(void)
 		     el >> 2, (unsigned long long)fdt);
 	if (n > 0)
 		log_line(buf);
+
+	/*
+	 * DIAGNOSTIC (attempt builds only): arm the Exynos watchdog so an
+	 * entered U-Boot reboot-loops observably (logo repeating) instead of
+	 * hanging static. Absence of a loop therefore proves the kernel
+	 * entry was never reached. Base 0x10060000 is the stock DTB
+	 * watchdog@10060000 node (device-read, manifest token). Register
+	 * offsets are the standard Exynos WDT layout: WTCON +0, WTDAT +4,
+	 * WTCNT +8. WTCON: prescaler=3 (bits 9:8), enable (bit 5), reset
+	 * enable (bit 0). Timeout is approximate by design (source clock
+	 * unverified) -- any visible loop period discriminates entry.
+	 * Remove/disable before any non-diagnostic build.
+	 */
+	{
+		volatile unsigned int *wdt =
+			(volatile unsigned int *)(phys_addr_t)0x10060000UL;
+
+		wdt[2] = 65535; /* WTCNT */
+		wdt[1] = 65535; /* WTDAT */
+		wdt[0] = (3 << 8) | (1 << 5) | 1; /* WTCON */
+	}
 }
 
 /*

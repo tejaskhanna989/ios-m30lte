@@ -153,8 +153,11 @@ class RegionEvidenceTest(unittest.TestCase):
 
     def test_c_constants_match_manifest(self):
         source = read(PSTORE_C)
-        for token in ("0x92400000", "0x8000", "0x4000"):
+        for token in ("0x92400000", "0x8000", "0x4000", "0x10060000"):
             self.assertIn(token, source, token)
+        rec = evidence()["VENDOR_WATCHDOG_BASE"]
+        self.assertEqual(rec["classification"], "VERIFIED")
+        self.assertIn("0x10060000", rec["implementation_tokens"])
 
     def test_dts_ramoops_node(self):
         dts = read(DTS)
