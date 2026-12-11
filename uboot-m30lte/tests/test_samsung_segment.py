@@ -56,6 +56,32 @@ class SegmentAnalyzerTest(unittest.TestCase):
         self.assertTrue(ranges, "expected at least one nonzero range")
         self.assertEqual(ranges[0][0], 0)
 
+    def test_stock_like_segment_without_end_trailer(self):
+        # Stock layout: segment = magic + metadata + 256-byte tail, file ends
+        # at the tail (no trailing magic). Analyzer must bound it correctly.
+        segment = b"SEANDROIDENFORCE" + b"SignerVer02" + b"\0" * 9 + bytes(
+            (i * 7) & 0xFF for i in range(0x220 - 36))
+        self.assertEqual(len(segment), 0x220)
+        kernel = b"K" * 3000
+        ramdisk = b"R" * 3000
+        dtbh_size = 0x800
+        header = struct.pack(
+            "<8s10I16s512s32s1024s",
+            b"ANDROID!", len(kernel), 0x10008000,
+            len(ramdisk), 0x11000000, 0, 0x10F00000, 0x10000100,
+            PAGE, dtbh_size, 0,
+            b"", b"", b"\0" * 20, b"",
+        ).ljust(1632, b"\0")[:1632]
+
+        def pad(data: bytes) -> bytes:
+            return data + b"\0" * (-len(data) % PAGE)
+
+        dtbh = b"DTBH" + b"\0" * (dtbh_size - 4)
+        image = pad(header) + pad(kernel) + pad(ramdisk) + dtbh + segment
+        report = mod.analyze(image)
+        self.assertEqual(report["segment_len"], 0x220)
+        self.assertFalse(report["trailer_at_end"])
+
     def test_digest_search_finds_planted_sha256(self):
         # Locate segment first with a placeholder, then plant the digest of
         # the preceding image (computed over the placeholder layout is fine:

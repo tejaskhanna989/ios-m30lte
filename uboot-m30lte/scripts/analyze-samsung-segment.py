@@ -83,11 +83,15 @@ def analyze(image: bytes) -> dict:
         seg_start = image.find(TRAILER, dtbh_off)
         if seg_start < 0:
             raise ValueError("signature segment magic not found after DTBH")
-    seg_end = len(image)
-    # Final trailer is the last occurrence of the magic.
+    # Stock Samsung images: segment starts with the magic and the file ends
+    # with signature bytes (no end trailer). TWRP-built images may also carry
+    # a trailing magic. Segment end = last trailer occurrence if it is
+    # strictly after the segment start, else the last nonzero byte.
     last = image.rfind(TRAILER)
-    if last >= seg_start:
+    if last > seg_start:
         seg_end = last
+    else:
+        seg_end = max(i for i, b in enumerate(image) if b) + 1
     segment = image[seg_start:seg_end]
     digests: dict[str, bool] = {}
     ranges_before = {

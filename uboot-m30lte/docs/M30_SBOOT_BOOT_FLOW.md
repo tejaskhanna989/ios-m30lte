@@ -118,37 +118,69 @@ Latest CI exports (sweep disassembly, base `0x2000000`):
   parser, the signature verifier, or the entry jump. Their identities are
   UNKNOWN, not merely unexported.
 
-## 9. Signature segment decode (in progress, AP package pending)
+## 9. Signature segment decode (stock AP boot.img, 2026-12-11)
 
-The ~0x4800-byte segment between DTBH and the final trailer in the stock
-recovery image begins with `SEANDROIDENFORCE` followed by structured
-little-endian u32 records (small increasing offsets such as `0x15ca`,
-`0x15d7`, `0x15e6` observed in the captured head bytes) — consistent with a
-Samsung auth/signature metadata block rather than padding. Full byte map
-(nonzero ranges, entropy profile, digest-binding tests) is pending the
-AP package; the offline analyzer `scripts/analyze-samsung-segment.py`
-implements the boundary/digest/entropy analysis and is test-covered with
-synthetic fixtures.
+Decoded from the stock AP package (`AP_M305FDDU8CVK1…_meta_RKEY_OS10`,
+matching BL build CVK1; extracted privately, no stock bytes committed).
+Both stock `boot.img` (21,031,456 B) and stock `recovery.img`
+(29,540,896 B) share the identical layout:
 
-S-Boot-side signature machinery (strings in the real binary, VERIFIED as
-strings): an `EMC` crypto module (`[EMC]Couldn't parse certificate`,
-`[EMC]Couldn't parse ROOT public key to RSA format`, `[EMC]Certificate
-verify fail`, `[EMC]Token verify fail`, `size of Sig: 0x%04x`), ACE hash
-contexts (`SHA_INIT`, `HASH_INFO`, `ace_hash_ctx_t`, `image_info`,
-`shared_sigdata_t` at `0xeb9bf` region), signer APIs
-(`GetSignerInfo`/`GetSignerSig`/`GetSignerVer`, `initialize_secdata_rpmb`),
-and per-image lookup (`%s (%s) does not have signature info`). This proves
-a certificate-chain RSA verification design exists; whether the BOOT path
-enforces it for recovery-style images, and what the segment contains
-(hash? RSA signature? certificate chain? all three?), remains UNKNOWN
-until the segment bytes are mapped against these functions.
+`header | kernel | ramdisk | DTBH (0xa0000) | segment (0x220) | EOF`
 
-**Interim go/no-go: NO-GO for a BOOT-only test of any unsigned image.**
-Rationale flips only with (a) segment decode showing it is structural/
-magic-only, or (b) a stock `boot.img` whose acceptance-relevant bytes we
-can legitimately reproduce without copying signature material. TWRP
-recovery booting proves the *recovery* path accepts its image; BOOT-path
-acceptance for unsigned images is a separate, unproven question.
+- Header: page 2048, `kernel_addr=0x10008000`, `ramdisk_addr=0x11000000`,
+  `second_addr=0x10f00000`, `tags=0x10000100`; word@40 = `0xa0000` (DTBH
+  section size, VERIFIED equality), word@44 = `0x1400016b` (Android 10
+  os_version-style encoding, LIKELY); cmdline `androidboot.selinux=permissive…`;
+  name field `SRPRK14G008KU` (boot) / `…RU` (recovery). Kernel is a raw
+  ARM64 Image (no gzip, no appended DTB). **VERIFIED.**
+- DTBH: as decoded in §3; identical bytes in boot and recovery images
+  except expected per-image hashes. **VERIFIED.**
+- Segment (544 bytes, immediately after DTBH, **no end trailer** — file
+  ends with signature bytes):
+  - `0x00` `SEANDROIDENFORCE` (16 B magic)
+  - `0x10` `SignerVer02`
+  - ASCII metadata fields: build number fragment (`59594757R…`),
+    `M305FDDU8CVK1`, timestamp `20221123190035`, `SM-M305F_SWA_DD_GBL0`,
+    `SRPRK14G008` ×2, `usr`, `mrk`, and the image filename
+    (`boot.img` / `recovery.img` differ at exactly those bytes)
+  - zero padding, scattered single bytes (e.g. `0x08` near `0x110`)
+  - `0x120..0x220`: 256 bytes high-entropy — size matches an RSA-2048
+    signature. **VERIFIED structure; RSA interpretation LIKELY.**
+  - No plain MD5/SHA1/SHA256/SHA512 digest of the preceding image, kernel,
+    header page, or DTBH section occurs inside the segment (searched
+    exhaustively) — consistent with a PKCS#1-style RSA signature over an
+    internally computed digest, not a stored raw hash. **VERIFIED absence;
+    scheme LIKELY.**
+- Boot vs recovery segments are identical except the filename field and
+  the 256-byte tail (different signatures over different images). **VERIFIED.**
+- The TWRP recovery image's ~0x4800-byte post-DTBH region differs: it
+  begins with the same magic but continues with structured binary data and
+  a second magic at the very end. That layout is a TeamWin construction,
+  not Samsung's; S-Boot boots it via the recovery path. **VERIFIED layout
+  difference; recovery-path policy UNKNOWN.**
+
+S-Boot-side machinery (strings, VERIFIED as strings): EMC module
+(`[EMC]Couldn't parse certificate`, `[EMC]Couldn't parse ROOT public key
+to RSA format`, `[EMC]Certificate verify fail`, `[EMC]Token verify fail`,
+`size of Sig: 0x%04x`), ACE hash contexts (`SHA_INIT`, `HASH_INFO`,
+`ace_hash_ctx_t`, `image_info`, `shared_sigdata_t`), signer APIs
+(`GetSignerInfo`/`GetSignerSig`/`GetSignerVer`,
+`initialize_secdata_rpmb`), per-image lookup (`%s (%s) does not have
+signature info`). Together with the segment layout this supports:
+S-Boot parses signer metadata, hashes the image (ACE), and verifies an
+RSA signature against a root public key (EMC). Which ranges are hashed,
+which key/cert chain is trusted (fuse vs RPMB-stored), and the exact
+rejection branch remain **UNKNOWN** — no validation function was
+xref-identified.
+
+**Go/no-go: NO-GO.** The segment is cryptographic (256-byte signature
+tail, no stored digest), bound to signer metadata we cannot legitimately
+forge, and three unsigned attempts have already failed observably. Our
+packager therefore deliberately omits the segment and does not append a
+fake trailer-only segment. A BOOT test becomes justifiable only with an
+authorized signing path or stock-format evidence that the BOOT path
+accepts unsigned images — neither exists today. Recovery-path acceptance
+(TWRP) does not transfer to BOOT.
 
 ## Bottom line for our image
 
