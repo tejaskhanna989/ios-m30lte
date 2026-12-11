@@ -106,6 +106,12 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+          if [ "$enabled" = "true" ]; then
+            echo "::notice title=M30 S-Boot Ghidra input resolved::Source kind: $kind (values are not printed)."
+          else
+            echo "::notice title=M30 S-Boot Ghidra analysis skipped::No authorized firmware input configured. Set M30_FIRMWARE_ZIP_URL or the M30_FIRMWARE_RELEASE_* secret/variables, or dispatch with firmware_zip_url. See uboot-m30lte/docs/M30_SBOOT_CI_INPUT.md."
+          fi
+
   ghidra:
     name: Headless Ghidra S-Boot analysis
     needs: preflight
