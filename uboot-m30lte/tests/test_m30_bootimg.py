@@ -223,7 +223,7 @@ class V68LayoutTest(unittest.TestCase):
         self.assertEqual(fields[8], 0)            # word40
         self.assertEqual(fields[9], 0x14000145)   # word44 (v68)
         self.assertEqual(image[48:56], b"m30lte\0\0")
-        self.assertEqual(image[64:64 + 28], b"debug=0xc serial=3 keepsyms=1")
+        self.assertEqual(image[64:64 + 29], b"debug=0xc serial=3 keepsyms=1")
         # Payload appended inside the kernel slot at the fixed offset.
         off = 2048 + mod.PAYLOAD_SLOT_OFFSET
         self.assertEqual(image[off:off + 4], b"XNUP")
