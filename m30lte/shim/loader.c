@@ -58,7 +58,6 @@ static void uart_putc(char c)
 	while (*uart_reg(0x18) & (1U << 24)) { /* UFSTAT tx FIFO full (S5P) */ }
 	*uart_reg(0x20) = (u32)(unsigned char)c; /* UTXH */
 }
-static void uart_puts(const char *s) { while (*s) uart_putc(*s++); }
 
 /* --- ramoops dmesg-slot log (device-verified region, see manifest) ---- */
 #define PSTORE_SLOT_PA 0x92404000UL
@@ -269,7 +268,7 @@ void shim_main(const void *dtb_ptr)
 	unsigned long kernel_size = 0, kramdisk_size = 0, adt_size = 0;
 	const char *payload_cmdline = "";
 	unsigned long payload_memsize = 0;
-	u64 phys_base, slide, win_size, kern_hi, top, dt_pa, ba_pa, entry_pa = 0;
+	u64 phys_base, slide, win_size, kern_hi, top, ba_pa, entry_pa = 0;
 	u64 vm_lo = ~0ULL, vm_hi = 0;
 	const unsigned char *pstore_slot = (const unsigned char *)(uintptr_t)PSTORE_SLOT_PA;
 	(void)pstore_slot;

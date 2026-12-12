@@ -123,7 +123,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          brew install python@3.12 2>/dev/null || true
+          brew install python@3.12 automake autoconf 2>/dev/null || true
           command -v python3.12 && python3.12 --version || python3 --version
           xcrun --sdk iphoneos --show-sdk-path
 
