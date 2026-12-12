@@ -1,0 +1,207 @@
+# Direct XNU boot path: build the M30 shim, build the HakiOS kernel, and
+# package a Samsung-format BOOT image carrying shim + XNUP(kernel).
+# GitHub-hosted runners only; nothing is flashed by this workflow.
+name: M30 XNU Direct Boot (shim + kernel + package)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m30-xnu-shim-ci.yml'
+      - 'm30lte/shim/**'
+      - 'm30lte/**'
+      - 'kernel/**'
+      - 'arch/arm64/**'
+      - 'uboot-m30lte/scripts/make-m30-bootimg.py'
+      - 'uboot-m30lte/tests/test_m30_bootimg.py'
+      - 'uboot-m30lte/tests/test_samsung_segment.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m30-xnu-shim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shim-and-tests:
+    name: Shim build and host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu python3 gcc device-tree-compiler
+
+      - name: Build shim (freestanding AArch64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          aarch64-linux-gnu-gcc -ffreestanding -fno-pic -fno-pie \
+            -mcpu=cortex-a53 -O2 -Wall -Wextra -Werror \
+            -nostdlib -Wl,-T,m30lte/shim/shim.ld \
+            -o /tmp/shim.elf m30lte/shim/entry.S m30lte/shim/loader.c
+          aarch64-linux-gnu-objcopy -O binary /tmp/shim.elf /tmp/shim.bin
+          python3 - <<'PY'
+          import struct
+          d = open('/tmp/shim.bin', 'rb').read()
+          assert d[0x38:0x3C] == b'ARM\x64', d[0x38:0x3C]
+          code0, = struct.unpack_from('<I', d, 0)
+          assert code0 & 0xFC000000 == 0x14000000, hex(code0)  # b <off>
+          print(f'shim.bin: {len(d)} bytes, ARMd ok, entry branch ok')
+          PY
+
+      - name: Upload shim binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-xnu-shim-${{ github.sha }}
+          path: /tmp/shim.bin
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Full host test suite
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set +e
+          python3 -m unittest discover -s uboot-m30lte/tests -p 'test_*.py' -v > /tmp/unittest.log 2>&1
+          rc=$?
+          tail -60 /tmp/unittest.log
+          if [ $rc -ne 0 ]; then
+            python3 - /tmp/unittest.log <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          lines = [l for l in text.splitlines() if "FAIL:" in l or "ERROR:" in l or "AssertionError" in l or "error:" in l or "CCERROR" in l]
+          msg = "\n".join(lines[-40:])
+          msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=M30 host tests failed::" + msg)
+          PY
+            exit 1
+          fi
+
+  kernel:
+    name: Build HakiOS kernel (xnu-12377, plain arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      JOBS: '4'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang llvm lld make python3 git perl bison flex libssl-dev
+
+      - name: Build kernel (kernel/build.sh)
+        shell: bash
+        run: |
+          set +e
+          kernel/build.sh -j4 > /tmp/kernel-build.log 2>&1
+          rc=$?
+          tail -80 /tmp/kernel-build.log
+          if [ $rc -ne 0 ]; then
+            python3 - /tmp/kernel-build.log <<'PY'
+          import pathlib, sys
+          lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          keep = [l for l in lines if "error" in l.lower() or "Error" in l or "fatal" in l.lower() or "No such" in l]
+          msg = "\n".join(keep[-40:] if keep else lines[-40:])
+          msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=XNU kernel build failed::" + msg)
+          PY
+            exit 1
+          fi
+          find xnu/BUILD/obj -name 'mach.development.*' -type f | head
+
+      - name: Upload kernelcache
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-xnu-kernelcache-${{ github.sha }}
+          path: xnu/BUILD/obj/mach.development.bcm2837
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    name: Package direct-XNU BOOT image (Samsung format)
+    needs: [shim-and-tests, kernel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install packaging tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 device-tree-compiler
+
+      - name: Download shim and kernelcache
+        uses: actions/download-artifact@v4
+        with:
+          pattern: m30-xnu-*
+          path: /tmp/artifacts
+
+      - name: Build XNUP payload and package BOOT image
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHIM=$(find /tmp/artifacts -name shim.bin | head -1)
+          KERN=$(find /tmp/artifacts -name 'mach.development.*' -type f | head -1)
+          test -n "$SHIM" && test -n "$KERN"
+          dtc -O dtb -o /tmp/exynos7904-m30lte.dtb \
+            uboot-m30lte/profiles/samsung/m30lte/u-boot/files/dts/upstream/src/arm64/exynos/exynos7904-m30lte.dts
+          python3 - "$KERN" <<'PY'
+          import importlib.util, sys
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location(
+              "mk", "uboot-m30lte/scripts/make-m30-bootimg.py")
+          mk = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = mk
+          spec.loader.exec_module(mk)
+          kernel = Path(sys.argv[1]).read_bytes()
+          xnup = mk.build_xnup([
+              ("kernel", kernel),
+              ("cmdline", b"cpus=1\0"),
+          ])
+          Path("/tmp/payload.xnup.bin").write_bytes(xnup)
+          print(f"xnup: {len(xnup)} bytes (kernel {len(kernel)})")
+          PY
+          python3 uboot-m30lte/scripts/make-m30-bootimg.py \
+            --format samsung \
+            --u-boot "$SHIM" \
+            --dtb /tmp/exynos7904-m30lte.dtb \
+            --xnu-payload /tmp/payload.xnup.bin \
+            -o u-boot-m30lte-boot.img
+          sha256sum u-boot-m30lte-boot.img > BOOTIMG-SHA256SUMS
+          sha256sum -c BOOTIMG-SHA256SUMS
+          ls -la u-boot-m30lte-boot.img
+
+      - name: Upload direct-XNU BOOT image (experimental, unsigned)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-xnu-direct-bootimg-${{ github.sha }}
+          path: |
+            u-boot-m30lte-boot.img
+            BOOTIMG-SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

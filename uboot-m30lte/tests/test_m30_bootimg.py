@@ -189,6 +189,22 @@ class SamsungLayoutTest(unittest.TestCase):
         self.assertTrue(any("trailer" in e for e in errors), errors)
 
 
+class XnuPayloadTest(unittest.TestCase):
+    def test_xnup_round_trip_and_samsung_payload_entry(self):
+        kernel = b"\xcf\xfa\xed\xfe" + b"K" * 5000  # synthetic Mach-O-ish fixture
+        xnup = mod.build_xnup([("kernel", kernel), ("cmdline", b"cpus=1\0")])
+        magic, size = struct.unpack_from("<II", xnup, 0)
+        self.assertEqual(magic, 0x50554E58)
+        self.assertEqual(size, len(xnup) - 8)
+        image, info = mod.build_samsung_image(
+            uboot_fixture(), dtb_fixture(), b"", "console=ttySAC2", xnup)
+        self.assertEqual(mod.verify_samsung_image(image, None), [])
+        ram = image[info["ramdisk_offset_in_image"]:]
+        name, off, sz, _crc, _r = struct.unpack_from("<16sIIII", ram, 16)
+        self.assertEqual(name.rstrip(b"\0"), b"payload")
+        self.assertEqual(ram[off:off + sz], xnup)
+
+
 class CliTest(unittest.TestCase):
     def run_cli(self, folder: Path, *extra: str) -> subprocess.CompletedProcess:
         uboot = folder / "u-boot.bin"

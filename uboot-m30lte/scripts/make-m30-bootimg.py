@@ -378,14 +378,35 @@ def build_dtbh(dtb: bytes) -> bytes:
     return section
 
 
+def build_xnup(entries: list[tuple[str, bytes]]) -> bytes:
+    """XNUP payload container (format: arch/arm64/boot/src/payload.c).
+
+    header {u32 magic "XNUP", u32 size}; entries {char name[16], u32 size,
+    u32 reserved} + data padded to 16 bytes; terminated by a 24-byte
+    all-zero entry. Written from the format spec, for direct-boot images
+    whose kernel payload is a HakiOS/XNU kernelcache.
+    """
+    body = bytearray()
+    for name, data in entries:
+        encoded = name.encode("ascii")
+        if len(encoded) >= 16:
+            raise ValueError(f"XNUP entry name too long: {name!r}")
+        body += struct.pack("<16sII", encoded, len(data), 0)
+        body += data
+        body += b"\0" * (-len(data) % 16)
+    body += b"\0" * 24
+    return struct.pack("<II", 0x50554E58, len(body)) + bytes(body)
+
+
 def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
-                        cmdline: str) -> tuple[bytes, dict]:
+                        cmdline: str, xnup_data: bytes | None = None) -> tuple[bytes, dict]:
     if len(uboot) < 64 or uboot[0x38:0x3C] != ARM64_IMAGE_MAGIC:
         raise ValueError("U-Boot payload is not an AArch64 Linux image (ARMd header missing)")
     encoded = cmdline.encode("utf-8")
     if len(encoded) > 511:
         raise ValueError("cmdline exceeds the 512-byte bootimg field")
-    ramdisk = hkub([("env", env_data)])
+    entries = ([("payload", xnup_data)] if xnup_data else []) + [("env", env_data)]
+    ramdisk = hkub(entries)
     dtb = patch_chosen(dtb_raw, cmdline, SAMSUNG_RAMDISK_ADDR,
                        SAMSUNG_RAMDISK_ADDR + len(ramdisk))
     dtbh = build_dtbh(dtb)
@@ -490,6 +511,9 @@ def main() -> int:
     p.add_argument("--u-boot", type=Path, required=True, help="AArch64 U-Boot image (u-boot.bin)")
     p.add_argument("--dtb", type=Path, required=True, help="M30 DTB (exynos7904-m30lte.dtb)")
     p.add_argument("--env", type=Path, help="optional HakiOS env text for the HKUB ramdisk entry")
+    p.add_argument("--xnu-payload", type=Path,
+                   help="XNUP payload file (direct XNU boot: shim is the kernel, "
+                        "this becomes the HKUB 'payload' entry; samsung format only)")
     p.add_argument("--cmdline", default=DEFAULT_CMDLINE,
                    help=f"bootargs / header cmdline (default: {DEFAULT_CMDLINE!r})")
     p.add_argument("--header-version", type=int, choices=(1, 2), default=HEADER_VERSION,
@@ -504,14 +528,17 @@ def main() -> int:
     p.add_argument("-o", "--output", type=Path, default=Path("u-boot-m30lte-boot.img"))
     a = p.parse_args()
 
-    for path in (a.u_boot, a.dtb, a.env):
+    for path in (a.u_boot, a.dtb, a.env, a.xnu_payload):
         if path is not None and not path.is_file():
             p.error(f"missing {path}")
 
     env_data = a.env.read_bytes() if a.env else b""
+    xnup_data = a.xnu_payload.read_bytes() if a.xnu_payload else None
+    if xnup_data is not None and a.format != "samsung":
+        p.error("--xnu-payload requires --format samsung")
     if a.format == "samsung":
         image, info = build_samsung_image(a.u_boot.read_bytes(), a.dtb.read_bytes(),
-                                          env_data, a.cmdline)
+                                          env_data, a.cmdline, xnup_data)
         errors = verify_samsung_image(image, a.boot_partition_size)
     else:
         image, info = build_image(a.u_boot.read_bytes(), a.dtb.read_bytes(), env_data,
