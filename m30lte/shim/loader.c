@@ -16,8 +16,8 @@
  *
  * Diagnostics: UART2 MMIO console (divisor from the unverified 26 MHz
  * oscillator assumption, per upstream serial_s5p math), ramoops dmesg-slot
- * log (device-verified region), and an entry watchdog (stock-DTB base
- * 0x10060000) that reboot-loops observably if this code is reached.
+ * log (device-verified region). No watchdog is armed anywhere on the
+ * boot path (v68 deliberately removed its unverified watchdog poke).
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -125,17 +125,6 @@ static void pstore_flush(void)
 	trailer[26] = '\n';
 	trailer[27] = 0;
 	memcpy(slot + 10 + loglen, trailer, 27);
-}
-
-/* Entry watchdog: if this code runs, the device reboot-loops observably.
- * Base from stock DTB watchdog@10060000 (device-read). Standard Exynos
- * WDT offsets WTCON+0 WTDAT+4 WTCNT+8. Diagnostic builds only. */
-static void wdt_arm(void)
-{
-	volatile u32 *wdt = (volatile u32 *)(uintptr_t)0x10060000UL;
-	wdt[2] = 65535;
-	wdt[1] = 65535;
-	wdt[0] = (3 << 8) | (1 << 5) | 1;
 }
 
 /* --- FDT walker --------------------------------------------------------- */
@@ -419,7 +408,6 @@ void shim_main(const void *dtb_ptr)
 	pstore_flush();
 	uart_init();
 	uart_ready = 1;
-	wdt_arm();
 	if (fdt_collect(dtb_ptr, &hw) != 0) {
 		log_line("[shim] no usable DTB in x0, using v68 fallback hw");
 		pstore_flush();

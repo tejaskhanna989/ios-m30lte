@@ -492,10 +492,24 @@ V68_NAME = b"m30lte"
 V68_DEFAULT_CMDLINE = "debug=0xc serial=3 keepsyms=1"
 
 
+V68_ENTRY_WORD = 0xd5384241   # mrs x1, CurrentEL (v68 slot+0 instruction)
+# EL2-normalization encodings that must appear in the entry stub:
+V68_STUB_ENCODINGS = {
+    0xd51c1101: "msr hcr_el2,x1", 0xd51c211f: "msr vttbr_el2,xzr",
+    0xd51c115f: "msr cptr_el2,xzr", 0xd51c113f: "msr mdcr_el2,xzr",
+    0xd51ce101: "msr cnthctl_el2,x1", 0xd51ce07f: "msr cntvoff_el2,xzr",
+    0xd5181001: "msr sctlr_el1,x1", 0xd51c4021: "msr elr_el2,x1",
+    0xd51c4001: "msr spsr_el2,x1", 0xd69f03e0: "eret",
+}
+
+
 def build_v68_image(shim: bytes, xnup_data: bytes,
                     cmdline: str = V68_DEFAULT_CMDLINE) -> tuple[bytes, dict]:
-    if len(shim) < 64 or shim[0x38:0x3C] != ARM64_IMAGE_MAGIC:
-        raise ValueError("shim is not an AArch64 Linux image (ARMd header missing)")
+    # The v68 kernel slot starts with executable stub code, not an ARM64
+    # Image header; stamping header fields at +8.. would corrupt it.
+    if len(shim) < 64 or struct.unpack_from("<I", shim, 0)[0] != V68_ENTRY_WORD:
+        raise ValueError("shim does not start with the v68 EL-normalization "
+                         "stub (mrs x1, CurrentEL at slot+0)")
     if len(shim) > PAYLOAD_SLOT_OFFSET:
         raise ValueError(
             f"shim ({len(shim)} bytes) exceeds payload slot offset "
@@ -503,7 +517,7 @@ def build_v68_image(shim: bytes, xnup_data: bytes,
     if xnup_data[:4] != b"XNUP":
         raise ValueError("payload does not start with XNUP magic")
     kernel = shim + b"\0" * (PAYLOAD_SLOT_OFFSET - len(shim)) + xnup_data
-    kernel = stamp_arm64_header(kernel)
+    # No stamp_arm64_header: the entry stub is executable code at +0.
     encoded = cmdline.encode("utf-8")
     if len(encoded) > 511:
         raise ValueError("cmdline exceeds the 512-byte bootimg field")
@@ -556,12 +570,13 @@ def verify_v68_image(image: bytes, boot_partition_size: int | None) -> list[str]
     if image[48:64].split(b"\0")[0] != V68_NAME:
         errors.append("v68 board name mismatch")
     kernel_off = PAGE_SIZE
-    if image[kernel_off + 0x38:kernel_off + 0x3C] != ARM64_IMAGE_MAGIC:
-        errors.append("kernel payload lacks ARMd header at expected offset")
-    else:
-        toff, isize, flags = struct.unpack_from("<3Q", image, kernel_off + 8)
-        if toff != 0x80000 or flags != 0xA or isize < kernel_size:
-            errors.append("ARM64 header fields not stamped to stock values")
+    if struct.unpack_from("<I", image, kernel_off)[0] != V68_ENTRY_WORD:
+        errors.append("kernel slot does not start with v68 stub (mrs CurrentEL)")
+    stub_words = {struct.unpack_from("<I", image, kernel_off + i)[0]
+                  for i in range(0, 0x200, 4)}
+    for enc, name in V68_STUB_ENCODINGS.items():
+        if enc not in stub_words:
+            errors.append(f"v68 entry stub missing encoding for {name}")
     payload_off = kernel_off + PAYLOAD_SLOT_OFFSET
     if image[payload_off:payload_off + 4] != b"XNUP":
         errors.append("XNUP payload magic missing at payload slot offset")

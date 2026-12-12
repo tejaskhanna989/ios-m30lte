@@ -1,50 +1,59 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * M30 direct-boot shim entry (ARM64 Image layout).
+ * M30 direct-boot shim entry — reproduces the execution contract of the
+ * proven v68 M30 image (recovered ios-boot.img, SHA-256 fa3cdd88...),
+ * whose kernel slot begins with executable code, NOT an ARM64 Image
+ * header (S-Boot enters slot+0 and ignores header fields at +8..+0x3c):
  *
- * Loaded by Samsung S-Boot as the boot.img "kernel" (donor-probe measured
- * load address 0x80080000 on Exynos 7904; header kernel_addr mirrors it).
- * Entry sequence adapts the proven v68 M30 shim (commit 18322e15):
- *   daifset -> asm entry marker + watchdog -> SPSel=1 -> own stack ->
- *   VBAR vectors -> zero .bss -> C loader.
- * The marker/watchdog block uses only immediate materialization: no
- * stack, no C, no UART, no DTB parsing can precede or break it.
- * x0 on entry = DTB pointer from S-Boot (saved across setup).
+ *   _start (slot+0): mrs x1, CurrentEL; dispatch EL1 / EL2.
+ *   EL2 (v68 register setup, disassembly-verified): HCR_EL2=0x80000000
+ *     (RW=1, VM=0 → stage-2 off), VTTBR_EL2=CPTR_EL2=MDCR_EL2=0,
+ *     CNTHCTL_EL2=0x103, CNTVOFF_EL2=0, SCTLR_EL1=0x30d0800 (M/C/I=0),
+ *     ELR_EL2=el1_path, SPSR_EL2=0x3c5 (EL1h, DAIF masked), eret.
+ *   EL1 (direct or via eret): save x0 (DTB ptr), daifset, SPSel=1,
+ *     own stack, VBAR vectors, zero .bss, THEN the ramoops entry marker
+ *     stores, then bl shim_main.
+ *   Any other EL: wfe hang (exactly as v68).
+ *
+ * No memory is touched before EL normalization + stack setup, and no
+ * assumption is made about the EL/MMU/cache state S-Boot leaves behind:
+ * the EL2 path forces stage-2 off and EL1 MMU/caches off; the direct
+ * EL1 path relies only on the proven v68 behavior (S-Boot enters EL1
+ * with MMU off for the stock/v68 kernels, donor-probe measured).
+ * x0 is preserved across the EL2 path (only x1/x9/x10 are clobbered).
  */
 	.section .text.head
 	.globl _start
-_start:
-	b	shim_entry
-	.space	0x34			/* text_offset/image_size/flags: stamped by packager */
-	.word	0x644d5241		/* "ARMd" at 0x38 */
-	.word	0
-shim_entry:				/* 0x40 */
-	msr	daifset, #15		/* mask interrupts first (donor entry sequence) */
-	/*
-	 * Entry marker (diagnostic): magic + CurrentEL + incoming x0 to the
-	 * device-verified ramoops dmesg slot (0x92404000), then arm the
-	 * Exynos watchdog (base 0x10060000, stock DTB watchdog node) so a
-	 * reached entry reboot-loops observably. x9-x11 are dead here.
-	 */
-	mov	x10, #0x4000
-	movk	x10, #0x9240, lsl #16
-	str	x0, [x10, #16]		/* incoming DTB pointer */
-	mrs	x9, CurrentEL
-	str	x9, [x10, #8]
-	mov	x9, #0x304d
-	movk	x9, #0x4533, lsl #16
-	movk	x9, #0x5452, lsl #32
-	movk	x9, #0x5952, lsl #48	/* "M30ENTRY" magic (LE memory bytes) */
-	str	x9, [x10]
-	mov	x9, #0x60000
-	movk	x9, #0x1006, lsl #16	/* watchdog base */
-	mov	w11, #65535
-	str	w11, [x9, #8]		/* WTCNT */
-	str	w11, [x9, #4]		/* WTDAT */
-	mov	w11, #0x321
-	str	w11, [x9]		/* WTCON: prescale 3, enable, reset-enable */
-	dsb	sy
-	mov	x19, x0			/* save DTB pointer across stack setup */
+_start:				/* slot+0: first executed instruction */
+	mrs	x1, CurrentEL
+	cmp	x1, #4		/* EL1? */
+	b.eq	el1_path
+	cmp	x1, #8		/* EL2? */
+	b.eq	el2_path
+hang_other:
+	wfe
+	b	hang_other
+el2_path:
+	mov	x1, #0x80000000
+	msr	hcr_el2, x1	/* RW=1, VM=0: stage-2 translation off */
+	msr	vttbr_el2, xzr
+	msr	cptr_el2, xzr
+	msr	mdcr_el2, xzr
+	mov	x1, #0x103
+	msr	cnthctl_el2, x1
+	msr	cntvoff_el2, xzr
+	mov	x1, #0x800
+	movk	x1, #0x30d0, lsl #16	/* SCTLR_EL1 = 0x30d0800: M=0,C=0,I=0 */
+	msr	sctlr_el1, x1
+	isb
+	adr	x1, el1_path
+	msr	elr_el2, x1
+	mov	x1, #0x3c5	/* SPSR_EL2: EL1h, D/A/I/F masked */
+	msr	spsr_el2, x1
+	eret
+el1_path:
+	mov	x19, x0		/* save DTB pointer across setup */
+	msr	daifset, #15	/* mask interrupts (direct-EL1 entry) */
 	msr	spsel, #1
 	adrp	x0, shim_kernel_stack
 	add	x0, x0, #:lo12:shim_kernel_stack
@@ -58,7 +67,21 @@ shim_entry:				/* 0x40 */
 	b.hs	2f
 	str	xzr, [x1], #8
 	b	1b
-2:	mov	x0, x19
+2:	/* Entry marker AFTER normalization/stack/VBAR/BSS: magic +
+	 * CurrentEL + incoming x0 to the ramoops dmesg slot 0x92404000.
+	 * Immediate materialization only; x9/x10 are dead here. */
+	mov	x10, #0x4000
+	movk	x10, #0x9240, lsl #16
+	str	x19, [x10, #16]		/* incoming DTB pointer */
+	mrs	x9, CurrentEL
+	str	x9, [x10, #8]
+	mov	x9, #0x304d
+	movk	x9, #0x4533, lsl #16
+	movk	x9, #0x5452, lsl #32
+	movk	x9, #0x5952, lsl #48	/* "M30ENTRY" magic (LE memory bytes) */
+	str	x9, [x10]
+	dsb	sy
+	mov	x0, x19
 	bl	shim_main
 hang:
 	wfe

@@ -208,12 +208,21 @@ class XnuPayloadTest(unittest.TestCase):
         self.assertEqual(ram[off:off + sz], xnup)
 
 
+def shim_fixture(size: int = 1024) -> bytes:
+    """v68-contract shim fixture: EL stub encodings at slot+0."""
+    data = bytearray(size)
+    struct.pack_into("<I", data, 0, mod.V68_ENTRY_WORD)
+    for i, enc in enumerate(mod.V68_STUB_ENCODINGS):
+        struct.pack_into("<I", data, 0x40 + 4 * i, enc)
+    return bytes(data)
+
+
 class V68LayoutTest(unittest.TestCase):
     """v68 proven kernel-slot layout (recovered ios-boot.img fa3cdd88...)."""
 
     def test_v68_layout_fields_and_payload_slot(self):
         xnup = mod.build_xnup([("kernel", b"K" * 4096), ("cmdline", b"cpus=1\0")])
-        image, info = mod.build_v68_image(uboot_fixture(), xnup)
+        image, info = mod.build_v68_image(shim_fixture(), xnup)
         fields = struct.unpack_from("<10I", image, 8)
         self.assertEqual(fields[0], info["kernel_size"])
         self.assertEqual(fields[1], 0x80080000)   # kernel_addr (v68)
@@ -230,21 +239,22 @@ class V68LayoutTest(unittest.TestCase):
         self.assertEqual(image[off:off + len(xnup)], xnup)
         # Kernel ends the image: no ramdisk/DTBH/trailer sections.
         self.assertEqual(len(image), 2048 + info["kernel_size"])
-        toff, _isize, flags = struct.unpack_from("<3Q", image, 2048 + 8)
-        self.assertEqual((toff, flags), (0x80000, 0xA))
+        # No ARM64 header stamping over the executable stub.
+        self.assertEqual(struct.unpack_from("<I", image, 2048)[0], mod.V68_ENTRY_WORD)
+        self.assertNotEqual(image[2048 + 0x38:2048 + 0x3C], b"ARM\x64")
         self.assertEqual(mod.verify_v68_image(image, None), [])
 
     def test_v68_rejects_oversize_shim_and_bad_payload(self):
         xnup = mod.build_xnup([("kernel", b"K" * 64)])
-        big = uboot_fixture() + b"\0" * (mod.PAYLOAD_SLOT_OFFSET + 2048)
+        big = shim_fixture() + b"\0" * (mod.PAYLOAD_SLOT_OFFSET + 2048)
         with self.assertRaises(ValueError):
             mod.build_v68_image(big, xnup)
         with self.assertRaises(ValueError):
-            mod.build_v68_image(uboot_fixture(), b"NOPE" + b"\0" * 64)
+            mod.build_v68_image(shim_fixture(), b"NOPE" + b"\0" * 64)
 
     def test_v68_verify_rejects_wrong_kernel_addr(self):
         xnup = mod.build_xnup([("kernel", b"K" * 64)])
-        image, _info = mod.build_v68_image(uboot_fixture(), xnup)
+        image, _info = mod.build_v68_image(shim_fixture(), xnup)
         tampered = bytearray(image)
         struct.pack_into("<I", tampered, 12, 0x10008000)
         errors = mod.verify_v68_image(bytes(tampered), None)

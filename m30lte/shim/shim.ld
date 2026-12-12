@@ -10,6 +10,7 @@ SECTIONS
 	.text : { *(.text) *(.text.*) }
 	.rodata : { *(.rodata) *(.rodata.*) }
 	.data : { *(.data) *(.data.*) }
+	. = ALIGN(16);
 	_bss_start = .;
 	.bss : {
 		*(.bss)

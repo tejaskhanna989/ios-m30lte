@@ -83,10 +83,27 @@ jobs:
           python3 - <<'PY'
           import struct
           d = open('/tmp/shim.bin', 'rb').read()
-          assert d[0x38:0x3C] == b'ARM\x64', d[0x38:0x3C]
-          code0, = struct.unpack_from('<I', d, 0)
-          assert code0 & 0xFC000000 == 0x14000000, hex(code0)  # b <off>
-          print(f'shim.bin: {len(d)} bytes, ARMd ok, entry branch ok')
+          words = [struct.unpack_from('<I', d, i)[0] for i in range(0, len(d) - 3, 4)]
+          # v68 contract: slot+0 is mrs x1, CurrentEL (0xd5384241), not a
+          # branch/header. Verify raw encodings, not disassembly text.
+          assert words[0] == 0xd5384241, hex(words[0])
+          stub = {
+              0xd51c1101: 'msr hcr_el2,x1', 0xd51c211f: 'msr vttbr_el2,xzr',
+              0xd51c115f: 'msr cptr_el2,xzr', 0xd51c113f: 'msr mdcr_el2,xzr',
+              0xd51ce101: 'msr cnthctl_el2,x1', 0xd51ce07f: 'msr cntvoff_el2,xzr',
+              0xd5181001: 'msr sctlr_el1,x1', 0xd51c4021: 'msr elr_el2,x1',
+              0xd51c4001: 'msr spsr_el2,x1', 0xd69f03e0: 'eret',
+          }
+          stub_words = words[:0x80]
+          for enc, name in stub.items():
+              assert enc in stub_words, f'missing stub encoding {name} ({enc:#x})'
+          # Marker ordering: vbar_el1 msr (d518c001) and spsel (d50041bf)
+          # must precede the M30ENTRY magic materialization (d28609a9 mov).
+          assert stub_words.index(0xd518c001) < stub_words.index(0xd28609a9), 'marker before VBAR'
+          assert stub_words.index(0xd50041bf) < stub_words.index(0xd28609a9), 'marker before SPSel'
+          # No watchdog base materialization anywhere in the entry stub.
+          assert 0xf2a200c9 not in stub_words and 0x10060000 not in d, 'watchdog in entry path'
+          print(f'shim.bin: {len(d)} bytes, v68 stub encodings ok, marker ordering ok')
           PY
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'daifset' && echo 'daifset at entry ok'
           for imm in 0x304d 0x4533 0x5452 0x5952; do
@@ -94,7 +111,6 @@ jobs:
           done
           echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
-          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1006' && echo 'watchdog base immediate ok'
           # v68 entry sequence: SPSel, VBAR vectors, BSS zero loop.
           for pat in 'spsel' 'vbar_el1' 'daifset'; do
             aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q "$pat" || { echo "entry op $pat missing"; exit 1; }
@@ -285,7 +301,7 @@ jobs:
           assert (ka, tags, pg, w40, w44) == (0x80080000, 0x80000100, 2048, 0, 0x14000145)
           assert (rs, ra, ss, sa) == (0, 0, 0, 0)
           assert d[2048 + 0x20000:2048 + 0x20000 + 4] == b'XNUP'
-          assert d[2048 + 0x38:2048 + 0x3C] == b'ARM\x64'
+          assert struct.unpack_from('<I', d, 2048)[0] == 0xd5384241, 'v68 stub word missing'
           print(f'v68 image ok: {len(d)} bytes, kernel {ks}, XNUP at slot+0x20000')
           PY
           sha256sum ios-m30lte-direct-xnu-boot.img > BOOTIMG-SHA256SUMS
