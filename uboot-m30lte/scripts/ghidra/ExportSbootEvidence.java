@@ -132,6 +132,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("gotSlotXrefs", gotSlotXrefs());
         root.put("tablePageSites", tablePageSites());
         root.put("gotPageSites", gotPageSites());
+        root.put("gotRelativeReconstruction", gotRelativeReconstruction());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1008,7 +1009,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L};
+        long[] entries = {0x6654cL, 0xa18e4L, 0x66da0L, 0x677b4L, 0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L, 0x74660L, 0xa3c40L, 0xb1ed4L, 0x9dbf4L, 0x9dcbcL, 0x9dbc8L, 0x9dca4L, 0x9dbdcL, 0xaeb38L, 0xaecd0L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
@@ -1341,6 +1342,108 @@ public class ExportSbootEvidence extends GhidraScript {
             rec.put("inProgramPointerSlotsFirstPage", ptrSlots);
             out.put(pg[0], rec);
         }
+        return out;
+    }
+
+
+    // Relative-GOT reconstruction: scan GOT-region slots (file offsets
+    // 0x130000..0x140000, runtime pages 0x2130000+) and record, per slot,
+    // the raw u64 value plus each interpretation: absolute runtime
+    // pointer, program-relative offset, and slot-relative delta to each
+    // SHA table. Slots matching a crypto table under ANY interpretation
+    // get xref sites (containing function/callers/window). No guessed
+    // offsets: interpretations are labelled, raw values preserved.
+    private Map<String, Object> gotRelativeReconstruction() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Memory mem = currentProgram.getMemory();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        long progSize = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        long[] tables = {0xe7ca8L, 0x17ea2cL, 0x1a22d4L, 0x1a2a00L, 0x1b3364L, 0x180dfcL, 0x1a1f60L};
+        List<Map<String, Object>> records = new ArrayList<Map<String, Object>>();
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        byte[] buf = new byte[8];
+        int nonzero = 0;
+        for (long so = 0x130000L; so < 0x140000L; so += 8) {
+            mem.getBytes(currentProgram.getMinAddress().add(so), buf, 0, 8);
+            long v = 0;
+            for (int i = 7; i >= 0; i--) {
+                v = (v << 8) | (buf[i] & 0xffL);
+            }
+            if (v == 0) {
+                continue;
+            }
+            nonzero++;
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("slotOffset", String.format("0x%x", so));
+            rec.put("rawValue", String.format("0x%x", v));
+            boolean interesting = false;
+            if (v >= baseOff && v < baseOff + progSize) {
+                rec.put("absTargetOffset", String.format("0x%x", v - baseOff));
+                interesting = true;
+            }
+            if (v >= 0 && v < progSize) {
+                rec.put("sizeRelativeTargetOffset", String.format("0x%x", v));
+            }
+            for (long t : tables) {
+                long slotRuntime = baseOff + so;
+                long tableRuntime = baseOff + t;
+                if (v == tableRuntime - slotRuntime) {
+                    rec.put("slotRelativeTable", String.format("0x%x", t));
+                    interesting = true;
+                }
+                if (v == t) {
+                    rec.put("rawEqualsTableOffset", String.format("0x%x", t));
+                    interesting = true;
+                }
+            }
+            if (!interesting && records.size() >= 40) {
+                continue;
+            }
+            if (interesting) {
+                List<Long> pcs = adrpAddXrefs(so);
+                for (Long pc2 : adrpLoadXrefs(so)) {
+                    if (!pcs.contains(pc2)) {
+                        pcs.add(pc2);
+                    }
+                }
+                List<String> sites = new ArrayList<String>();
+                for (Long pcBox : pcs) {
+                    if (sites.size() >= 6) {
+                        break;
+                    }
+                    sites.add(String.format("0x%x", pcBox.longValue()));
+                }
+                rec.put("xrefPcs", sites);
+                rec.put("xrefCount", Integer.valueOf(pcs.size()));
+                if (!pcs.isEmpty()) {
+                    long pc = pcs.get(0).longValue();
+                    Address pcAddr = currentProgram.getMinAddress().add(pc);
+                    Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+                    if (fn != null) {
+                        rec.put("firstSiteContainingEntryOffset", off(fn.getEntryPoint()));
+                    }
+                    long startOff = Math.max(0, pc - 0x20);
+                    Address start = currentProgram.getMinAddress().add(startOff);
+                    dis.disassemble(start, null);
+                    List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+                    InstructionIterator ii = listing.getInstructions(start, true);
+                    while (ii.hasNext() && window.size() < 24) {
+                        Instruction ins = ii.next();
+                        if (ins.getAddress().subtract(currentProgram.getMinAddress()) > pc + 0x50) {
+                            break;
+                        }
+                        window.add(instructionMap(ins));
+                    }
+                    rec.put("firstSiteWindow", window);
+                }
+                records.add(rec);
+            }
+        }
+        out.put("nonzeroSlotsScanned", Integer.valueOf(nonzero));
+        out.put("records", records);
+        out.put("note", "interpretations labelled per slot; raw values preserved; "
+                + "a slot-relative/raw match alone does not prove a consumer exists");
         return out;
     }
 
