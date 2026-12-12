@@ -90,7 +90,12 @@ static unsigned long fnv1a(const unsigned char *p, unsigned long n)
 }
 static void pstore_flush(void)
 {
-	unsigned char *slot = (unsigned char *)(uintptr_t)PSTORE_SLOT_PA;
+	/* Opaque materialization: prevents the compiler from factoring the
+	 * constant destination into pooled symbol-difference constants
+	 * (.rodata.cst8 ABS64 entries), which break position independence. */
+	unsigned long slot_v = PSTORE_SLOT_PA;
+	__asm__ volatile("" : "+r"(slot_v));
+	unsigned char *slot = (unsigned char *)(uintptr_t)slot_v;
 	unsigned long total = 10 + loglen + 27;
 	unsigned long h, i;
 	static const char hexd[] = "0123456789abcdef";
