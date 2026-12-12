@@ -159,11 +159,10 @@ static u64 cells_value(const unsigned char *v, u32 len, unsigned ncells, unsigne
 
 static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 {
-	u32 off_struct, off_strings, size_strings, size_struct;
+	u32 off_struct, off_strings, size_struct;
 	const unsigned char *strings;
 	const unsigned char *p, *end;
 	char names[16][40];
-	unsigned namelen[16];
 	unsigned sp = 0;
 	int cur_cpu = -1;
 
@@ -174,7 +173,6 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 		return -1;
 	off_struct = rd32be(fdt + 8);
 	off_strings = rd32be(fdt + 12);
-	size_strings = rd32be(fdt + 32);
 	size_struct = rd32be(fdt + 36);
 	strings = fdt + off_strings;
 	p = fdt + off_struct;
@@ -190,7 +188,6 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 			if (sp >= 16) return -1;
 			memset(names[sp], 0, 40);
 			memcpy(names[sp], p, nlen < 39 ? nlen : 39);
-			namelen[sp] = nlen;
 			p += (nlen + 4) & ~3u;
 			sp++;
 			/* classify cpu nodes: parent named "cpus" */
