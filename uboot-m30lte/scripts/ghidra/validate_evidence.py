@@ -83,6 +83,8 @@ def main():
 
     assert isinstance(data.get("gotRelativeReconstruction"), dict), "gotRelativeReconstruction missing"
 
+    assert isinstance(data.get("pointerTableScan"), dict), "pointerTableScan missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)

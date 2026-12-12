@@ -133,6 +133,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("tablePageSites", tablePageSites());
         root.put("gotPageSites", gotPageSites());
         root.put("gotRelativeReconstruction", gotRelativeReconstruction());
+        root.put("pointerTableScan", pointerTableScan());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1009,7 +1010,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0x6654cL, 0xa18e4L, 0x66da0L, 0x677b4L, 0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L, 0x74660L, 0xa3c40L, 0xb1ed4L, 0x9dbf4L, 0x9dcbcL, 0x9dbc8L, 0x9dca4L, 0x9dbdcL, 0xaeb38L, 0xaecd0L};
+        long[] entries = {0xa3b10L, 0x86a2cL, 0x9e680L, 0x9f3f4L, 0xb4d6cL, 0xb2af0L, 0x6654cL, 0xa18e4L, 0x66da0L, 0x677b4L, 0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L, 0x74660L, 0xa3c40L, 0xb1ed4L, 0x9dbf4L, 0x9dcbcL, 0x9dbc8L, 0x9dca4L, 0x9dbdcL, 0xaeb38L, 0xaecd0L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
@@ -1444,6 +1445,130 @@ public class ExportSbootEvidence extends GhidraScript {
         out.put("records", records);
         out.put("note", "interpretations labelled per slot; raw values preserved; "
                 + "a slot-relative/raw match alone does not prove a consumer exists");
+        return out;
+    }
+
+
+    // Pointer-table discovery for caller-less dispatch functions: search
+    // program memory for u64/u32 slots holding the target's runtime
+    // address (minAddress+offset) or raw file offset. For each hit slot,
+    // dump neighbouring slots classified by interpretation and resolve
+    // xref sites (containing function = table consumer/dispatcher).
+    private Map<String, Object> pointerTableScan() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        long progSize = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        Memory mem = currentProgram.getMemory();
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        long[][] targets = {{0x6654cL}, {0x66da0L}};
+        String[] names = {"FUN_0206654c", "FUN_02066da0"};
+        for (int ti = 0; ti < targets.length; ti++) {
+            long tOff = targets[ti][0];
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("targetName", names[ti]);
+            rec.put("targetOffset", String.format("0x%x", tOff));
+            List<Long> slotOffs = new ArrayList<Long>();
+            for (long val : new long[]{baseOff + tOff, tOff}) {
+                for (int width : new int[]{8, 4}) {
+                    byte[] needle = new byte[width];
+                    for (int i = 0; i < width; i++) {
+                        needle[i] = (byte) ((val >>> (8 * i)) & 0xff);
+                    }
+                    Address a = mem.getMinAddress();
+                    int guard = 0;
+                    while (a != null && guard < 32) {
+                        Address found = mem.findBytes(a, needle, null, true, monitor);
+                        if (found == null) {
+                            break;
+                        }
+                        long so = found.subtract(currentProgram.getMinAddress());
+                        if ((width == 8 && (so & 7) == 0) || width == 4) {
+                            if (!slotOffs.contains(Long.valueOf(so))) {
+                                slotOffs.add(Long.valueOf(so));
+                            }
+                        }
+                        a = found.add(width);
+                        guard++;
+                    }
+                }
+            }
+            rec.put("slotOffsets", slotOffs.stream().map(x -> String.format("0x%x", x.longValue())).collect(java.util.stream.Collectors.toList()));
+            List<Map<String, Object>> hits = new ArrayList<Map<String, Object>>();
+            byte[] buf8 = new byte[8];
+            for (Long slotBox : slotOffs) {
+                long slotOff = slotBox.longValue();
+                Map<String, Object> hit = new LinkedHashMap<String, Object>();
+                hit.put("slotOffset", String.format("0x%x", slotOff));
+                List<String> neigh = new ArrayList<String>();
+                for (long no = slotOff - 80; no <= slotOff + 80; no += 8) {
+                    if (no < 0 || no + 8 > progSize) {
+                        continue;
+                    }
+                    mem.getBytes(currentProgram.getMinAddress().add(no), buf8, 0, 8);
+                    long v = 0;
+                    for (int i = 7; i >= 0; i--) {
+                        v = (v << 8) | (buf8[i] & 0xffL);
+                    }
+                    String cls;
+                    if (v == baseOff + tOff || v == tOff) {
+                        cls = "TARGET";
+                    } else if (v >= baseOff && v < baseOff + progSize) {
+                        cls = "fn->0x" + Long.toHexString(v - baseOff);
+                    } else if (v == 0) {
+                        cls = "zero";
+                    } else if (v >= 0 && v < 0x100000L) {
+                        cls = "small";
+                    } else {
+                        cls = "other";
+                    }
+                    neigh.add(String.format("0x%x=%x(%s)", no, v, cls));
+                }
+                hit.put("neighbors", neigh);
+                List<Long> pcs = adrpAddXrefs(slotOff);
+                for (Long pc2 : adrpLoadXrefs(slotOff)) {
+                    if (!pcs.contains(pc2)) {
+                        pcs.add(pc2);
+                    }
+                }
+                hit.put("xrefCount", Integer.valueOf(pcs.size()));
+                List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+                for (Long pcBox : pcs) {
+                    if (sites.size() >= 4) {
+                        break;
+                    }
+                    long pc = pcBox.longValue();
+                    Map<String, Object> site = new LinkedHashMap<String, Object>();
+                    site.put("pcOffset", String.format("0x%x", pc));
+                    Address pcAddr = currentProgram.getMinAddress().add(pc);
+                    Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+                    if (fn != null) {
+                        site.put("containingFunction", fn.getName());
+                        site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                    }
+                    long startOff = Math.max(0, pc - 0x20);
+                    Address start = currentProgram.getMinAddress().add(startOff);
+                    dis.disassemble(start, null);
+                    List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+                    InstructionIterator ii = listing.getInstructions(start, true);
+                    while (ii.hasNext() && window.size() < 24) {
+                        Instruction ins = ii.next();
+                        if (ins.getAddress().subtract(currentProgram.getMinAddress()) > pc + 0x50) {
+                            break;
+                        }
+                        window.add(instructionMap(ins));
+                    }
+                    site.put("window", window);
+                    sites.add(site);
+                }
+                hit.put("sites", sites);
+                hits.add(hit);
+            }
+            rec.put("hits", hits);
+            out.put(names[ti], rec);
+        }
+        out.put("note", "slot = file offset of pointer-sized entry; neighbors classified "
+                + "TARGET / fn->fileOffset / zero / small / other; xref sites resolve table consumer");
         return out;
     }
 
