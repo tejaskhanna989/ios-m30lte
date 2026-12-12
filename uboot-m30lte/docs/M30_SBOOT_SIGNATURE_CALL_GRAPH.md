@@ -76,3 +76,14 @@ or offset-based entries). Conclusion unchanged and narrowed: **no
 crypto consumer is proven reachable from the examined BOOT path, and
 the packed-constant hits at 0x17e000+ are not proven to be tables
 consumed by traced code.** Global reachability: **UNKNOWN**.
+
+## Update (run 48999445823)
+Relative-GOT reconstruction (`gotRelativeReconstruction`): 1537 nonzero
+GOT-region slots scanned; **none** contains a SHA-256/SHA-1 table
+address under absolute, size-relative, slot-relative, or raw-equals
+interpretations, and none contains an in-program absolute pointer.
+Combined with zero ADD/LDR/MOVIMM/page xrefs to the tables, **no crypto
+consumer is proven reachable** from the traced BOOT path; global
+reachability remains **UNKNOWN** because runtime relocation of GOT
+contents cannot be reconstructed from the file image alone.
+`SECURE_BOOT_POLICY` remains null/UNKNOWN.

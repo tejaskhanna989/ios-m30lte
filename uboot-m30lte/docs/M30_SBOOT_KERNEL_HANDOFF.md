@@ -89,3 +89,24 @@ GOT double-deref. The kernel load/jump must lie above FUN_0206654c /
 FUN_020a1524 chain or in untraced callees -- still **UNKNOWN**.
 Next: deep FUN_0206654c, FUN_020a1524's caller FUN_020a18e4, and
 FUN_0209ffa4 callees 0x74660/0xa3c40/0xb1ed4.
+
+## Update (run 48999445823)
+Dispatcher FUN_0206654c (1976 B) deep-exported: callees include
+FUN_020a18e4, FUN_0209ffa4, FUN_020a1d30, 0xb1ed4 and ~60 others;
+its only indirect sites are GOT double-deref callbacks (`blr x0`
+@0x66934 via GOT page 0x2130000+0xf28; `blr x2` @0x66ae4 via
+0x2131000+0x48). **No direct callers exist in sweep references** --
+FUN_0206654c is entered via a function-pointer/dispatch table, whose
+location is the next unresolved edge. FUN_020a18e4 (1100 B) is called
+only from FUN_0206654c @0x66680; FUN_02066da0 has no sweep callers;
+FUN_020677b4 caller site @0x624cc lies outside any sweep function.
+Remaining callees deep-exported (0x74660, 0xa3c40, 0xb1ed4, 0x9dbf4
+cluster, 0xaeb38, 0xaecd0): all small helpers, no kernel-jump-shaped
+indirect branch, no image parsing. Relative-GOT reconstruction over
+slots 0x130000-0x140000: 1537 nonzero slots, **zero** matching any
+interpretation (absolute runtime, size-relative, slot-relative to SHA
+tables, raw-equals-table-offset) -- file-image GOT slots do not encode
+table pointers under these models. **Kernel transfer remains UNKNOWN.**
+Unresolved edges: (1) dispatch table invoking FUN_0206654c (and siblings
+with no direct callers), (2) untraced dispatcher callees (0xa3b10,
+0x86a2c, 0x9e680, 0xb4d6c, ...), (3) PIC-relative crypto consumption.
