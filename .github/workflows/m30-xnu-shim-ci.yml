@@ -133,7 +133,9 @@ jobs:
         run: |
           set +e
           python3 --version
-          python3 tools/boards.py list > /tmp/boards.log 2>&1; echo "list rc=$?"
+          ls -la arch/arm64/boot/dts/ >> /tmp/boards.log 2>&1
+          find arch/arm64/boot/dts -name 'board.dts' >> /tmp/boards.log 2>&1
+          python3 tools/boards.py list >> /tmp/boards.log 2>&1; echo "list rc=$?"
           python3 tools/boards.py check >> /tmp/boards.log 2>&1; echo "check rc=$?" >> /tmp/boards.log
           cat /tmp/boards.log
           python3 - /tmp/boards.log <<'PY'
