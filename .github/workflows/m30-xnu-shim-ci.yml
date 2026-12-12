@@ -66,6 +66,7 @@ jobs:
           brc=$?
           if [ -f /tmp/shim-abs64-failed ]; then brc=1; fi
           cat /tmp/shim-build.log
+          ls -la /tmp/shim.elf /tmp/entry.o /tmp/loader.o >> /tmp/shim-build.log 2>&1
           if [ $brc -ne 0 ]; then
             python3 - /tmp/shim-build.log <<'PY'
           import pathlib, sys
