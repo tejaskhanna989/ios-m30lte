@@ -527,6 +527,7 @@ def build_v68_image(shim: bytes, xnup_data: bytes,
         "payload_offset_in_image": PAGE_SIZE + PAYLOAD_SLOT_OFFSET,
         "payload_size": len(xnup_data),
         "ramdisk_size": 0,
+        "dtb_size": 0,
         "total_size": len(image),
         "page_size": PAGE_SIZE,
         "header_version": 0,
@@ -689,7 +690,7 @@ def main() -> int:
     a.output.write_bytes(image)
     digest = hashlib.sha256(image).hexdigest()
     print(f"{a.output}: {info['total_size']} bytes; kernel {info['kernel_size']} "
-          f"(U-Boot {info['uboot_size']}), DTB {info['dtb_size']} bytes, "
+          f"(U-Boot {info['uboot_size']}), DTB {info.get('dtb_size', 0)} bytes, "
           f"ramdisk {info['ramdisk_size']} bytes")
     print(f"format={a.format} kernel_addr=0x{info['kernel_addr']:08x} "
           f"ramdisk_addr=0x{info['ramdisk_addr']:08x} "
