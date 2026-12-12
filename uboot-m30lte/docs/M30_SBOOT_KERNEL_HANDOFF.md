@@ -110,3 +110,26 @@ table pointers under these models. **Kernel transfer remains UNKNOWN.**
 Unresolved edges: (1) dispatch table invoking FUN_0206654c (and siblings
 with no direct callers), (2) untraced dispatcher callees (0xa3b10,
 0x86a2c, 0x9e680, 0xb4d6c, ...), (3) PIC-relative crypto consumption.
+
+## Update (runs 49002048810 / 49002368962)
+Dispatch-entry discovery (`pointerTableScan`, `entryRefScan`):
+- **Zero** u64/u32 slots anywhere in the image contain the runtime
+  (0x2000000+off) or raw-offset address of FUN_0206654c or FUN_02066da0.
+- **Zero** computed-address references (ADRP+ADD, ADRP+LDR imm/reg,
+  MOVZ/MOVK pairs, reference-manager) target either entry. Positive
+  control: FUN_0209fc18 resolves 4 refs by the same scans.
+- Preceding-bytes windows: FUN_0206654c is preceded by an unconditional
+  branch away (`b 0x020b1d30` @0x66548); FUN_02066da0 by `ret` @0x66d9c.
+  Neither is reached by fallthrough.
+- Conclusion: these entry points are invoked through a **runtime-
+  constructed pointer** (relocated dispatch table populated at load, or
+  base+delta computation whose slot form was not among the searched
+  interpretations). The dispatch-table owner is **UNKNOWN**; the exact
+  unresolved edge is the relocation/population mechanism for that
+  table. Deep-exported priority callees (0xa3b10, 0x86a2c, 0x9e680,
+  0x9f3f4, 0xb4d6c, 0xb2af0) are small dispatcher helpers with no
+  image parsing, allocation/copy, hash, or kernel-transfer shapes.
+- Next: slot-relative GOT scan targeted at 0x6654c (value == target -
+  slotRuntime under signed delta), and deep-export of FUN_0206654c's
+  remaining ~55 callees prioritising bulk-copy-shaped helpers
+  (0x7e800-family) and any `br` with kernel-entry provenance.
