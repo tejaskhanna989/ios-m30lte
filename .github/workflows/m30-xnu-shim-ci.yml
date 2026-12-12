@@ -86,10 +86,13 @@ jobs:
           assert d[0x38:0x3C] == b'ARM\x64', d[0x38:0x3C]
           code0, = struct.unpack_from('<I', d, 0)
           assert code0 & 0xFC000000 == 0x14000000, hex(code0)  # b <off>
-          assert b'M30ENTRY' in d, 'entry marker magic missing'
-          print(f'shim.bin: {len(d)} bytes, ARMd ok, entry branch ok, M30ENTRY marker ok')
+          print(f'shim.bin: {len(d)} bytes, ARMd ok, entry branch ok')
           PY
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'daifset' && echo 'daifset at entry ok'
+          for imm in 0x304d 0x4533 0x5452 0x5952; do
+            aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q "$imm" || { echo "marker immediate $imm missing"; exit 1; }
+          done
+          echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1006' && echo 'watchdog base immediate ok'
 
