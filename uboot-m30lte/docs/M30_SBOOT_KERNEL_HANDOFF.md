@@ -133,3 +133,23 @@ Dispatch-entry discovery (`pointerTableScan`, `entryRefScan`):
   slotRuntime under signed delta), and deep-export of FUN_0206654c's
   remaining ~55 callees prioritising bulk-copy-shaped helpers
   (0x7e800-family) and any `br` with kernel-entry provenance.
+
+## Update (run 49006113846)
+Slot-relative dispatch scan (`slotRelativeScan`): full-image byte scan
+(1,972,752 B coverage, alignments 0-7, signed u32/u64, both
+`target-slot` and `slot-target` deltas) -- **zero hits** for
+FUN_0206654c and FUN_02066da0. Combined with zero absolute/raw pointer
+slots, zero GOT table slots, and zero ADD/LDR/MOVIMM computed refs, no
+static file-image encoding references these entries at all. Entry must
+be runtime-constructed (relocated/populated dispatch table or
+BL1-provided handoff structure); mechanism **UNKNOWN**.
+Dispatcher callees deep-exported: 0x7e800 is a generic memcpy
+(alignment prologue, byte/word loops, no callees) used pervasively --
+no traced call connects it to a boot-image source/kernel destination,
+so it is **not** classified as a kernel loader. Remaining callees are
+tiny global setters (store x0 to 0x23de000/0x23d8000 slots), PMU MMIO
+pokes (0x11c80820 region), and small init helpers. FUN_0206654c is an
+early platform-init dispatcher. **Kernel transfer remains UNKNOWN**;
+unresolved edges: (1) runtime dispatch-table population mechanism,
+(2) untraced dispatcher callees beyond the priority set,
+(3) PIC/GOT-relative crypto consumption.
