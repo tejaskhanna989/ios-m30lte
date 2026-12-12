@@ -130,6 +130,8 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("cryptoTableXrefs", cryptoTableXrefs());
         root.put("handoffCalleesDeep", handoffCalleesDeep());
         root.put("gotSlotXrefs", gotSlotXrefs());
+        root.put("tablePageSites", tablePageSites());
+        root.put("gotPageSites", gotPageSites());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1006,7 +1008,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L};
+        long[] entries = {0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
@@ -1214,6 +1216,131 @@ public class ExportSbootEvidence extends GhidraScript {
         }
         out.put("note", "u64 slot search over program memory for runtime (base+off) "
                 + "and raw file-offset table addresses; xrefs via ADD+LDR scans");
+        return out;
+    }
+
+
+    // All ADRP sites targeting a given file-offset page (any following
+    // addressing form), with containing function/callers/window. This
+    // widens the net beyond ADD/LDR/MOVIMM exact forms: if a table page
+    // is never ADRP-targeted at all, it is not directly addressed.
+    private List<Long> adrpPageSites(long targetPageOff) throws Exception {
+        List<Long> out = new ArrayList<Long>();
+        long size = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        for (long pc = 0; pc + 4 <= size; pc += 4) {
+            int w = wordAt(pc);
+            if ((w & 0x9f000000) != 0x90000000) {
+                continue;
+            }
+            long imm = (((long) ((w >>> 5) & 0x7ffff)) << 2) | ((w >>> 29) & 0x3);
+            if ((imm & (1l << 20)) != 0) {
+                imm -= (1l << 21);
+            }
+            long page = (pc & ~0xfffl) + imm * 4096l;
+            if (page == targetPageOff) {
+                out.add(Long.valueOf(pc));
+            }
+        }
+        return out;
+    }
+
+    private Map<String, Object> pageSitesFor(String label, long pageOff, int maxSites) throws Exception {
+        Map<String, Object> rec = new LinkedHashMap<String, Object>();
+        rec.put("pageOffset", String.format("0x%x", pageOff));
+        List<Long> pcs = adrpPageSites(pageOff);
+        rec.put("adrpSiteCount", Integer.valueOf(pcs.size()));
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+        for (Long pcBox : pcs) {
+            if (sites.size() >= maxSites) {
+                break;
+            }
+            long pc = pcBox.longValue();
+            Map<String, Object> site = new LinkedHashMap<String, Object>();
+            site.put("pcOffset", String.format("0x%x", pc));
+            Address pcAddr = currentProgram.getMinAddress().add(pc);
+            Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+            if (fn != null) {
+                site.put("containingFunction", fn.getName());
+                site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                List<String> callers = new ArrayList<String>();
+                ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(fn.getEntryPoint());
+                while (refs.hasNext() && callers.size() < 8) {
+                    Reference r = refs.next();
+                    if (r.getReferenceType().isCall() || r.getReferenceType().isJump()) {
+                        Function cf = currentProgram.getFunctionManager().getFunctionContaining(r.getFromAddress());
+                        callers.add(cf == null ? off(r.getFromAddress()) : off(cf.getEntryPoint()));
+                    }
+                }
+                site.put("containingCallers", callers);
+            }
+            long startOff = Math.max(0, pc - 0x20);
+            Address start = currentProgram.getMinAddress().add(startOff);
+            dis.disassemble(start, null);
+            List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+            InstructionIterator ii = listing.getInstructions(start, true);
+            while (ii.hasNext() && window.size() < 24) {
+                Instruction ins = ii.next();
+                long o = ins.getAddress().subtract(currentProgram.getMinAddress());
+                if (o > pc + 0x50) {
+                    break;
+                }
+                window.add(instructionMap(ins));
+            }
+            site.put("window", window);
+            sites.add(site);
+        }
+        rec.put("sites", sites);
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put(label, rec);
+        return out;
+    }
+
+    private Map<String, Object> tablePageSites() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String[][] tables = {
+            {"sha256_K_page_0xe7000", "e7000"}, {"sha256_H_page_0x17e000", "17e000"},
+            {"sha256_H_page_0x1a2000", "1a2000"}, {"sha256_H_page_0x1b3000", "1b3000"},
+            {"sha1_K_page_0x180000", "180000"}, {"sha1_K_page_0x1a1000", "1a1000"},
+        };
+        for (String[] t : tables) {
+            out.putAll(pageSitesFor(t[0], Long.parseLong(t[1], 16), 6));
+        }
+        return out;
+    }
+
+    private Map<String, Object> gotPageSites() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        // Runtime GOT pages observed in provenance windows: 0x2130000,
+        // 0x2131000, 0x2132000 -> file offsets (base 0x2000000):
+        String[][] pages = {
+            {"got_page_0x2130000", "130000"}, {"got_page_0x2131000", "131000"},
+            {"got_page_0x2132000", "132000"},
+        };
+        Memory mem = currentProgram.getMemory();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        long progSize = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        for (String[] pg : pages) {
+            long pageOff = Long.parseLong(pg[1], 16);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> rec = (Map<String, Object>) pageSitesFor(pg[0], pageOff, 4).get(pg[0]);
+            // GOT slot values in this page that point into the program.
+            List<String> ptrSlots = new ArrayList<String>();
+            byte[] buf = new byte[8];
+            for (long so = pageOff; so < pageOff + 0x1000 && ptrSlots.size() < 24; so += 8) {
+                mem.getBytes(currentProgram.getMinAddress().add(so), buf, 0, 8);
+                long v = 0;
+                for (int i = 7; i >= 0; i--) {
+                    v = (v << 8) | (buf[i] & 0xffL);
+                }
+                if (v >= baseOff && v < baseOff + progSize) {
+                    ptrSlots.add(String.format("0x%x->0x%x", so, v - baseOff));
+                }
+            }
+            rec.put("inProgramPointerSlotsFirstPage", ptrSlots);
+            out.put(pg[0], rec);
+        }
         return out;
     }
 

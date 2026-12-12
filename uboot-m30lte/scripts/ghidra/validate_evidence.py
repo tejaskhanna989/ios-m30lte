@@ -78,6 +78,9 @@ def main():
 
     assert isinstance(data.get("gotSlotXrefs"), dict), "gotSlotXrefs missing"
 
+    assert isinstance(data.get("tablePageSites"), dict), "tablePageSites missing"
+    assert isinstance(data.get("gotPageSites"), dict), "gotPageSites missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
