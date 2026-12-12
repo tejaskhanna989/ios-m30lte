@@ -1689,7 +1689,7 @@ public class ExportSbootEvidence extends GhidraScript {
         }
         long[][] targs = {{0x6654cL}, {0x66da0L}};
         String[] names = {"FUN_0206654c", "FUN_02066da0"};
-        FunctionManager fm = currentProgram.getFunctionManager();
+        ghidra.program.model.listing.FunctionManager fm = currentProgram.getFunctionManager();
         for (int ti = 0; ti < targs.length; ti++) {
             long tOff = targs[ti][0];
             long tRun = baseOff + tOff;
