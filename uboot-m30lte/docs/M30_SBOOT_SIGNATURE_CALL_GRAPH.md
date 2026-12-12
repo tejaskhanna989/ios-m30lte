@@ -60,3 +60,19 @@ proven reachable**; tables are presumably consumed via GOT-base-relative
 (PIC) addressing that this file-image scan cannot resolve. Global
 reachability remains **UNKNOWN** -- absence of file-image references is
 not proof of runtime unreachability. `SECURE_BOOT_POLICY` stays null.
+
+## Update (run 48998646243)
+Page-level ADRP scan (`tablePageSites`): SHA-256 K page 0xe7000 has 96
+ADRP sites, but sampled windows reference in-page string offsets
+(#0x18, #0x68, error-path `mov w0,#-1`) -- the string-pool page, not the
+K table at in-page offset 0xca8 (exact-offset refs remain zero under
+ADD, LDR-imm, LDR-reg, and MOVZ/MOVK scans). H-table pages 0x1a2000 /
+0x1b3000 and SHA-1 pages 0x180000 / 0x1a1000 have **zero** ADRP sites;
+page 0x17e000 hits lie in swept data (nonsense instruction stream), not
+code. GOT pages 0x2130000/1000/2000 have many ADRP sites (99/415/383)
+but zero in-program pointer slots in their first page -- file-image GOT
+slots do not contain absolute code/table pointers (runtime relocation
+or offset-based entries). Conclusion unchanged and narrowed: **no
+crypto consumer is proven reachable from the examined BOOT path, and
+the packed-constant hits at 0x17e000+ are not proven to be tables
+consumed by traced code.** Global reachability: **UNKNOWN**.

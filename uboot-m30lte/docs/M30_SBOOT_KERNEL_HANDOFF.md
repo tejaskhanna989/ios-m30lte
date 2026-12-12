@@ -72,3 +72,20 @@ FUN_0209fc18, (2) PIC/GOT-relative crypto-table access (slots contain
 no absolute pointers in the file image; consumers may compute table
 addresses from a GOT base register), (3) untraced callees of
 FUN_020b08bc/FUN_020aee44 outside the deep set.
+
+## Update (run 48998646243)
+Upward chain extended: FUN_0209fc18 callers are FUN_020a1524 (0xa1628),
+FUN_0209ffa4 (0xa0114, 0xa01c0), FUN_020a1d30 (0xa21d4). Deep evidence:
+FUN_020a1524 (312B; callees incl. 0x9fc18, 0x9ffa4; one ops-callback
+blr x2 @0xa15e0, provenance `ldr x2,[x1,#0x190]`), FUN_0209ffa4 (620B;
+callers incl. FUN_020a1524, FUN_0206654c x2, FUN_02068f5c, FUN_020a0210;
+blr sites are struct-field/GOT callback loads), FUN_020a1d30 (2060B;
+callers FUN_0206654c, FUN_020a253c; blr x0 sites load target from
+`[x24+0x158]`/`[x24+0x160]` struct fields). FUN_0206654c is a common
+caller of FUN_0209ffa4 and FUN_020a1d30 (dispatch-level convergence).
+**No kernel-transfer-shaped branch exists in any traced function**;
+every indirect target register's provenance is an ops-struct field or
+GOT double-deref. The kernel load/jump must lie above FUN_0206654c /
+FUN_020a1524 chain or in untraced callees -- still **UNKNOWN**.
+Next: deep FUN_0206654c, FUN_020a1524's caller FUN_020a18e4, and
+FUN_0209ffa4 callees 0x74660/0xa3c40/0xb1ed4.

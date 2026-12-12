@@ -38,3 +38,11 @@ level. Next: xref-to-crypto-table scan + handoff-callee windows
 (linked from the signature/handoff docs) to identify the executed
 parser/verifier functions by their callees rather than their strings.
 
+## Update (run 48998646243)
+Upward tracing (FUN_020a1524 / FUN_0209ffa4 / FUN_020a1d30 deep-exported)
+shows PIT/boot-device handling and ops callbacks only; no image/header
+parsing code referencing ANDROID!/kernel-size strings was reached (both
+remain zero-xref). The executed Android-header parser is still
+**UNKNOWN**; it is not in the FUN_0209fc18 upward chain examined so far.
+Manifest fields SBOOT_IMAGE_FORMAT, SECURE_BOOT_POLICY,
+UBOOT_ENTRY_ADDRESS, ENTRY_EL_CACHE_STATE remain UNKNOWN/null.
