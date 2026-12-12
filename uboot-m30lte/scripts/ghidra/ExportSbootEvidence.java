@@ -129,6 +129,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("cryptoSiteFunctions", cryptoSiteFunctions());
         root.put("cryptoTableXrefs", cryptoTableXrefs());
         root.put("handoffCalleesDeep", handoffCalleesDeep());
+        root.put("gotSlotXrefs", gotSlotXrefs());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1005,7 +1006,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
+        long[] entries = {0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
@@ -1064,6 +1065,30 @@ public class ExportSbootEvidence extends GhidraScript {
                         cur = listing.getInstructionAfter(cur.getAddress());
                     }
                     ib.put("after", after);
+                    // Provenance: prior writes to the branch target register
+                    // (string-level dest match on the mnemonic operand 1).
+                    List<String> prov = new ArrayList<String>();
+                    String tgtReg = null;
+                    String[] parts = ins.toString().trim().split("\s+");
+                    if (parts.length > 1) {
+                        tgtReg = parts[1].split(",")[0].trim();
+                    }
+                    if (tgtReg != null) {
+                        InstructionIterator pit = listing.getInstructions(fn.getBody(), true);
+                        while (pit.hasNext()) {
+                            Instruction pi2 = pit.next();
+                            if (pi2.getAddress().compareTo(ins.getAddress()) >= 0) {
+                                break;
+                            }
+                            String t2 = pi2.toString();
+                            String[] p2 = t2.trim().split("\s+");
+                            if (p2.length > 1 && p2[1].startsWith(tgtReg + ",")) {
+                                prov.add(off(pi2.getAddress()) + ": " + t2);
+                            }
+                        }
+                    }
+                    ib.put("targetRegister", tgtReg);
+                    ib.put("targetProvenance", prov);
                     if (indirect.size() < 32) {
                         indirect.add(ib);
                     }
@@ -1079,6 +1104,116 @@ public class ExportSbootEvidence extends GhidraScript {
         out.put("functions", outList);
         out.put("note", "sweep-function boundaries; indirect sites are transfer "
                 + "candidates -- register provenance must be read from before-windows");
+        return out;
+    }
+
+
+    // GOT-indirection resolution for crypto tables: find u64 slots holding
+    // each table's runtime address (minAddress + file offset) or raw file
+    // offset, then ADRP+LDR/ADD references to those slots with containing
+    // functions/callers/windows. Zero across all forms is reported as-is.
+    private Map<String, Object> gotSlotXrefs() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String[][] tables = {
+            {"sha256_K_0xe7ca8", "e7ca8"}, {"sha256_H_0x17ea2c", "17ea2c"},
+            {"sha256_H_0x1a22d4", "1a22d4"}, {"sha256_H_0x1a2a00", "1a2a00"},
+            {"sha256_H_0x1b3364", "1b3364"}, {"sha1_K_0x180dfc", "180dfc"},
+            {"sha1_K_0x1a1f60", "1a1f60"},
+        };
+        Memory mem = currentProgram.getMemory();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        for (String[] t : tables) {
+            long tableOff = Long.parseLong(t[1], 16);
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            List<Long> slotOffs = new ArrayList<Long>();
+            for (long val : new long[]{baseOff + tableOff, tableOff}) {
+                byte[] needle = new byte[8];
+                for (int i = 0; i < 8; i++) {
+                    needle[i] = (byte) ((val >>> (8 * i)) & 0xff);
+                }
+                Address a = mem.getMinAddress();
+                int guard = 0;
+                while (a != null && guard < 32) {
+                    Address found = mem.findBytes(a, needle, null, true, monitor);
+                    if (found == null) {
+                        break;
+                    }
+                    long so = found.subtract(currentProgram.getMinAddress());
+                    if (!slotOffs.contains(Long.valueOf(so))) {
+                        slotOffs.add(Long.valueOf(so));
+                    }
+                    a = found.add(8);
+                    guard++;
+                }
+            }
+            List<String> slotStrs = new ArrayList<String>();
+            for (Long so : slotOffs) {
+                slotStrs.add(String.format("0x%x", so.longValue()));
+            }
+            rec.put("gotSlots", slotStrs);
+            List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+            for (Long slotBox : slotOffs) {
+                long slotOff = slotBox.longValue();
+                List<Long> pcs = adrpAddXrefs(slotOff);
+                for (Long pc2 : adrpLoadXrefs(slotOff)) {
+                    if (!pcs.contains(pc2)) {
+                        pcs.add(pc2);
+                    }
+                }
+                for (Long pcBox : pcs) {
+                    if (sites.size() >= 6) {
+                        break;
+                    }
+                    long pc = pcBox.longValue();
+                    Map<String, Object> site = new LinkedHashMap<String, Object>();
+                    site.put("slotOffset", String.format("0x%x", slotOff));
+                    site.put("pcOffset", String.format("0x%x", pc));
+                    Address pcAddr = currentProgram.getMinAddress().add(pc);
+                    Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+                    if (fn != null) {
+                        site.put("containingFunction", fn.getName());
+                        site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                        List<Map<String, Object>> callers = new ArrayList<Map<String, Object>>();
+                        ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(fn.getEntryPoint());
+                        while (refs.hasNext() && callers.size() < 12) {
+                            Reference r = refs.next();
+                            if (r.getReferenceType().isCall() || r.getReferenceType().isJump()) {
+                                Map<String, Object> c = new LinkedHashMap<String, Object>();
+                                c.put("fromOffset", off(r.getFromAddress()));
+                                Function cf = currentProgram.getFunctionManager().getFunctionContaining(r.getFromAddress());
+                                if (cf != null) {
+                                    c.put("callerEntryOffset", off(cf.getEntryPoint()));
+                                }
+                                callers.add(c);
+                            }
+                        }
+                        site.put("callers", callers);
+                    }
+                    long startOff = Math.max(0, pc - 0x40);
+                    Address start = currentProgram.getMinAddress().add(startOff);
+                    dis.disassemble(start, null);
+                    List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+                    InstructionIterator ii = listing.getInstructions(start, true);
+                    while (ii.hasNext() && window.size() < 48) {
+                        Instruction ins = ii.next();
+                        long o = ins.getAddress().subtract(currentProgram.getMinAddress());
+                        if (o > pc + 0x80) {
+                            break;
+                        }
+                        window.add(instructionMap(ins));
+                    }
+                    site.put("window", window);
+                    sites.add(site);
+                }
+            }
+            rec.put("sites", sites);
+            rec.put("slotCount", Integer.valueOf(slotOffs.size()));
+            out.put(t[0], rec);
+        }
+        out.put("note", "u64 slot search over program memory for runtime (base+off) "
+                + "and raw file-offset table addresses; xrefs via ADD+LDR scans");
         return out;
     }
 

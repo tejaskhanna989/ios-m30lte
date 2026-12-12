@@ -76,6 +76,8 @@ def main():
     hcd = data.get("handoffCalleesDeep")
     assert isinstance(hcd, dict) and isinstance(hcd.get("functions"), list), "handoffCalleesDeep missing"
 
+    assert isinstance(data.get("gotSlotXrefs"), dict), "gotSlotXrefs missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
