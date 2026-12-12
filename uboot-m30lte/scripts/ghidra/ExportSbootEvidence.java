@@ -662,6 +662,56 @@ public class ExportSbootEvidence extends GhidraScript {
         return out;
     }
 
+
+    // MOVZ/MOVK immediate-materialization xrefs: pairs of wide-immediate
+    // moves into the same register whose combined imm16 chunks equal the
+    // target's runtime address (image base + file offset) or file offset.
+    private List<Long> movImmXrefs(long targetOffset) throws Exception {
+        List<Long> out = new ArrayList<Long>();
+        long size = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        long base = currentProgram.getMinAddress().getOffset();
+        long[] targets = {targetOffset, base + targetOffset};
+        for (long pc = 0; pc + 4 <= size; pc += 4) {
+            int w = wordAt(pc);
+            int opc = (w >>> 29) & 0x3;
+            if (opc != 2 && opc != 3) {
+                continue; // MOVZ=2, MOVK=3 (wide immediate)
+            }
+            if (((w >>> 23) & 0x3f) == 0x25) {
+                continue; // 32-bit forms handled by same imm field below
+            }
+            int rd = w & 0x1f;
+            int hw = (w >>> 21) & 0x3;
+            long chunk = (w >>> 5) & 0xffff;
+            for (long t : targets) {
+                if (((t >>> (16 * hw)) & 0xffff) != chunk) {
+                    continue;
+                }
+                // look for the complementary chunk into same reg nearby
+                for (int k = 1; k <= 4 && pc + 4l * k + 4 <= size; k++) {
+                    int w2 = wordAt(pc + 4l * k);
+                    int opc2 = (w2 >>> 29) & 0x3;
+                    if (opc2 != 2 && opc2 != 3) {
+                        continue;
+                    }
+                    if ((w2 & 0x1f) != rd) {
+                        continue;
+                    }
+                    int hw2 = (w2 >>> 21) & 0x3;
+                    long chunk2 = (w2 >>> 5) & 0xffff;
+                    if (hw2 != hw && ((t >>> (16 * hw2)) & 0xffff) == chunk2) {
+                        out.add(Long.valueOf(pc));
+                        break;
+                    }
+                }
+                if (!out.isEmpty() && out.get(out.size() - 1).longValue() == pc) {
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
     private Map<String, Object> anchorWindows() throws Exception {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         String[] needles = {
@@ -890,6 +940,11 @@ public class ExportSbootEvidence extends GhidraScript {
                     pcs.add(pc2);
                 }
             }
+            for (Long pc2 : movImmXrefs(targetOff)) {
+                if (!pcs.contains(pc2)) {
+                    pcs.add(pc2);
+                }
+            }
             rec.put("tableOffset", "0x" + t[1]);
             rec.put("xrefCount", Integer.valueOf(pcs.size()));
             List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
@@ -950,7 +1005,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
+        long[] entries = {0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
