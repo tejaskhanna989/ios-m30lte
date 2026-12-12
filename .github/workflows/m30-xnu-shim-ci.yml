@@ -102,7 +102,7 @@ jobs:
           assert stub_words.index(0xd518c001) < stub_words.index(0xd28609a9), 'marker before VBAR'
           assert stub_words.index(0xd50041bf) < stub_words.index(0xd28609a9), 'marker before SPSel'
           # No watchdog base materialization anywhere in the entry stub.
-          assert 0xf2a200c9 not in stub_words and 0x10060000 not in d, 'watchdog in entry path'
+          assert 0xf2a200c9 not in stub_words and struct.pack('<I', 0x10060000) not in d, 'watchdog in entry path'
           print(f'shim.bin: {len(d)} bytes, v68 stub encodings ok, marker ordering ok')
           PY
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'daifset' && echo 'daifset at entry ok'
