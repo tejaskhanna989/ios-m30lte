@@ -110,7 +110,7 @@ jobs:
           assert (0xd2a2710e in stub_words) or (0xf2a2710e in stub_words) or _uart_cands, \
               f"UART2 base materialization missing; imm1382-x10 candidates={_uart_cands} words[0x40:0x60]={[hex(w) for w in words[0x40:0x60]]}"  # movz/movk encodings
           assert 0x528009a9 in words[:0x100], "diagnostic 'M' mov missing"
-          assert 0x710005eb in words[:0x100], 'bounded poll subs missing'
+          assert 0x7100056b in words[:0x100], 'bounded poll subs missing'
           assert words[:0x100].index(0xd28609a9) < words[:0x100].index(0x528009a9), 'UART diag before marker'
           print(f'shim.bin: {len(d)} bytes, v68 stub encodings ok, marker ordering ok')
           PY
