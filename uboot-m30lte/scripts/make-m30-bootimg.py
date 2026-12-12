@@ -532,7 +532,13 @@ def build_v68_image(shim: bytes, xnup_data: bytes,
         V68_NAME, encoded, b"\0" * 32, b"",
     )
     assert len(header) == 1632  # v0-style header; page padding follows
-    image = pad(header) + kernel
+    # The proven v68 packer stores SHA1(kernel slot) at header offset
+    # 1600 (tail of extra_cmdline; verified byte-exact on fa3cdd88...).
+    # Reproduce it: this eliminates the only header difference between
+    # our image and the proven one besides kernel_size.
+    header = bytearray(header)
+    header[1600:1620] = hashlib.sha1(kernel).digest()
+    image = pad(bytes(header)) + kernel
     info = {
         "format": "v68",
         "kernel_offset_in_image": PAGE_SIZE,
@@ -577,6 +583,8 @@ def verify_v68_image(image: bytes, boot_partition_size: int | None) -> list[str]
     for enc, name in V68_STUB_ENCODINGS.items():
         if enc not in stub_words:
             errors.append(f"v68 entry stub missing encoding for {name}")
+    if image[1600:1620] != hashlib.sha1(image[kernel_off:kernel_off + kernel_size]).digest():
+        errors.append("header @1600 is not SHA1(kernel slot) (v68 packer field)")
     payload_off = kernel_off + PAYLOAD_SLOT_OFFSET
     if image[payload_off:payload_off + 4] != b"XNUP":
         errors.append("XNUP payload magic missing at payload slot offset")

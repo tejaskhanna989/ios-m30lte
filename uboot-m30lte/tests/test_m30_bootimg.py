@@ -239,6 +239,9 @@ class V68LayoutTest(unittest.TestCase):
         self.assertEqual(image[off:off + len(xnup)], xnup)
         # Kernel ends the image: no ramdisk/DTBH/trailer sections.
         self.assertEqual(len(image), 2048 + info["kernel_size"])
+        # v68 packer field: SHA1(kernel slot) at header offset 1600.
+        self.assertEqual(image[1600:1620],
+                         hashlib.sha1(image[2048:2048 + info["kernel_size"]]).digest())
         # No ARM64 header stamping over the executable stub.
         self.assertEqual(struct.unpack_from("<I", image, 2048)[0], mod.V68_ENTRY_WORD)
         self.assertNotEqual(image[2048 + 0x38:2048 + 0x3C], b"ARM\x64")
