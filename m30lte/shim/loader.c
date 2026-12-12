@@ -227,7 +227,7 @@ static int fail(const char *msg)
 
 /* ADT writer (Apple format: node = u32 nProps, u32 nChildren, props, children;
  * prop = char name[32], u32 len, value padded to 4). */
-struct adt_writer { unsigned char *cur, *end; u32 *counts[16]; int depth; int overflow; };
+struct adt_writer { unsigned char *base, *cur, *end; u32 *counts[16]; int depth; int overflow; };
 static u32 adt_spare[2];
 static int adt_room(struct adt_writer *w, unsigned long n)
 {
