@@ -73,15 +73,15 @@ static void uart_putc(char c)
 #define PSTORE_SLOT_SIZE 0x4000UL
 static char logbuf[8192];
 static unsigned loglen;
-static void log_putc(char c)
+static __attribute__((noinline)) void log_putc(char c)
 {
 	if (loglen < sizeof(logbuf) - 1) {
 		logbuf[loglen++] = c;
 		logbuf[loglen] = 0;
 	}
 }
-static void log_puts(const char *s) { while (*s) { log_putc(*s); uart_putc(*s); s++; } }
-static void log_line(const char *s) { log_puts(s); log_puts("\n"); }
+static __attribute__((noinline)) void log_puts(const char *s) { while (*s) { log_putc(*s); uart_putc(*s); s++; } }
+static __attribute__((noinline)) void log_line(const char *s) { log_puts(s); log_puts("\n"); }
 static unsigned long fnv1a(const unsigned char *p, unsigned long n)
 {
 	unsigned long h = 2166136261UL;
@@ -305,7 +305,7 @@ static int adt_room(struct adt_writer *w, unsigned long n)
 	if (!w->overflow && w->end && (u64)(w->end - w->cur) < n) w->overflow = 1;
 	return !w->overflow;
 }
-static void adt_prop(struct adt_writer *w, const char *name, const void *data, u32 len)
+static __attribute__((noinline)) void adt_prop(struct adt_writer *w, const char *name, const void *data, u32 len)
 {
 	if (!adt_room(w, 36 + ((len + 3) & ~3u))) return;
 	memset(w->cur, 0, 32);
@@ -316,13 +316,13 @@ static void adt_prop(struct adt_writer *w, const char *name, const void *data, u
 	w->cur += 36 + ((len + 3) & ~3u);
 	w->counts[w->depth - 1][0]++;
 }
-static void adt_prop_str(struct adt_writer *w, const char *name, const char *v)
+static __attribute__((noinline)) void adt_prop_str(struct adt_writer *w, const char *name, const char *v)
 { adt_prop(w, name, v, (u32)strlen_(v) + 1); }
 static void adt_prop_u32(struct adt_writer *w, const char *name, u32 v)
 { adt_prop(w, name, &v, sizeof(v)); }
 static void adt_prop_u64(struct adt_writer *w, const char *name, u64 v)
 { adt_prop(w, name, &v, sizeof(v)); }
-static void adt_begin(struct adt_writer *w, const char *name)
+static __attribute__((noinline)) void adt_begin(struct adt_writer *w, const char *name)
 {
 	if (w->depth > 0) w->counts[w->depth - 1][1]++;
 	if (!adt_room(w, 8)) { w->counts[w->depth++] = adt_spare; return; }
@@ -331,7 +331,7 @@ static void adt_begin(struct adt_writer *w, const char *name)
 	w->cur += 8;
 	adt_prop_str(w, "name", name);
 }
-static void adt_end(struct adt_writer *w) { w->depth--; }
+static __attribute__((noinline)) void adt_end(struct adt_writer *w) { w->depth--; }
 
 /* Minimal empty CHRP NVRAM image (format per the loader's nvram.c spec). */
 static void nvram_chrp_header(unsigned char *h, unsigned char sig, unsigned bytes, const char *name)
