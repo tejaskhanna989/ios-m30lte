@@ -535,14 +535,12 @@ void shim_main(const void *dtb_ptr)
 		log_line("[shim] kernel+ramdisk loaded");
 
 		{
-			const char *parts[2] = { "debug=0x8 serial=3 cpus=1 ", payload_cmdline };
 			unsigned n = 0;
-			int pi2;
-			for (pi2 = 0; pi2 < 2; pi2++) {
-				const char *c = parts[pi2];
-				for (; *c && n < 1023; c++)
-					shim_cmdline[n++] = *c;
-			}
+			const char *c;
+			for (c = "debug=0x8 serial=3 cpus=1 "; *c && n < 1023; c++)
+				shim_cmdline[n++] = *c;
+			for (c = payload_cmdline; *c && n < 1023; c++)
+				shim_cmdline[n++] = *c;
 			shim_cmdline[n] = 0;
 		}
 
