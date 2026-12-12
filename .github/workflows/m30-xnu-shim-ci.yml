@@ -110,7 +110,7 @@ jobs:
     env:
       JOBS: '4'
       # The in-repo xnu/ dir is the old apply.sh tree; assemble a fresh one.
-      XNU_SRC: ${{ runner.temp }}/xnu-12377-hakios
+      XNU_SRC: /tmp/xnu-12377-hakios
     steps:
       - name: Checkout
         uses: actions/checkout@v4
