@@ -134,6 +134,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("gotPageSites", gotPageSites());
         root.put("gotRelativeReconstruction", gotRelativeReconstruction());
         root.put("pointerTableScan", pointerTableScan());
+        root.put("entryRefScan", entryRefScan());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1569,6 +1570,95 @@ public class ExportSbootEvidence extends GhidraScript {
         }
         out.put("note", "slot = file offset of pointer-sized entry; neighbors classified "
                 + "TARGET / fn->fileOffset / zero / small / other; xref sites resolve table consumer");
+        return out;
+    }
+
+
+    // Computed-address references to a function entry: merge ADD, LDR and
+    // MOVIMM scans targeting the function's file offset (and runtime
+    // address). Sites resolve the containing function + window; this is
+    // how a caller-less (sweep) function can still be entered.
+    private Map<String, Object> entryRefScan() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        long[] targets = {0x6654cL, 0x66da0L, 0x9fc18L};
+        String[] names = {"FUN_0206654c", "FUN_02066da0", "FUN_0209fc18"};
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        for (int ti = 0; ti < targets.length; ti++) {
+            long tOff = targets[ti];
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("targetName", names[ti]);
+            rec.put("targetOffset", String.format("0x%x", tOff));
+            List<Long> pcs = new ArrayList<Long>();
+            for (Long pc : adrpAddXrefs(tOff)) {
+                if (!pcs.contains(pc)) pcs.add(pc);
+            }
+            for (Long pc : adrpLoadXrefs(tOff)) {
+                if (!pcs.contains(pc)) pcs.add(pc);
+            }
+            for (Long pc : movImmXrefs(tOff)) {
+                if (!pcs.contains(pc)) pcs.add(pc);
+            }
+            // also: reference-manager refs to the entry point
+            try {
+                ReferenceIterator refs = currentProgram.getReferenceManager()
+                        .getReferencesTo(currentProgram.getMinAddress().add(tOff));
+                while (refs.hasNext()) {
+                    long o = refs.next().getFromAddress().subtract(currentProgram.getMinAddress());
+                    if (!pcs.contains(Long.valueOf(o))) {
+                        pcs.add(Long.valueOf(o));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            rec.put("xrefCount", Integer.valueOf(pcs.size()));
+            List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+            for (Long pcBox : pcs) {
+                if (sites.size() >= 6) {
+                    break;
+                }
+                long pc = pcBox.longValue();
+                Map<String, Object> site = new LinkedHashMap<String, Object>();
+                site.put("pcOffset", String.format("0x%x", pc));
+                Address pcAddr = currentProgram.getMinAddress().add(pc);
+                Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+                if (fn != null) {
+                    site.put("containingFunction", fn.getName());
+                    site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                }
+                long startOff = Math.max(0, pc - 0x20);
+                Address start = currentProgram.getMinAddress().add(startOff);
+                dis.disassemble(start, null);
+                List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+                InstructionIterator ii = listing.getInstructions(start, true);
+                while (ii.hasNext() && window.size() < 24) {
+                    Instruction ins = ii.next();
+                    if (ins.getAddress().subtract(currentProgram.getMinAddress()) > pc + 0x50) {
+                        break;
+                    }
+                    window.add(instructionMap(ins));
+                }
+                site.put("window", window);
+                sites.add(site);
+            }
+            rec.put("sites", sites);
+            // preceding bytes window (fallthrough check)
+            long preOff = Math.max(0, tOff - 0x40);
+            Address pre = currentProgram.getMinAddress().add(preOff);
+            dis.disassemble(pre, null);
+            List<Map<String, Object>> preWin = new ArrayList<Map<String, Object>>();
+            InstructionIterator pii = listing.getInstructions(pre, true);
+            while (pii.hasNext() && preWin.size() < 20) {
+                Instruction ins = pii.next();
+                if (ins.getAddress().subtract(currentProgram.getMinAddress()) > tOff + 0x10) {
+                    break;
+                }
+                preWin.add(instructionMap(ins));
+            }
+            rec.put("precedingWindow", preWin);
+            out.put(names[ti], rec);
+        }
         return out;
     }
 

@@ -85,6 +85,8 @@ def main():
 
     assert isinstance(data.get("pointerTableScan"), dict), "pointerTableScan missing"
 
+    assert isinstance(data.get("entryRefScan"), dict), "entryRefScan missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
