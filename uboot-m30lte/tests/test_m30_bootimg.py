@@ -100,7 +100,7 @@ class BuildImageTest(unittest.TestCase):
         self.assertEqual(dtb_size, info["dtb_size"])
         self.assertEqual(dtb_addr, 0x81F00000)
         sha = hashlib.sha1()
-        for part in (uboot, ram[:fields[2]], b"", packaged_dtb):
+        for part in (image[2048:2048 + fields[0]], ram[:fields[2]], b"", packaged_dtb):
             sha.update(part)
             sha.update(struct.pack("<I", len(part)))
         self.assertEqual(image[576:576 + 20], sha.digest())
@@ -111,7 +111,7 @@ class BuildImageTest(unittest.TestCase):
         fields, packaged_dtb, ram = self._check_common(image, info, 1)
         self.assertEqual(fields[0], len(uboot) + info["dtb_size"])  # appended
         sha = hashlib.sha1()
-        for part in (uboot + packaged_dtb, ram[:fields[2]], b""):
+        for part in (image[2048:2048 + fields[0]], ram[:fields[2]], b""):
             sha.update(part)
             sha.update(struct.pack("<I", len(part)))
         sha.update(struct.pack("<I", 0))

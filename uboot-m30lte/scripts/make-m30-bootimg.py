@@ -493,7 +493,7 @@ def verify_samsung_image(image: bytes, boot_partition_size: int | None) -> list[
     if dtbh_off + dtbh_size + len(SEANDROID_TRAILER) != len(image):
         errors.append("DTBH section size / trailer position mismatch")
     if image[-len(SEANDROID_TRAILER):] != SEANDROID_TRAILER:
-        errors.append("SEANDROIDENFORCE end marker missing")
+        errors.append("SEANDROIDENFORCE trailer missing at image end")
     else:
         toff, isize, flags = struct.unpack_from("<3Q", image, kernel_off + 8)
         if toff != 0x80000 or flags != 0xA or isize < kernel_size:
