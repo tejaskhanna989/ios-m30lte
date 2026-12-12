@@ -115,6 +115,8 @@ jobs:
       JOBS: '4'
       # The in-repo xnu/ dir is the old apply.sh tree; assemble a fresh one.
       XNU_SRC: /tmp/xnu-12377-hakios
+      # Register the in-repo m30lte package (repo root) in the board table.
+      HAKIOS_DEVICES: .
       # Phone device packages are gitignored/local-only by design; CI builds
       # the kernel with the qemu fragment only (redmi package absent here).
       KCONFIG_FRAGMENTS: qemu

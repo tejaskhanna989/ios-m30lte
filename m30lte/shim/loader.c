@@ -4,17 +4,18 @@
  *
  * Receives control from Samsung S-Boot as a Linux ARM64 Image: x0 = DTB
  * (selected by S-Boot from the image DTBH section), MMU off, EL2 expected.
- * Locates the XNUP payload inside the HKUB ramdisk (both located via the
- * DTB /chosen initrd properties S-Boot sets, falling back to the packager's
- * fixed ramdisk address), validates and copies the XNU kernelcache Mach-O
- * segments to their physical addresses, builds Apple boot_args + a minimal
- * ADT, and jumps to the kernel entry with x0 = boot_args PA (the exact
- * convention the HakiOS loader's physical handoff uses: MMU/caches left
- * as found, caches cleaned for the copied code).
+ * Locates the XNUP payload inside the HKUB ramdisk (via the DTB /chosen
+ * initrd properties S-Boot sets, falling back to the packager's fixed
+ * ramdisk address), validates and copies the XNU kernelcache Mach-O
+ * segments to their physical addresses, builds Apple boot_args + ADT
+ * (converting the actual M30 DTB: memory, CPUs, GIC, UART, timer), and
+ * jumps to the kernel entry with x0 = boot_args PA (the HakiOS loader's
+ * physical-handoff convention: MMU/caches left as found, caches cleaned).
  *
- * Diagnostics: direct MMIO writes to Exynos UART2 (0x13820000, divisor
- * from the unverified 26 MHz oscillator assumption) and a persistent
- * record in the device-verified ramoops dmesg slot (0x92404000).
+ * Diagnostics: UART2 MMIO console (divisor from the unverified 26 MHz
+ * oscillator assumption, per upstream serial_s5p math), ramoops dmesg-slot
+ * log (device-verified region), and an entry watchdog (stock-DTB base
+ * 0x10060000) that reboot-loops observably if this code is reached.
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -37,29 +38,37 @@ static int memcmp(const void *a, const void *b, size_t n) {
 }
 static size_t strlen_(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 static int streq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static int contains(const char *hay, const char *needle)
+{
+	size_t nl = strlen_(needle), i;
+	if (!nl) return 1;
+	for (; *hay; hay++) {
+		for (i = 0; i < nl && hay[i] == needle[i]; i++) {}
+		if (i == nl) return 1;
+	}
+	return 0;
+}
 
-/* --- UART2 (Exynos S5P, 0x13820000; divisor math per upstream serial_s5p,
- *     source clock = declared 26 MHz oscillator, UNVERIFIED for UART2) -- */
+/* --- UART2 (Exynos S5P, 0x13820000) ----------------------------------- */
 #define UART2_BASE 0x13820000UL
 static volatile u32 *uart_reg(unsigned off) { return (volatile u32 *)(uintptr_t)(UART2_BASE + off); }
 static void uart_init(void)
 {
-	u32 val = 26000000U / 115200U; /* 225 */
-	*uart_reg(0x08) = 0x03;        /* UFCON: FIFO enable + rx reset */
-	*uart_reg(0x0c) = 0;           /* UMCON: no flow control */
-	*uart_reg(0x00) = 0x03;        /* ULCON: 8N1 */
-	*uart_reg(0x04) = 0x245;       /* UCON: polling, tx level (upstream init value) */
+	u32 val = 26000000U / 115200U;
+	*uart_reg(0x08) = 0x03;
+	*uart_reg(0x0c) = 0;
+	*uart_reg(0x00) = 0x03;
+	*uart_reg(0x04) = 0x245;
 	*uart_reg(0x28) = val / 16 - 1;
-	/* UDIVSLOT table (upstream serial_s5p): index val%16 = 1 -> 0x0080 */
-	*(volatile u16 *)uart_reg(0x2c) = 0x0080;
+	*(volatile u16 *)uart_reg(0x2c) = 0x0080; /* UDIVSLOT[1], upstream table */
 }
 static void uart_putc(char c)
 {
-	while (*uart_reg(0x18) & (1U << 24)) { /* UFSTAT tx FIFO full (S5P) */ }
-	*uart_reg(0x20) = (u32)(unsigned char)c; /* UTXH */
+	while (*uart_reg(0x18) & (1U << 24)) {}
+	*uart_reg(0x20) = (u32)(unsigned char)c;
 }
 
-/* --- ramoops dmesg-slot log (device-verified region, see manifest) ---- */
+/* --- ramoops dmesg-slot log ------------------------------------------- */
 #define PSTORE_SLOT_PA 0x92404000UL
 #define PSTORE_SLOT_SIZE 0x4000UL
 static char logbuf[8192];
@@ -83,8 +92,7 @@ static void pstore_flush(void)
 {
 	unsigned char *slot = (unsigned char *)(uintptr_t)PSTORE_SLOT_PA;
 	unsigned long total = 10 + loglen + 27;
-	unsigned long h;
-	unsigned long i;
+	unsigned long h, i;
 	const char *hexd = "0123456789abcdef";
 	char trailer[28];
 
@@ -106,93 +114,162 @@ static void pstore_flush(void)
 	memcpy(slot + 10 + loglen, trailer, 27);
 }
 
-/* --- FDT reader (minimal token walk) ---------------------------------- */
+/* Entry watchdog: if this code runs, the device reboot-loops observably.
+ * Base from stock DTB watchdog@10060000 (device-read). Standard Exynos
+ * WDT offsets WTCON+0 WTDAT+4 WTCNT+8. Diagnostic builds only. */
+static void wdt_arm(void)
+{
+	volatile u32 *wdt = (volatile u32 *)(uintptr_t)0x10060000UL;
+	wdt[2] = 65535;
+	wdt[1] = 65535;
+	wdt[0] = (3 << 8) | (1 << 5) | 1;
+}
+
+/* --- FDT walker --------------------------------------------------------- */
 static u32 rd32be(const unsigned char *p) { return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3]; }
 
-struct fdt_info {
+struct hw_info {
 	u64 bank_base, bank_size;
 	u64 initrd_start, initrd_end;
-	const unsigned char *strings;
-	u32 off_struct, off_strings, size_strings;
 	int addr_cells, size_cells;
+	unsigned char kaslr_seed[256];
+	unsigned kaslr_len;
+	unsigned ncores;
+	u32 core_mpidr[16];
+	u32 core_small[16];
+	u64 core_clock[16];
+	u64 gic_reg[8]; /* addr,size pairs, up to 4 regions */
+	unsigned gic_regions;
+	char gic_compat[48];
+	int uart_present;
+	u64 uart_clockfreq;
 };
 
-static int fdt_parse(const unsigned char *fdt, struct fdt_info *fi)
+static u64 cells_value(const unsigned char *v, u32 len, unsigned ncells, unsigned skip)
 {
-	memset(fi, 0, sizeof(*fi));
-	fi->addr_cells = 2;
-	fi->size_cells = 1;
+	u64 out = 0;
+	unsigned i;
+	for (i = 0; i < ncells; i++) {
+		unsigned off = 4 * (skip + i);
+		if (off + 4 > len) break;
+		out = (out << 32) | rd32be(v + off);
+	}
+	return out;
+}
+
+static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
+{
+	u32 off_struct, off_strings, size_strings, size_struct;
+	const unsigned char *strings;
+	const unsigned char *p, *end;
+	char names[16][40];
+	unsigned namelen[16];
+	unsigned sp = 0;
+	int cur_cpu = -1;
+
+	memset(hw, 0, sizeof(*hw));
+	hw->addr_cells = 2;
+	hw->size_cells = 1;
 	if (!fdt || rd32be(fdt) != 0xd00dfeed)
 		return -1;
-	fi->off_struct = rd32be(fdt + 8);
-	fi->off_strings = rd32be(fdt + 12);
-	fi->size_strings = rd32be(fdt + 32);
-	fi->strings = fdt + fi->off_strings;
-	const unsigned char *p = fdt + fi->off_struct;
-	const unsigned char *end = p + rd32be(fdt + 36);
-	struct { const unsigned char *name; unsigned namelen; } stack[16];
-	unsigned sp = 0;
+	off_struct = rd32be(fdt + 8);
+	off_strings = rd32be(fdt + 12);
+	size_strings = rd32be(fdt + 32);
+	size_struct = rd32be(fdt + 36);
+	strings = fdt + off_strings;
+	p = fdt + off_struct;
+	end = p + size_struct;
+
 	while (p < end) {
 		u32 tok = rd32be(p); p += 4;
 		if (tok == 9) break;
 		if (tok == 4) continue;
 		if (tok == 1) {
-			const unsigned char *name = p;
 			unsigned nlen = 0;
 			while (p[nlen]) nlen++;
-			p += (nlen + 4) & ~3u;
 			if (sp >= 16) return -1;
-			stack[sp].name = name; stack[sp].namelen = nlen;
+			memset(names[sp], 0, 40);
+			memcpy(names[sp], p, nlen < 39 ? nlen : 39);
+			namelen[sp] = nlen;
+			p += (nlen + 4) & ~3u;
 			sp++;
-			if (nlen == 14 && memcmp(name, "memory@80000000", 14) == 0 && fi->bank_base == 0) {
-				/* reg read in prop pass below by flag */
+			/* classify cpu nodes: parent named "cpus" */
+			cur_cpu = -1;
+			if (sp >= 2 && streq(names[sp - 2], "cpus") && hw->ncores < 16) {
+				cur_cpu = (int)hw->ncores;
+				hw->ncores++;
 			}
 			continue;
 		}
-		if (tok == 2) { if (sp) sp--; continue; }
+		if (tok == 2) { if (sp) sp--; cur_cpu = -1; continue; }
 		if (tok != 3) return -1;
 		{
 			u32 len = rd32be(p), nameoff = rd32be(p + 4);
 			const unsigned char *val = p + 8;
-			const char *pname = (const char *)(fi->strings + nameoff);
-			const unsigned char *node = sp ? stack[sp - 1].name : (const unsigned char *)"";
-			unsigned nlen = sp ? stack[sp - 1].namelen : 0;
-			int is_memory = (nlen >= 6 && memcmp(node, "memory", 6) == 0);
-			int is_chosen = (nlen == 6 && memcmp(node, "chosen", 6) == 0);
-			int is_root = (sp == 1);
+			const char *pname = (const char *)(strings + nameoff);
+			const char *node = sp ? names[sp - 1] : "";
+			unsigned depth = sp;
+			int is_root = (depth == 1);
+			int is_memory = contains(node, "memory@");
+			int is_chosen = streq(node, "chosen");
+			int is_timer = streq(node, "timer");
+			int is_gic = contains(node, "interrupt-controller");
+			int is_uart = contains(node, "serial@13820000");
+
 			if (is_root && streq(pname, "#address-cells") && len >= 4)
-				fi->addr_cells = (int)rd32be(val);
+				hw->addr_cells = (int)rd32be(val);
 			if (is_root && streq(pname, "#size-cells") && len >= 4)
-				fi->size_cells = (int)rd32be(val);
-			if (is_memory && streq(pname, "reg") && fi->bank_base == 0 && len >= 8) {
-				u64 base = 0, size = 0;
+				hw->size_cells = (int)rd32be(val);
+			if (is_memory && streq(pname, "reg") && hw->bank_base == 0 && len >= 8) {
+				u64 base = cells_value(val, len, (unsigned)hw->addr_cells, 0);
+				u64 size = cells_value(val, len, (unsigned)hw->size_cells, (unsigned)hw->addr_cells);
+				if (base < 0x100000000ULL) {
+					hw->bank_base = base;
+					hw->bank_size = size;
+				}
+			}
+			if (is_chosen && streq(pname, "linux,initrd-start"))
+				hw->initrd_start = cells_value(val, len, (unsigned)hw->addr_cells, 0);
+			if (is_chosen && streq(pname, "linux,initrd-end"))
+				hw->initrd_end = cells_value(val, len, (unsigned)hw->addr_cells, 0);
+			if (is_chosen && streq(pname, "kaslr-seed")) {
+				unsigned copy = len < 256 ? len : 256;
+				memcpy(hw->kaslr_seed, val, copy);
+				hw->kaslr_len = copy;
+			}
+			if (cur_cpu >= 0) {
+				if (streq(pname, "reg") && len >= 4)
+					hw->core_mpidr[cur_cpu] = rd32be(val);
+				if (streq(pname, "compatible") && len >= 12 && contains((const char *)val, "cortex-a53"))
+					hw->core_small[cur_cpu] = 1;
+				if (streq(pname, "clock-frequency") && len >= 4)
+					hw->core_clock[cur_cpu] = rd32be(val);
+			}
+			if (is_timer && streq(pname, "clock-frequency") && len >= 4)
+				hw->uart_clockfreq = rd32be(val);
+			if (is_gic && streq(pname, "reg")) {
+				unsigned stride = (unsigned)(hw->addr_cells + hw->size_cells);
 				unsigned i;
-				for (i = 0; i < (unsigned)fi->addr_cells && 4 * i + 4 <= len; i++)
-					base = (base << 32) | rd32be(val + 4 * i);
-				for (i = 0; i < (unsigned)fi->size_cells && 4 * ((unsigned)fi->addr_cells + i) + 4 <= len; i++)
-					size = (size << 32) | rd32be(val + 4 * ((unsigned)fi->addr_cells + i));
-				fi->bank_base = base;
-				fi->bank_size = size;
+				for (i = 0; i < 4 && (i + 1) * stride * 4 <= len; i++) {
+					hw->gic_reg[2 * i] = cells_value(val, len, (unsigned)hw->addr_cells, i * stride);
+					hw->gic_reg[2 * i + 1] = cells_value(val, len, (unsigned)hw->size_cells, i * stride + (unsigned)hw->addr_cells);
+					hw->gic_regions = i + 1;
+				}
 			}
-			if (is_chosen && streq(pname, "linux,initrd-start") && len >= 4) {
-				u64 v = 0; unsigned i;
-				for (i = 0; i < (unsigned)fi->addr_cells && 4 * i + 4 <= len; i++)
-					v = (v << 32) | rd32be(val + 4 * i);
-				fi->initrd_start = v;
+			if (is_gic && streq(pname, "compatible") && len > 1) {
+				unsigned copy = len - 1 < 47 ? len - 1 : 47;
+				memcpy(hw->gic_compat, val, copy);
+				hw->gic_compat[copy] = 0;
 			}
-			if (is_chosen && streq(pname, "linux,initrd-end") && len >= 4) {
-				u64 v = 0; unsigned i;
-				for (i = 0; i < (unsigned)fi->addr_cells && 4 * i + 4 <= len; i++)
-					v = (v << 32) | rd32be(val + 4 * i);
-				fi->initrd_end = v;
-			}
+			if (is_uart && streq(pname, "reg"))
+				hw->uart_present = 1;
 			p = val + ((len + 3) & ~3u);
 		}
 	}
-	return fi->bank_base ? 0 : -1;
+	return hw->bank_base ? 0 : -1;
 }
 
-/* --- payload structures (format specs from the HakiOS loader) --------- */
+/* --- boot_args / Mach-O (formats from the HakiOS loader sources) ------ */
 struct boot_video { u64 v_baseAddr, v_display, v_rowBytes, v_width, v_height, v_depth; };
 struct boot_args {
 	u16 revision, version;
@@ -212,7 +289,6 @@ struct segment_command_64 {
 };
 
 #define KERNEL_VIRT_BASE 0xFFFFFFF004000000ULL
-#define KERNEL_LINK_OFFSET 0x3000000ULL
 #define PAGE_16K 0x4000ULL
 #define PANIC_RESERVE 0x100000ULL
 
@@ -224,8 +300,7 @@ static int fail(const char *msg)
 	return -1;
 }
 
-/* ADT writer (Apple format: node = u32 nProps, u32 nChildren, props, children;
- * prop = char name[32], u32 len, value padded to 4). */
+/* --- ADT writer --------------------------------------------------------- */
 struct adt_writer { unsigned char *base, *cur, *end; u32 *counts[16]; int depth; int overflow; };
 static u32 adt_spare[2];
 static int adt_room(struct adt_writer *w, unsigned long n)
@@ -246,6 +321,10 @@ static void adt_prop(struct adt_writer *w, const char *name, const void *data, u
 }
 static void adt_prop_str(struct adt_writer *w, const char *name, const char *v)
 { adt_prop(w, name, v, (u32)strlen_(v) + 1); }
+static void adt_prop_u32(struct adt_writer *w, const char *name, u32 v)
+{ adt_prop(w, name, &v, sizeof(v)); }
+static void adt_prop_u64(struct adt_writer *w, const char *name, u64 v)
+{ adt_prop(w, name, &v, sizeof(v)); }
 static void adt_begin(struct adt_writer *w, const char *name)
 {
 	if (w->depth > 0) w->counts[w->depth - 1][1]++;
@@ -257,10 +336,39 @@ static void adt_begin(struct adt_writer *w, const char *name)
 }
 static void adt_end(struct adt_writer *w) { w->depth--; }
 
+/* Minimal empty CHRP NVRAM image (format per the loader's nvram.c spec). */
+static void nvram_chrp_header(unsigned char *h, unsigned char sig, unsigned bytes, const char *name)
+{
+	unsigned blocks = bytes / 16, sum, i;
+	memset(h, 0, 16);
+	h[0] = sig;
+	h[2] = (unsigned char)blocks;
+	h[3] = (unsigned char)(blocks >> 8);
+	memcpy(h + 4, name, strlen_(name));
+	sum = h[0];
+	for (i = 2; i < 16; i++) sum += h[i];
+	while (sum > 0xff) sum = (sum & 0xff) + (sum >> 8);
+	h[1] = (unsigned char)sum;
+}
+static void build_nvram_image(unsigned char *image)
+{
+	u32 lo = 1, hi = 0, generation = 1, adler, i;
+	memset(image, 0, 0x2000);
+	nvram_chrp_header(image, 0x5a, 0x20, "nvram");
+	nvram_chrp_header(image + 0x20, 0x70, 0x2000 - 0x20, "common");
+	memcpy(image + 20, &generation, 4);
+	for (i = 20; i < 0x2000; i++) {
+		lo = (lo + image[i]) % 65521;
+		hi = (hi + lo) % 65521;
+	}
+	adler = (hi << 16) | lo;
+	memcpy(image + 16, &adler, 4);
+}
+
 void shim_main(const void *dtb_ptr);
 void shim_main(const void *dtb_ptr)
 {
-	struct fdt_info fi;
+	struct hw_info hw;
 	const unsigned char *ramdisk;
 	unsigned long ramdisk_size;
 	const unsigned char *xnup;
@@ -270,27 +378,25 @@ void shim_main(const void *dtb_ptr)
 	unsigned long payload_memsize = 0;
 	u64 phys_base, slide, win_size, kern_hi, top, ba_pa, entry_pa = 0;
 	u64 vm_lo = ~0ULL, vm_hi = 0;
-	const unsigned char *pstore_slot = (const unsigned char *)(uintptr_t)PSTORE_SLOT_PA;
-	(void)pstore_slot;
+	static char shim_cmdline[1024];
 
 	uart_init();
 	log_line("[shim] entry");
-	if (fdt_parse(dtb_ptr, &fi) != 0) {
-		fail("[shim] FAIL: no DTB/memory from x0");
+	pstore_flush();
+	wdt_arm();
+	if (fdt_collect(dtb_ptr, &hw) != 0) {
+		fail("[shim] FAIL: no usable DTB/memory from x0");
 		return;
 	}
-	log_line("[shim] dtb parsed");
+	log_line("[shim] dtb collected");
 
-	/* Locate ramdisk: DTB initrd props (S-Boot sets them for the boot
-	 * image it loaded), else the packager's fixed address. */
-	if (fi.initrd_start && fi.initrd_end > fi.initrd_start) {
-		ramdisk = (const unsigned char *)(uintptr_t)fi.initrd_start;
-		ramdisk_size = (unsigned long)(fi.initrd_end - fi.initrd_start);
+	if (hw.initrd_start && hw.initrd_end > hw.initrd_start) {
+		ramdisk = (const unsigned char *)(uintptr_t)hw.initrd_start;
+		ramdisk_size = (unsigned long)(hw.initrd_end - hw.initrd_start);
 	} else {
 		ramdisk = (const unsigned char *)(uintptr_t)0x11000000UL;
-		ramdisk_size = 0x4000000UL; /* bounded scan window; HKUB header validates */
+		ramdisk_size = 0x4000000UL;
 	}
-	/* HKUB: header 16 B, entries 32 B, bodies 4 KiB aligned. Find "payload". */
 	if (memcmp(ramdisk, "HKUB", 4) != 0) {
 		fail("[shim] FAIL: no HKUB at ramdisk address");
 		return;
@@ -303,7 +409,7 @@ void shim_main(const void *dtb_ptr)
 			const unsigned char *e = ramdisk + 16 + 32 * i;
 			u32 off = *(const u32 *)(e + 16);
 			u32 sz = *(const u32 *)(e + 20);
-			if (memcmp(e, "payload", 7) == 0 && off + sz <= ramdisk_size) {
+			if (memcmp(e, "payload", 7) == 0 && (u64)off + sz <= ramdisk_size) {
 				xnup = ramdisk + off;
 				break;
 			}
@@ -313,7 +419,6 @@ void shim_main(const void *dtb_ptr)
 			return;
 		}
 	}
-	/* XNUP: header {magic,size}; entries {name[16],size,reserved} + data pad16. */
 	if (*(const u32 *)xnup != 0x50554E58u) {
 		fail("[shim] FAIL: payload is not XNUP");
 		return;
@@ -346,7 +451,6 @@ void shim_main(const void *dtb_ptr)
 	}
 	log_line("[shim] payload parsed");
 
-	/* Validate + lay out the Mach-O (bounds-checked, segment checks). */
 	{
 		const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
 		u64 at = sizeof(*mh);
@@ -368,7 +472,7 @@ void shim_main(const void *dtb_ptr)
 				fail("[shim] FAIL: bad load command size");
 				return;
 			}
-			if (cmd == 0x19) { /* LC_SEGMENT_64 */
+			if (cmd == 0x19) {
 				const struct segment_command_64 *sg = (const struct segment_command_64 *)lc;
 				if (cmdsize < sizeof(*sg) || sg->filesize > sg->vmsize ||
 				    sg->fileoff > kernel_size || sg->filesize > kernel_size - sg->fileoff ||
@@ -380,7 +484,7 @@ void shim_main(const void *dtb_ptr)
 					if (sg->vmaddr < vm_lo) vm_lo = sg->vmaddr;
 					if (sg->vmaddr + sg->vmsize > vm_hi) vm_hi = sg->vmaddr + sg->vmsize;
 				}
-			} else if (cmd == 0x5) { /* LC_UNIXTHREAD: pc at +16 + 32*8 */
+			} else if (cmd == 0x5) {
 				if (cmdsize < 16 + 33 * 8) {
 					fail("[shim] FAIL: unixthread command too short");
 					return;
@@ -397,17 +501,14 @@ void shim_main(const void *dtb_ptr)
 	}
 	log_line("[shim] kernel layout ok");
 
-	/* Window: first DRAM bank from DTB, 32 MiB aligned base. */
-	phys_base = fi.bank_base & ~0x1FFFFFFULL;
-	win_size = fi.bank_base + fi.bank_size - phys_base;
+	phys_base = hw.bank_base & ~0x1FFFFFFULL;
+	win_size = hw.bank_base + hw.bank_size - phys_base;
 	slide = phys_base - KERNEL_VIRT_BASE;
 	{
-		u64 kern_lo = vm_lo + slide;
 		u64 rd_pa, rd_size, dt_pa, ba_pa2;
 		const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
 		u64 at = sizeof(*mh);
 		u32 i;
-		(void)kern_lo;
 		kern_hi = (vm_hi + slide + PAGE_16K - 1) & ~(PAGE_16K - 1);
 		rd_pa = kern_hi;
 		rd_size = (kramdisk_size + PAGE_16K - 1) & ~(PAGE_16K - 1);
@@ -418,7 +519,6 @@ void shim_main(const void *dtb_ptr)
 			fail("[shim] FAIL: not enough contiguous RAM");
 			return;
 		}
-		/* Copy segments to vmaddr+slide. */
 		for (i = 0; i < mh->ncmds; i++) {
 			const unsigned char *lc = kernel + at;
 			u32 cmd = *(const u32 *)lc, cmdsize = *(const u32 *)(lc + 4);
@@ -437,8 +537,6 @@ void shim_main(const void *dtb_ptr)
 		}
 		log_line("[shim] kernel+ramdisk loaded");
 
-		/* Command line shared by boot_args and the ADT chosen node. */
-		static char shim_cmdline[1024];
 		{
 			const char *parts[2] = { "debug=0x8 serial=3 cpus=1 ", payload_cmdline };
 			unsigned n = 0;
@@ -451,7 +549,6 @@ void shim_main(const void *dtb_ptr)
 			shim_cmdline[n] = 0;
 		}
 
-		/* ADT: payload-provided blob wins; else minimal built-in tree. */
 		{
 			u64 dt_len;
 			if (adt_blob && adt_size) {
@@ -459,35 +556,97 @@ void shim_main(const void *dtb_ptr)
 				dt_len = adt_size;
 			} else {
 				struct adt_writer w;
+				static unsigned char nvram_image[0x2000];
 				static const unsigned char zero_seed[256] = { 0 };
+				unsigned ci;
 				w.base = w.cur = (unsigned char *)(uintptr_t)dt_pa;
 				w.end = w.cur + 0x10000;
 				w.depth = 0; w.overflow = 0;
 				adt_begin(&w, "device-tree");
 				adt_prop_str(&w, "compatible", "m30lte");
+				adt_prop_str(&w, "platform-name", "s5e7904");
+				adt_prop_u32(&w, "#address-cells", 2);
+				adt_prop_u32(&w, "#size-cells", 2);
 				adt_begin(&w, "chosen");
 				adt_prop_str(&w, "boot-args", shim_cmdline);
-				adt_prop(&w, "random-seed", zero_seed, sizeof(zero_seed));
+				adt_prop(&w, "random-seed", hw.kaslr_len ? hw.kaslr_seed : zero_seed,
+					 hw.kaslr_len ? hw.kaslr_len : 256);
+				adt_prop_u64(&w, "dram-base", phys_base);
+				adt_prop_u64(&w, "dram-size", win_size);
+				adt_prop_u32(&w, "debug-enabled", 1);
+				adt_prop_str(&w, "psci-method", "smc");
 				adt_prop_str(&w, "darwin-board", "m30lte");
+				adt_prop_u32(&w, "embedded-panic-log-size", 0x80000);
+				build_nvram_image(nvram_image);
+				adt_prop_u32(&w, "nvram-bank-size", 0x2000);
+				adt_prop_u32(&w, "nvram-bank-count", 1);
+				adt_prop_u32(&w, "nvram-current-bank", 0);
+				adt_prop(&w, "nvram-proxy-data", nvram_image, sizeof(nvram_image));
+				adt_begin(&w, "manifest-properties");
 				adt_end(&w);
-				adt_begin(&w, "arm-io");
-				adt_prop_str(&w, "name", "arm-io");
+				adt_begin(&w, "memory-map");
+				if (kramdisk && kramdisk_size) {
+					u64 first[2] = { rd_pa, rd_size };
+					adt_prop(&w, "RAMDisk", first, sizeof(first));
+				}
+				adt_end(&w);
 				adt_end(&w);
 				adt_begin(&w, "cpus");
 				adt_prop_str(&w, "name", "cpus");
-				adt_begin(&w, "cpu@0");
-				adt_prop_str(&w, "name", "cpu");
-				adt_prop_str(&w, "state", "running");
+				for (ci = 0; ci < hw.ncores; ci++) {
+					char cname[8] = { 'c', 'p', 'u', (char)('0' + ci), 0, 0, 0, 0 };
+					adt_begin(&w, cname);
+					adt_prop_str(&w, "device_type", "cpu");
+					adt_prop_str(&w, "state", ci == 0 ? "running" : "waiting");
+					adt_prop_u32(&w, "reg", hw.core_mpidr[ci]);
+					adt_prop_u32(&w, "cpu-id", ci);
+					if (hw.uart_clockfreq) {
+						adt_prop_u64(&w, "timebase-frequency", hw.uart_clockfreq);
+						adt_prop_u64(&w, "fixed-frequency", hw.uart_clockfreq);
+					}
+					if (hw.core_clock[ci])
+						adt_prop_u64(&w, "clock-frequency", hw.core_clock[ci]);
+					if (hw.core_small[ci]) {
+						adt_prop_u32(&w, "small-core", 1);
+						adt_prop_u32(&w, "cluster-type", 'E');
+					} else {
+						adt_prop_u32(&w, "cluster-type", 'P');
+					}
+					adt_end(&w);
+				}
 				adt_end(&w);
+				adt_begin(&w, "arm-io");
+				adt_prop_str(&w, "device_type", "m30lte");
+				{
+					u64 ranges[3] = { 0, 0, 0x100000000ULL };
+					adt_prop(&w, "ranges", ranges, sizeof(ranges));
+				}
+				adt_prop_u32(&w, "#address-cells", 2);
+				adt_prop_u32(&w, "#size-cells", 2);
+				if (hw.gic_regions) {
+					adt_begin(&w, "gic");
+					adt_prop_str(&w, "device_type", "interrupt-controller");
+					adt_prop_str(&w, "compatible", hw.gic_compat[0] ? hw.gic_compat : "arm,gic-v2");
+					adt_prop(&w, "reg", hw.gic_reg, hw.gic_regions * 16);
+					adt_end(&w);
+				}
+				if (hw.uart_present) {
+					u64 ureg[2] = { UART2_BASE, 0x1000 };
+					adt_begin(&w, "uart0");
+					adt_prop_str(&w, "device_type", "uart");
+					adt_prop_str(&w, "compatible", "samsung,exynos-uart");
+					adt_prop(&w, "reg", ureg, sizeof(ureg));
+					adt_prop_u32(&w, "boot-console", 1);
+					adt_end(&w);
+				}
 				adt_end(&w);
 				adt_end(&w);
 				if (w.overflow) {
-					fail("[shim] FAIL: minimal ADT overflow");
+					fail("[shim] FAIL: ADT overflow");
 					return;
 				}
 				dt_len = (u64)(w.cur - w.base);
 			}
-			/* boot_args */
 			ba_pa = ba_pa2;
 			{
 				struct boot_args *ba = (struct boot_args *)(uintptr_t)ba_pa;
@@ -513,8 +672,6 @@ void shim_main(const void *dtb_ptr)
 				ba->commandLine[n] = 0;
 				log_line("[shim] boot_args ready");
 				pstore_flush();
-				/* Clean caches for copied code/data, then jump (physical
-				 * handoff: MMU state left as found, per loader convention). */
 				{
 					u64 addr, endaddr = kern_hi;
 					for (addr = vm_lo + slide; addr < endaddr; addr += 64) {
