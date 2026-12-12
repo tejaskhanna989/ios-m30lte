@@ -552,7 +552,7 @@ def main() -> int:
                         "bootimg: generic Android v1/v2")
     p.add_argument("--boot-partition-size", type=lambda s: int(s, 0),
                    help="BOOT partition capacity in bytes (hex ok); checked if given")
-    p.add_argument("-o", "--output", type=Path, default=Path("u-boot-m30lte-boot.img"))
+    p.add_argument("-o", "--output", type=Path, default=Path("ios-m30lte-direct-xnu-boot.img"))
     a = p.parse_args()
 
     for path in (a.u_boot, a.dtb, a.env, a.xnu_payload):

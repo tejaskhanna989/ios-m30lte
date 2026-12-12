@@ -253,17 +253,17 @@ jobs:
             --u-boot "$SHIM" \
             --dtb /tmp/exynos7904-m30lte.dtb \
             --xnu-payload /tmp/payload.xnup.bin \
-            -o u-boot-m30lte-boot.img
-          sha256sum u-boot-m30lte-boot.img > BOOTIMG-SHA256SUMS
+            -o ios-m30lte-direct-xnu-boot.img
+          sha256sum ios-m30lte-direct-xnu-boot.img > BOOTIMG-SHA256SUMS
           sha256sum -c BOOTIMG-SHA256SUMS
-          ls -la u-boot-m30lte-boot.img
+          ls -la ios-m30lte-direct-xnu-boot.img
 
       - name: Upload direct-XNU BOOT image (experimental, unsigned)
         uses: actions/upload-artifact@v4
         with:
-          name: m30-xnu-direct-bootimg-${{ github.sha }}
+          name: ios-m30lte-direct-xnu-bootimg-${{ github.sha }}
           path: |
-            u-boot-m30lte-boot.img
+            ios-m30lte-direct-xnu-boot.img
             BOOTIMG-SHA256SUMS
           if-no-files-found: error
           retention-days: 14

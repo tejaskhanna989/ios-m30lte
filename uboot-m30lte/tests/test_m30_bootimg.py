@@ -216,7 +216,7 @@ class CliTest(unittest.TestCase):
         dtb.write_bytes(dtb_fixture())
         return subprocess.run(
             [sys.executable, str(SCRIPT), "--u-boot", str(uboot), "--dtb", str(dtb),
-             "-o", str(folder / "u-boot-m30lte-boot.img"), *extra],
+             "-o", str(folder / "ios-m30lte-direct-xnu-boot.img"), *extra],
             capture_output=True, text=True, timeout=60,
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         )
@@ -229,7 +229,7 @@ class CliTest(unittest.TestCase):
             self.assertIn("capacity: UNKNOWN", result.stdout)
             self.assertIn("console=ttySAC2", result.stdout)
             self.assertRegex(result.stdout, r"SHA256 [0-9a-f]{64}")
-            out = Path(folder) / "u-boot-m30lte-boot.img"
+            out = Path(folder) / "ios-m30lte-direct-xnu-boot.img"
             self.assertEqual(
                 hashlib.sha256(out.read_bytes()).hexdigest(),
                 result.stdout.split("SHA256 ", 1)[1].split()[0],
