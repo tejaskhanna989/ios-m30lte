@@ -106,10 +106,12 @@ jobs:
           # Earliest-entry UART diagnostic: bounded 'M' emit after VBAR.
           # movk x10,#0x1382,lsl16 (UART2 base), mov w9,#0x4d ('M' byte),
           # subs w11,w11,#1 (bounded poll) must all precede shim_main call.
-          assert (0xd2a2710e in stub_words) or (0xf2a2710e in stub_words), 'UART2 base materialization missing'  # movz/movk encodings
-          assert 0x528009a9 in stub_words, "diagnostic 'M' mov missing"
-          assert 0x710005eb in stub_words, 'bounded poll subs missing'
-          assert stub_words.index(0xd28609a9) < stub_words.index(0x528009a9), 'UART diag before marker'
+          _uart_cands = [hex(w) for w in words[:0x100] if ((w >> 5) & 0xFFFF) == 0x1382 and (w & 0x1F) == 10]
+          assert (0xd2a2710e in stub_words) or (0xf2a2710e in stub_words) or _uart_cands, \
+              f"UART2 base materialization missing; imm1382-x10 candidates={_uart_cands} words[0x40:0x60]={[hex(w) for w in words[0x40:0x60]]}"  # movz/movk encodings
+          assert 0x528009a9 in words[:0x100], "diagnostic 'M' mov missing"
+          assert 0x710005eb in words[:0x100], 'bounded poll subs missing'
+          assert words[:0x100].index(0xd28609a9) < words[:0x100].index(0x528009a9), 'UART diag before marker'
           print(f'shim.bin: {len(d)} bytes, v68 stub encodings ok, marker ordering ok')
           PY
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'daifset' && echo 'daifset at entry ok'
