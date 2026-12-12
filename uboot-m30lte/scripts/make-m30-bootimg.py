@@ -471,6 +471,107 @@ def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
     return image, info
 
 
+# --------------------------------------------------------------------------
+# v68 direct-XNU layout (decoded byte-for-byte from the recovered
+# ~/ap-work/old/ios-boot.img, SHA-256 fa3cdd88..., the image that reached
+# XNU/SpringBoard on the physical M30; source commit 18322e15):
+#   header v0-style, page 2048, cmdline "debug=0xc serial=3 keepsyms=1",
+#   kernel_addr=0x80080000, tags=0x80000100, ramdisk/second size 0,
+#   word@40=0, word@44(os_version-like)=0x14000145, id all zero.
+#   kernel slot = shim padded to PAYLOAD_SLOT_OFFSET, then the payload
+#   (our XNUP) appended inside the slot; no ramdisk/DTBH/trailer/signature
+#   segment exists in the proven image. The shim finds the payload by
+#   scanning from its own load base (loader.c PAYLOAD_SLOT_OFFSET).
+# --------------------------------------------------------------------------
+
+PAYLOAD_SLOT_OFFSET = 0x20000
+V68_KERNEL_ADDR = 0x80080000
+V68_TAGS_ADDR = 0x80000100
+V68_WORD44 = 0x14000145
+V68_NAME = b"m30lte"
+V68_DEFAULT_CMDLINE = "debug=0xc serial=3 keepsyms=1"
+
+
+def build_v68_image(shim: bytes, xnup_data: bytes,
+                    cmdline: str = V68_DEFAULT_CMDLINE) -> tuple[bytes, dict]:
+    if len(shim) < 64 or shim[0x38:0x3C] != ARM64_IMAGE_MAGIC:
+        raise ValueError("shim is not an AArch64 Linux image (ARMd header missing)")
+    if len(shim) > PAYLOAD_SLOT_OFFSET:
+        raise ValueError(
+            f"shim ({len(shim)} bytes) exceeds payload slot offset "
+            f"{PAYLOAD_SLOT_OFFSET:#x}; loader scan/BSS layout would collide")
+    if xnup_data[:4] != b"XNUP":
+        raise ValueError("payload does not start with XNUP magic")
+    kernel = shim + b"\0" * (PAYLOAD_SLOT_OFFSET - len(shim)) + xnup_data
+    kernel = stamp_arm64_header(kernel)
+    encoded = cmdline.encode("utf-8")
+    if len(encoded) > 511:
+        raise ValueError("cmdline exceeds the 512-byte bootimg field")
+    header = struct.pack(
+        "<8s10I16s512s32s1024s",
+        b"ANDROID!",
+        len(kernel), V68_KERNEL_ADDR,
+        0, 0,
+        0, 0,
+        V68_TAGS_ADDR,
+        PAGE_SIZE, 0, V68_WORD44,
+        V68_NAME, encoded, b"\0" * 32, b"",
+    )
+    assert len(header) == 1632  # v0-style header; page padding follows
+    image = pad(header) + kernel
+    info = {
+        "format": "v68",
+        "kernel_offset_in_image": PAGE_SIZE,
+        "kernel_size": len(kernel),
+        "uboot_size": len(shim),
+        "payload_offset_in_image": PAGE_SIZE + PAYLOAD_SLOT_OFFSET,
+        "payload_size": len(xnup_data),
+        "ramdisk_size": 0,
+        "total_size": len(image),
+        "page_size": PAGE_SIZE,
+        "header_version": 0,
+        "kernel_addr": V68_KERNEL_ADDR,
+        "ramdisk_addr": 0,
+        "dtb_addr": 0,
+    }
+    return image, info
+
+
+def verify_v68_image(image: bytes, boot_partition_size: int | None) -> list[str]:
+    errors: list[str] = []
+    if len(image) < PAGE_SIZE + PAYLOAD_SLOT_OFFSET or image[:8] != b"ANDROID!":
+        return ["bad boot image magic"]
+    (kernel_size, kernel_addr, ramdisk_size, ramdisk_addr, second_size,
+     second_addr, tags_addr, page_size, word40, word44) = struct.unpack_from(
+        "<10I", image, 8)
+    if page_size != PAGE_SIZE:
+        errors.append(f"page_size {page_size} != {PAGE_SIZE}")
+    if kernel_addr != V68_KERNEL_ADDR or tags_addr != V68_TAGS_ADDR:
+        errors.append("v68 kernel/tags addresses mismatch")
+    if (ramdisk_size, ramdisk_addr, second_size, second_addr) != (0, 0, 0, 0):
+        errors.append("v68 layout requires zero ramdisk/second fields")
+    if word40 != 0 or word44 != V68_WORD44:
+        errors.append("v68 word40/word44 mismatch")
+    if image[48:64].split(b"\0")[0] != V68_NAME:
+        errors.append("v68 board name mismatch")
+    kernel_off = PAGE_SIZE
+    if image[kernel_off + 0x38:kernel_off + 0x3C] != ARM64_IMAGE_MAGIC:
+        errors.append("kernel payload lacks ARMd header at expected offset")
+    else:
+        toff, isize, flags = struct.unpack_from("<3Q", image, kernel_off + 8)
+        if toff != 0x80000 or flags != 0xA or isize < kernel_size:
+            errors.append("ARM64 header fields not stamped to stock values")
+    payload_off = kernel_off + PAYLOAD_SLOT_OFFSET
+    if image[payload_off:payload_off + 4] != b"XNUP":
+        errors.append("XNUP payload magic missing at payload slot offset")
+    if kernel_off + kernel_size != len(image):
+        errors.append("kernel size / image end mismatch (v68 has no trailing sections)")
+    if boot_partition_size is not None and len(image) > boot_partition_size:
+        errors.append(
+            f"image size {len(image)} exceeds BOOT partition capacity {boot_partition_size}")
+    return errors
+
+
 def verify_samsung_image(image: bytes, boot_partition_size: int | None) -> list[str]:
     errors: list[str] = []
     if len(image) < PAGE_SIZE + 16 or image[:8] != b"ANDROID!":
@@ -536,7 +637,7 @@ def verify_image(image: bytes, boot_partition_size: int | None) -> list[str]:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--u-boot", type=Path, required=True, help="AArch64 U-Boot image (u-boot.bin)")
-    p.add_argument("--dtb", type=Path, required=True, help="M30 DTB (exynos7904-m30lte.dtb)")
+    p.add_argument("--dtb", type=Path, help="M30 DTB (exynos7904-m30lte.dtb); not used by --format v68")
     p.add_argument("--env", type=Path, help="optional HakiOS env text for the HKUB ramdisk entry")
     p.add_argument("--xnu-payload", type=Path,
                    help="XNUP payload file (direct XNU boot: shim is the kernel, "
@@ -546,7 +647,7 @@ def main() -> int:
     p.add_argument("--header-version", type=int, choices=(1, 2), default=HEADER_VERSION,
                    help="Android boot image header version (bootimg format only; default: 2; "
                         "v1 appends the DTB to the kernel, v2 uses a DTB section)")
-    p.add_argument("--format", choices=("samsung", "bootimg"), default="samsung",
+    p.add_argument("--format", choices=("samsung", "bootimg", "v68"), default="samsung",
                    help="samsung: stock-style layout decoded from the device recovery "
                         "image (base 0x10000000, DTBH section, SEANDROID trailer, default); "
                         "bootimg: generic Android v1/v2")
@@ -555,15 +656,24 @@ def main() -> int:
     p.add_argument("-o", "--output", type=Path, default=Path("ios-m30lte-direct-xnu-boot.img"))
     a = p.parse_args()
 
+    if a.format != "v68" and a.dtb is None:
+        p.error("--dtb is required unless --format v68")
     for path in (a.u_boot, a.dtb, a.env, a.xnu_payload):
         if path is not None and not path.is_file():
             p.error(f"missing {path}")
 
     env_data = a.env.read_bytes() if a.env else b""
     xnup_data = a.xnu_payload.read_bytes() if a.xnu_payload else None
-    if xnup_data is not None and a.format != "samsung":
-        p.error("--xnu-payload requires --format samsung")
-    if a.format == "samsung":
+    if xnup_data is not None and a.format == "bootimg":
+        p.error("--xnu-payload requires --format samsung or v68")
+    if a.format == "v68":
+        if xnup_data is None:
+            p.error("--format v68 requires --xnu-payload")
+        v68_cmdline = (V68_DEFAULT_CMDLINE if a.cmdline == DEFAULT_CMDLINE
+                       else a.cmdline)
+        image, info = build_v68_image(a.u_boot.read_bytes(), xnup_data, v68_cmdline)
+        errors = verify_v68_image(image, a.boot_partition_size)
+    elif a.format == "samsung":
         image, info = build_samsung_image(a.u_boot.read_bytes(), a.dtb.read_bytes(),
                                           env_data, a.cmdline, xnup_data)
         errors = verify_samsung_image(image, a.boot_partition_size)

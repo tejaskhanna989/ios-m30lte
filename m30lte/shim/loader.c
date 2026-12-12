@@ -4,9 +4,11 @@
  *
  * Receives control from Samsung S-Boot as a Linux ARM64 Image: x0 = DTB
  * (selected by S-Boot from the image DTBH section), MMU off, EL2 expected.
- * Locates the XNUP payload inside the HKUB ramdisk (via the DTB /chosen
- * initrd properties S-Boot sets, falling back to the packager's fixed
- * ramdisk address), validates and copies the XNU kernelcache Mach-O
+ * Locates the XNUP payload v68-style: appended inside the kernel slot at
+ * a fixed offset past the shim image and found by scanning from the
+ * actual load base (PC-relative, no initrd assumption); the HKUB ramdisk
+ * path (DTB /chosen initrd props, else the fixed ramdisk address) is kept
+ * only as a fallback. Validates and copies the XNU kernelcache Mach-O
  * segments to their physical addresses, builds Apple boot_args + ADT
  * (converting the actual M30 DTB: memory, CPUs, GIC, UART, timer), and
  * jumps to the kernel entry with x0 = boot_args PA (the HakiOS loader's
@@ -64,13 +66,18 @@ static void uart_init(void)
 }
 static void uart_putc(char c)
 {
-	while (*uart_reg(0x18) & (1U << 24)) {}
+	/* Bounded poll: a gated UART clock must never hang early boot. */
+	unsigned polls = 100000U;
+	while (polls-- && (*uart_reg(0x18) & (1U << 24))) {}
+	if (!polls) return;
 	*uart_reg(0x20) = (u32)(unsigned char)c;
 }
 
 /* --- ramoops dmesg-slot log ------------------------------------------- */
 #define PSTORE_SLOT_PA 0x92404000UL
 #define PSTORE_SLOT_SIZE 0x4000UL
+/* Kernel-slot payload offset; MUST match packager PAYLOAD_SLOT_OFFSET. */
+#define PAYLOAD_SLOT_OFFSET 0x20000UL
 static char logbuf[8192];
 static unsigned loglen;
 static __attribute__((noinline)) void log_putc(char c)
@@ -80,7 +87,8 @@ static __attribute__((noinline)) void log_putc(char c)
 		logbuf[loglen] = 0;
 	}
 }
-static __attribute__((noinline)) void log_puts(const char *s) { while (*s) { log_putc(*s); uart_putc(*s); s++; } }
+static int uart_ready;
+static __attribute__((noinline)) void log_puts(const char *s) { while (*s) { log_putc(*s); if (uart_ready) uart_putc(*s); s++; } }
 static __attribute__((noinline)) void log_line(const char *s) { log_puts(s); log_puts("\n"); }
 static unsigned long fnv1a(const unsigned char *p, unsigned long n)
 {
@@ -271,6 +279,29 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 	return hw->bank_base ? 0 : -1;
 }
 
+/* v68-style fallback (commit 18322e15 devices/m30lte.c, from the live
+ * Android DT): values used only if x0 carries no usable DTB, so the
+ * loader never depends on S-Boot DTB handoff correctness. */
+static void fallback_hw(struct hw_info *hw)
+{
+	unsigned i;
+	memset(hw, 0, sizeof(*hw));
+	hw->addr_cells = 2;
+	hw->size_cells = 1;
+	hw->bank_base = 0x80000000ULL;
+	hw->bank_size = 0x3da00000ULL;
+	hw->ncores = 8;
+	for (i = 0; i < 6; i++) { hw->core_mpidr[i] = i; hw->core_small[i] = 1; }
+	hw->core_mpidr[6] = 0x100;
+	hw->core_mpidr[7] = 0x101;
+	hw->gic_regions = 2;
+	hw->gic_reg[0] = 0x12301000ULL; hw->gic_reg[1] = 0x10000ULL;
+	hw->gic_reg[2] = 0x12302000ULL; hw->gic_reg[3] = 0x100000ULL;
+	memcpy(hw->gic_compat, "arm,gic-v3", 10);
+	hw->uart_present = 1;
+	hw->uart_clockfreq = 26000000ULL;
+}
+
 /* --- boot_args / Mach-O (formats from the HakiOS loader sources) ------ */
 struct boot_video { u64 v_baseAddr, v_display, v_rowBytes, v_width, v_height, v_depth; };
 struct boot_args {
@@ -382,44 +413,64 @@ void shim_main(const void *dtb_ptr)
 	u64 vm_lo = ~0ULL, vm_hi = 0;
 	static char shim_cmdline[1024];
 
-	uart_init();
+	/* First reliable marker is the asm M30ENTRY store + this ramoops
+	 * flush; UART init/polling may only follow, never precede, it. */
 	log_line("[shim] entry");
 	pstore_flush();
+	uart_init();
+	uart_ready = 1;
 	wdt_arm();
 	if (fdt_collect(dtb_ptr, &hw) != 0) {
-		fail("[shim] FAIL: no usable DTB/memory from x0");
-		return;
+		log_line("[shim] no usable DTB in x0, using v68 fallback hw");
+		pstore_flush();
+		fallback_hw(&hw);
 	}
 	log_line("[shim] dtb collected");
 
-	if (hw.initrd_start && hw.initrd_end > hw.initrd_start) {
-		ramdisk = (const unsigned char *)(uintptr_t)hw.initrd_start;
-		ramdisk_size = (unsigned long)(hw.initrd_end - hw.initrd_start);
-	} else {
-		ramdisk = (const unsigned char *)(uintptr_t)0x11000000UL;
-		ramdisk_size = 0x4000000UL;
-	}
-	if (memcmp(ramdisk, "HKUB", 4) != 0) {
-		fail("[shim] FAIL: no HKUB at ramdisk address");
-		return;
-	}
+	/* Primary discovery (v68-style): XNUP appended inside the kernel
+	 * slot at PAYLOAD_SLOT_OFFSET past the load base, found by scanning
+	 * from the PC-relative load base (_start is at offset 0). No DTB
+	 * initrd properties or fixed ramdisk address are assumed. */
+	xnup = 0;
 	{
-		u32 hkub_count = *(const u32 *)(ramdisk + 8);
-		u32 i;
-		xnup = 0;
-		for (i = 0; i < hkub_count && i < 16; i++) {
-			const unsigned char *e = ramdisk + 16 + 32 * i;
-			u32 off = *(const u32 *)(e + 16);
-			u32 sz = *(const u32 *)(e + 20);
-			if (memcmp(e, "payload", 7) == 0 && (u64)off + sz <= ramdisk_size) {
-				xnup = ramdisk + off;
-				break;
+		uintptr_t base = 0, addr;
+		__asm__ volatile("adr %0, _start" : "=r"(base));
+		for (addr = base + PAYLOAD_SLOT_OFFSET; addr < base + 0x2000000UL; addr += 16) {
+			const u32 *hdr = (const u32 *)(uintptr_t)addr;
+			u32 total;
+			if (hdr[0] != 0x50554E58u) continue;
+			total = hdr[1];
+			if (total < 24 || total > 0x2000000UL) continue;
+			xnup = (const unsigned char *)(uintptr_t)addr;
+			break;
+		}
+	}
+	if (!xnup) {
+		/* Fallback only: HKUB ramdisk via DTB initrd props / fixed addr. */
+		if (hw.initrd_start && hw.initrd_end > hw.initrd_start) {
+			ramdisk = (const unsigned char *)(uintptr_t)hw.initrd_start;
+			ramdisk_size = (unsigned long)(hw.initrd_end - hw.initrd_start);
+		} else {
+			ramdisk = (const unsigned char *)(uintptr_t)0x11000000UL;
+			ramdisk_size = 0x4000000UL;
+		}
+		if (memcmp(ramdisk, "HKUB", 4) == 0) {
+			u32 hkub_count = *(const u32 *)(ramdisk + 8);
+			u32 i;
+			for (i = 0; i < hkub_count && i < 16; i++) {
+				const unsigned char *e = ramdisk + 16 + 32 * i;
+				u32 off = *(const u32 *)(e + 16);
+				u32 sz = *(const u32 *)(e + 20);
+				if (memcmp(e, "payload", 7) == 0 && (u64)off + sz <= ramdisk_size) {
+					xnup = ramdisk + off;
+					break;
+				}
 			}
 		}
-		if (!xnup) {
-			fail("[shim] FAIL: no payload entry in HKUB");
-			return;
-		}
+	}
+	if (!xnup) {
+		fail("[shim] FAIL: no XNUP payload in kernel slot or HKUB");
+		return;
 	}
 	if (*(const u32 *)xnup != 0x50554E58u) {
 		fail("[shim] FAIL: payload is not XNUP");

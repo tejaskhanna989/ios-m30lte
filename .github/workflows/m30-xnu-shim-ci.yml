@@ -95,6 +95,23 @@ jobs:
           echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1006' && echo 'watchdog base immediate ok'
+          # v68 entry sequence: SPSel, VBAR vectors, BSS zero loop.
+          for pat in 'spsel' 'vbar_el1' 'daifset'; do
+            aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q "$pat" || { echo "entry op $pat missing"; exit 1; }
+          done
+          aarch64-linux-gnu-nm /tmp/shim.elf | grep -E ' _bss_start$| _bss_end$| vectors$| shim_kernel_stack$' || exit 1
+          python3 - <<'PY'
+          import struct, subprocess
+          d = open('/tmp/shim.bin', 'rb').read()
+          assert len(d) <= 0x20000, f'shim.bin {len(d)} exceeds payload slot offset 0x20000'
+          nm = subprocess.run(['aarch64-linux-gnu-nm', '/tmp/shim.elf'],
+                              capture_output=True, text=True).stdout
+          syms = {ln.split()[-1]: int(ln.split()[0], 16) for ln in nm.splitlines() if ln.split()}
+          assert syms['_bss_end'] <= 0x20000, f"_bss_end {syms['_bss_end']:#x} collides with payload slot"
+          assert syms['vectors'] % 0x800 == 0, f"vectors {syms['vectors']:#x} not 2K aligned"
+          assert syms['_bss_start'] < syms['_bss_end']
+          print(f"v68 checks ok: shim={len(d)} _bss_end={syms['_bss_end']:#x} vectors={syms['vectors']:#x}")
+          PY
 
       - name: Upload shim binary
         uses: actions/upload-artifact@v4
@@ -237,8 +254,6 @@ jobs:
           SHIM=$(find /tmp/artifacts -name shim.bin | head -1)
           KERN=$(find /tmp/artifacts -name 'mach.development.*' -type f | head -1)
           test -n "$SHIM" && test -n "$KERN"
-          dtc -O dtb -o /tmp/exynos7904-m30lte.dtb \
-            uboot-m30lte/profiles/samsung/m30lte/u-boot/files/dts/upstream/src/arm64/exynos/exynos7904-m30lte.dts
           python3 - "$KERN" <<'PY'
           import importlib.util, sys
           from pathlib import Path
@@ -255,12 +270,24 @@ jobs:
           Path("/tmp/payload.xnup.bin").write_bytes(xnup)
           print(f"xnup: {len(xnup)} bytes (kernel {len(kernel)})")
           PY
+          # v68 proven layout: shim padded to the payload slot offset,
+          # XNUP appended inside the kernel slot, no ramdisk/DTBH/trailer.
           python3 uboot-m30lte/scripts/make-m30-bootimg.py \
-            --format samsung \
+            --format v68 \
             --u-boot "$SHIM" \
-            --dtb /tmp/exynos7904-m30lte.dtb \
             --xnu-payload /tmp/payload.xnup.bin \
+            --boot-partition-size 33554432 \
             -o ios-m30lte-direct-xnu-boot.img
+          python3 - <<'PY'
+          import struct
+          d = open('ios-m30lte-direct-xnu-boot.img', 'rb').read()
+          ks, ka, rs, ra, ss, sa, tags, pg, w40, w44 = struct.unpack_from('<10I', d, 8)
+          assert (ka, tags, pg, w40, w44) == (0x80080000, 0x80000100, 2048, 0, 0x14000145)
+          assert (rs, ra, ss, sa) == (0, 0, 0, 0)
+          assert d[2048 + 0x20000:2048 + 0x20000 + 4] == b'XNUP'
+          assert d[2048 + 0x38:2048 + 0x3C] == b'ARM\x64'
+          print(f'v68 image ok: {len(d)} bytes, kernel {ks}, XNUP at slot+0x20000')
+          PY
           sha256sum ios-m30lte-direct-xnu-boot.img > BOOTIMG-SHA256SUMS
           sha256sum -c BOOTIMG-SHA256SUMS
           ls -la ios-m30lte-direct-xnu-boot.img

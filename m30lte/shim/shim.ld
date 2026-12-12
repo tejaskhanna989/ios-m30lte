@@ -10,12 +10,14 @@ SECTIONS
 	.text : { *(.text) *(.text.*) }
 	.rodata : { *(.rodata) *(.rodata.*) }
 	.data : { *(.data) *(.data.*) }
+	_bss_start = .;
 	.bss : {
 		*(.bss)
 		*(.bss.*)
 		*(COMMON)
 		. = ALIGN(16);
 	}
+	_bss_end = .;
 	_image_end = .;
 	/DISCARD/ : { *(.note*) *(.comment*) *(.eh_frame*) }
 }

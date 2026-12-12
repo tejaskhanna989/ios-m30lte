@@ -208,6 +208,49 @@ class XnuPayloadTest(unittest.TestCase):
         self.assertEqual(ram[off:off + sz], xnup)
 
 
+class V68LayoutTest(unittest.TestCase):
+    """v68 proven kernel-slot layout (recovered ios-boot.img fa3cdd88...)."""
+
+    def test_v68_layout_fields_and_payload_slot(self):
+        xnup = mod.build_xnup([("kernel", b"K" * 4096), ("cmdline", b"cpus=1\0")])
+        image, info = mod.build_v68_image(uboot_fixture(), xnup)
+        fields = struct.unpack_from("<10I", image, 8)
+        self.assertEqual(fields[0], info["kernel_size"])
+        self.assertEqual(fields[1], 0x80080000)   # kernel_addr (v68)
+        self.assertEqual(fields[2:6], (0, 0, 0, 0))  # ramdisk/second zero
+        self.assertEqual(fields[6], 0x80000100)   # tags_addr (v68)
+        self.assertEqual(fields[7], 2048)
+        self.assertEqual(fields[8], 0)            # word40
+        self.assertEqual(fields[9], 0x14000145)   # word44 (v68)
+        self.assertEqual(image[48:56], b"m30lte\0\0")
+        self.assertEqual(image[64:64 + 27], b"debug=0xc serial=3 keepsyms=1")
+        # Payload appended inside the kernel slot at the fixed offset.
+        off = 2048 + mod.PAYLOAD_SLOT_OFFSET
+        self.assertEqual(image[off:off + 4], b"XNUP")
+        self.assertEqual(image[off:off + len(xnup)], xnup)
+        # Kernel ends the image: no ramdisk/DTBH/trailer sections.
+        self.assertEqual(len(image), 2048 + info["kernel_size"])
+        toff, _isize, flags = struct.unpack_from("<3Q", image, 2048 + 8)
+        self.assertEqual((toff, flags), (0x80000, 0xA))
+        self.assertEqual(mod.verify_v68_image(image, None), [])
+
+    def test_v68_rejects_oversize_shim_and_bad_payload(self):
+        xnup = mod.build_xnup([("kernel", b"K" * 64)])
+        big = uboot_fixture() + b"\0" * (mod.PAYLOAD_SLOT_OFFSET + 2048)
+        with self.assertRaises(ValueError):
+            mod.build_v68_image(big, xnup)
+        with self.assertRaises(ValueError):
+            mod.build_v68_image(uboot_fixture(), b"NOPE" + b"\0" * 64)
+
+    def test_v68_verify_rejects_wrong_kernel_addr(self):
+        xnup = mod.build_xnup([("kernel", b"K" * 64)])
+        image, _info = mod.build_v68_image(uboot_fixture(), xnup)
+        tampered = bytearray(image)
+        struct.pack_into("<I", tampered, 12, 0x10008000)
+        errors = mod.verify_v68_image(bytes(tampered), None)
+        self.assertTrue(any("addresses mismatch" in e for e in errors), errors)
+
+
 class CliTest(unittest.TestCase):
     def run_cli(self, folder: Path, *extra: str) -> subprocess.CompletedProcess:
         uboot = folder / "u-boot.bin"
