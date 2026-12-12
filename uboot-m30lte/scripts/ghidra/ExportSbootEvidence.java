@@ -124,6 +124,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("handoffScan", handoffScanEvidence());
         root.put("kernelStartCandidates", kernelStartCandidates());
         root.put("bootFlowFunctions", bootFlowFunctions());
+        root.put("anchorWindows", anchorWindows());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -601,6 +602,108 @@ public class ExportSbootEvidence extends GhidraScript {
     // (printf-like / snprintf-like). This is sweep-disassembly evidence:
     // function boundaries come from the sweep preScript, so entries in data
     // regions may be spurious -- callers/callees are still recorded as-is.
+
+    // Bounded disassembly windows around the code that references the
+    // Android-header parser / size-validation / handoff string anchors.
+    // For each xref PC: containing sweep-function (if any), its direct
+    // callees, and a [pc-0x80, pc+0x180] instruction window. This is the
+    // evidence from which header field offsets, magic/size checks and
+    // failure branches are read -- addresses only, no interpretation.
+    private Map<String, Object> anchorWindows() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String[] needles = {
+            "ANDROID!", "kernel size = 0x%x, ramdisk size = 0x%x",
+            "loading boot image from %d..", "Invalid DT LENGTH!",
+            "boot.img", "recovery.img", "Starting kernel at", "BOOTING TIME"
+        };
+        for (String needle : needles) {
+            out.put(needle, anchorWindowFor(needle));
+        }
+        return out;
+    }
+
+    private Map<String, Object> anchorWindowFor(String needle) throws Exception {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("string", needle);
+        Address strAddr = findAscii(needle);
+        if (strAddr == null) {
+            m.put("found", Boolean.FALSE);
+            return m;
+        }
+        m.put("found", Boolean.TRUE);
+        m.put("stringOffset", off(strAddr));
+        long targetOff = strAddr.subtract(currentProgram.getMinAddress());
+        List<Long> pcs = new ArrayList<Long>();
+        ReferenceIterator it = currentProgram.getReferenceManager().getReferencesTo(strAddr);
+        while (it.hasNext() && pcs.size() < 32) {
+            long o = it.next().getFromAddress().subtract(currentProgram.getMinAddress());
+            if (!pcs.contains(Long.valueOf(o))) {
+                pcs.add(Long.valueOf(o));
+            }
+        }
+        for (Long pc : adrpAddXrefs(targetOff)) {
+            if (!pcs.contains(pc) && pcs.size() < 32) {
+                pcs.add(pc);
+            }
+        }
+        List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        for (Long pcBox : pcs) {
+            if (sites.size() >= 4) {
+                break;
+            }
+            long pc = pcBox.longValue();
+            Map<String, Object> site = new LinkedHashMap<String, Object>();
+            site.put("pcOffset", String.format("0x%x", pc));
+            Address pcAddr = currentProgram.getMinAddress().add(pc);
+            Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+            if (fn != null) {
+                site.put("containingFunction", fn.getName());
+                site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                site.put("containingBodySize", Integer.valueOf((int) fn.getBody().getNumAddresses()));
+                List<String> callees = new ArrayList<String>();
+                InstructionIterator body = listing.getInstructions(fn.getBody(), true);
+                while (body.hasNext() && callees.size() < 24) {
+                    Instruction bi = body.next();
+                    if (bi.getFlowType().isCall()) {
+                        for (Reference r : bi.getReferencesFrom()) {
+                            if (r.getReferenceType().isCall() && r.getToAddress() != null) {
+                                String co = off(r.getToAddress());
+                                if (!callees.contains(co)) {
+                                    callees.add(co);
+                                }
+                            }
+                        }
+                    }
+                }
+                site.put("containingCallees", callees);
+            }
+            long startOff = Math.max(0, pc - 0x80);
+            Address start = currentProgram.getMinAddress().add(startOff);
+            dis.disassemble(start, null);
+            List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+            InstructionIterator ii = listing.getInstructions(start, true);
+            while (ii.hasNext() && window.size() < 140) {
+                Instruction ins = ii.next();
+                long o = ins.getAddress().subtract(currentProgram.getMinAddress());
+                if (o > pc + 0x180) {
+                    break;
+                }
+                Map<String, Object> im = instructionMap(ins);
+                if (o == pc) {
+                    im.put("isXrefPc", Boolean.TRUE);
+                }
+                window.add(im);
+            }
+            site.put("window", window);
+            sites.add(site);
+        }
+        m.put("sites", sites);
+        m.put("siteCountTotal", Integer.valueOf(pcs.size()));
+        return m;
+    }
+
     private Map<String, Object> bootFlowFunctions() {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         Listing listing = currentProgram.getListing();

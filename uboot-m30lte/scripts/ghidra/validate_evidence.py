@@ -66,6 +66,10 @@ def main():
     assert "handoffLastInstruction" in data, "handoffLastInstruction missing"
     assert "handoffFunction" in data, "handoffFunction missing"
 
+    aw = data.get("anchorWindows")
+    assert isinstance(aw, dict) and "ANDROID!" in aw, "anchorWindows missing ANDROID! entry"
+    assert aw["ANDROID!"].get("found") is True, "anchorWindows ANDROID! not found"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
