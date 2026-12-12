@@ -127,6 +127,8 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("anchorWindows", anchorWindows());
         root.put("cryptoConstantSites", cryptoConstantSites());
         root.put("cryptoSiteFunctions", cryptoSiteFunctions());
+        root.put("cryptoTableXrefs", cryptoTableXrefs());
+        root.put("handoffCalleesDeep", handoffCalleesDeep());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -810,6 +812,164 @@ public class ExportSbootEvidence extends GhidraScript {
             }
             out.put(e.getKey(), recs);
         }
+        return out;
+    }
+
+
+    // ADRP+ADD references to crypto constant tables: resolves the SHA
+    // update routines that consume K/H tables, their containing
+    // functions and callers -- the call chain into any verification.
+    private Map<String, Object> cryptoTableXrefs() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String[][] tables = {
+            {"sha256_K_table_0xe7ca8", "e7ca8"},
+            {"sha256_H_0x17ea2c", "17ea2c"},
+            {"sha256_H_0x1a22d4", "1a22d4"},
+            {"sha256_H_0x1a2a00", "1a2a00"},
+            {"sha256_H_0x1b3364", "1b3364"},
+            {"sha1_K_0x180dfc", "180dfc"},
+            {"sha1_K_0x1a1f60", "1a1f60"},
+        };
+        Listing listing = currentProgram.getListing();
+        Disassembler dis = Disassembler.getDisassembler(currentProgram, monitor, null);
+        for (String[] t : tables) {
+            long targetOff = Long.parseLong(t[1], 16);
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            List<Long> pcs = adrpAddXrefs(targetOff);
+            rec.put("tableOffset", "0x" + t[1]);
+            rec.put("xrefCount", Integer.valueOf(pcs.size()));
+            List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
+            for (Long pcBox : pcs) {
+                if (sites.size() >= 6) {
+                    break;
+                }
+                long pc = pcBox.longValue();
+                Map<String, Object> site = new LinkedHashMap<String, Object>();
+                site.put("pcOffset", String.format("0x%x", pc));
+                Address pcAddr = currentProgram.getMinAddress().add(pc);
+                Function fn = currentProgram.getFunctionManager().getFunctionContaining(pcAddr);
+                if (fn != null) {
+                    site.put("containingFunction", fn.getName());
+                    site.put("containingEntryOffset", off(fn.getEntryPoint()));
+                    site.put("containingBodySize", Integer.valueOf((int) fn.getBody().getNumAddresses()));
+                    List<Map<String, Object>> callers = new ArrayList<Map<String, Object>>();
+                    ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(fn.getEntryPoint());
+                    while (refs.hasNext() && callers.size() < 12) {
+                        Reference r = refs.next();
+                        if (r.getReferenceType().isCall() || r.getReferenceType().isJump()) {
+                            Map<String, Object> c = new LinkedHashMap<String, Object>();
+                            c.put("fromOffset", off(r.getFromAddress()));
+                            Function cf = currentProgram.getFunctionManager().getFunctionContaining(r.getFromAddress());
+                            if (cf != null) {
+                                c.put("caller", cf.getName());
+                                c.put("callerEntryOffset", off(cf.getEntryPoint()));
+                            }
+                            callers.add(c);
+                        }
+                    }
+                    site.put("callers", callers);
+                }
+                long startOff = Math.max(0, pc - 0x40);
+                Address start = currentProgram.getMinAddress().add(startOff);
+                dis.disassemble(start, null);
+                List<Map<String, Object>> window = new ArrayList<Map<String, Object>>();
+                InstructionIterator ii = listing.getInstructions(start, true);
+                while (ii.hasNext() && window.size() < 48) {
+                    Instruction ins = ii.next();
+                    long o = ins.getAddress().subtract(currentProgram.getMinAddress());
+                    if (o > pc + 0x80) {
+                        break;
+                    }
+                    window.add(instructionMap(ins));
+                }
+                site.put("window", window);
+                sites.add(site);
+            }
+            rec.put("sites", sites);
+            out.put(t[0], rec);
+        }
+        return out;
+    }
+
+    // Deep evidence for the handoff function and its exclusive callees:
+    // summary, callees, callers, indirect-branch sites (kernel-transfer
+    // candidates) with surrounding register-setup windows.
+    private Map<String, Object> handoffCalleesDeep() throws Exception {
+        List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
+        long[] entries = {0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
+        Listing listing = currentProgram.getListing();
+        for (long e : entries) {
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("requestedEntryOffset", String.format("0x%x", e));
+            Address addr = currentProgram.getMinAddress().add(e);
+            Function fn = currentProgram.getFunctionManager().getFunctionAt(addr);
+            if (fn == null) {
+                fn = currentProgram.getFunctionManager().getFunctionContaining(addr);
+                rec.put("resolvedVia", "containing");
+            } else {
+                rec.put("resolvedVia", "entry");
+            }
+            if (fn == null) {
+                rec.put("found", Boolean.FALSE);
+                outList.add(rec);
+                continue;
+            }
+            rec.put("found", Boolean.TRUE);
+            rec.put("summary", functionSummary(fn));
+            List<String> callees = new ArrayList<String>();
+            List<Map<String, Object>> indirect = new ArrayList<Map<String, Object>>();
+            List<String> insns = new ArrayList<String>();
+            InstructionIterator ii = listing.getInstructions(fn.getBody(), true);
+            while (ii.hasNext()) {
+                Instruction ins = ii.next();
+                if (insns.size() < 64) {
+                    insns.add(off(ins.getAddress()) + ": " + ins.toString());
+                }
+                if (ins.getFlowType().isCall()) {
+                    for (Reference r : ins.getReferencesFrom()) {
+                        if (r.getReferenceType().isCall() && r.getToAddress() != null) {
+                            String co = off(r.getToAddress());
+                            if (!callees.contains(co)) {
+                                callees.add(co);
+                            }
+                        }
+                    }
+                }
+                String mnem = ins.getMnemonicString().toLowerCase();
+                if (mnem.equals("blr") || mnem.equals("br") || mnem.equals("eret")
+                        || mnem.equals("smc") || mnem.equals("svc")) {
+                    Map<String, Object> ib = new LinkedHashMap<String, Object>();
+                    ib.put("offset", off(ins.getAddress()));
+                    ib.put("instruction", ins.toString());
+                    List<Map<String, Object>> before = new ArrayList<Map<String, Object>>();
+                    Instruction cur = listing.getInstructionBefore(ins.getAddress());
+                    while (cur != null && before.size() < 10) {
+                        before.add(0, instructionMap(cur));
+                        cur = listing.getInstructionBefore(cur.getAddress());
+                    }
+                    ib.put("before", before);
+                    List<Map<String, Object>> after = new ArrayList<Map<String, Object>>();
+                    cur = listing.getInstructionAfter(ins.getAddress());
+                    while (cur != null && after.size() < 6) {
+                        after.add(instructionMap(cur));
+                        cur = listing.getInstructionAfter(cur.getAddress());
+                    }
+                    ib.put("after", after);
+                    if (indirect.size() < 32) {
+                        indirect.add(ib);
+                    }
+                }
+            }
+            rec.put("callees", callees);
+            rec.put("indirectBranches", indirect);
+            rec.put("firstInstructions", insns);
+            rec.put("callSiteContext", callSiteContext(fn));
+            outList.add(rec);
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("functions", outList);
+        out.put("note", "sweep-function boundaries; indirect sites are transfer "
+                + "candidates -- register provenance must be read from before-windows");
         return out;
     }
 

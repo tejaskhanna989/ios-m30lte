@@ -72,6 +72,10 @@ def main():
 
     assert isinstance(data.get("cryptoConstantSites"), dict), "cryptoConstantSites missing"
 
+    assert isinstance(data.get("cryptoTableXrefs"), dict), "cryptoTableXrefs missing"
+    hcd = data.get("handoffCalleesDeep")
+    assert isinstance(hcd, dict) and isinstance(hcd.get("functions"), list), "handoffCalleesDeep missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
