@@ -11,6 +11,8 @@ on:
       - 'm30lte/shim/**'
       - 'm30lte/**'
       - 'kernel/**'
+      - 'drivers/**'
+      - 'include/board/**'
       - 'arch/arm64/**'
       - 'uboot-m30lte/scripts/make-m30-bootimg.py'
       - 'uboot-m30lte/tests/test_m30_bootimg.py'
