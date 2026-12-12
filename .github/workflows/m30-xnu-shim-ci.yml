@@ -113,6 +113,9 @@ jobs:
       JOBS: '4'
       # The in-repo xnu/ dir is the old apply.sh tree; assemble a fresh one.
       XNU_SRC: /tmp/xnu-12377-hakios
+      # Phone device packages are gitignored/local-only by design; CI builds
+      # the kernel with the qemu fragment only (redmi package absent here).
+      KCONFIG_FRAGMENTS: qemu
     steps:
       - name: Checkout
         uses: actions/checkout@v4
