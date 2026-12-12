@@ -105,7 +105,9 @@ jobs:
 
   kernel:
     name: Build HakiOS kernel (xnu-12377, plain arm64)
-    runs-on: ubuntu-24.04
+    # kernel/build.sh needs an iPhoneOS SDK: Xcode on macOS provides it
+    # (the Linux path requires a theos SDK that is not redistributable in CI).
+    runs-on: macos-14
     timeout-minutes: 90
     env:
       JOBS: '4'
@@ -121,9 +123,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang llvm lld make python3 git perl bison flex libssl-dev
+          brew install python@3.12 2>/dev/null || true
+          command -v python3.12 && python3.12 --version || python3 --version
+          xcrun --sdk iphoneos --show-sdk-path
 
       - name: Build kernel (kernel/build.sh)
         shell: bash
@@ -149,7 +151,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: m30-xnu-kernelcache-${{ github.sha }}
-          path: ${{ runner.temp }}/xnu-12377-hakios/BUILD/obj/mach.development.bcm2837
+          path: /tmp/xnu-12377-hakios/BUILD/obj/mach.development.bcm2837
           if-no-files-found: error
           retention-days: 14
 
