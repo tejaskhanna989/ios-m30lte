@@ -93,7 +93,7 @@ static void pstore_flush(void)
 	unsigned char *slot = (unsigned char *)(uintptr_t)PSTORE_SLOT_PA;
 	unsigned long total = 10 + loglen + 27;
 	unsigned long h, i;
-	const char *hexd = "0123456789abcdef";
+	static const char hexd[] = "0123456789abcdef";
 	char trailer[28];
 
 	if (total > PSTORE_SLOT_SIZE)
@@ -564,8 +564,10 @@ void shim_main(const void *dtb_ptr)
 				adt_prop_u32(&w, "#size-cells", 2);
 				adt_begin(&w, "chosen");
 				adt_prop_str(&w, "boot-args", shim_cmdline);
-				adt_prop(&w, "random-seed", hw.kaslr_len ? hw.kaslr_seed : zero_seed,
-					 hw.kaslr_len ? hw.kaslr_len : 256);
+				if (hw.kaslr_len)
+					adt_prop(&w, "random-seed", hw.kaslr_seed, hw.kaslr_len);
+				else
+					adt_prop(&w, "random-seed", zero_seed, sizeof(zero_seed));
 				adt_prop_u64(&w, "dram-base", phys_base);
 				adt_prop_u64(&w, "dram-size", win_size);
 				adt_prop_u32(&w, "debug-enabled", 1);
