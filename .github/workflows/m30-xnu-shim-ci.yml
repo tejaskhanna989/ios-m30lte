@@ -58,6 +58,7 @@ jobs:
             echo "ABS64 relocation found: shim is not position independent" >> /tmp/shim-build.log
             aarch64-linux-gnu-readelf -r /tmp/entry.o /tmp/loader.o 2>/dev/null | grep -E 'Relocation section|ABS64' >> /tmp/shim-build.log
             aarch64-linux-gnu-readelf -S /tmp/entry.o /tmp/loader.o 2>/dev/null | grep -E 'data|rodata|Name' >> /tmp/shim-build.log
+            aarch64-linux-gnu-objdump -dr /tmp/loader.o 2>/dev/null | grep -B6 -A2 'cst8' >> /tmp/shim-build.log
             echo 1 > /tmp/shim-abs64-failed
           fi
           aarch64-linux-gnu-ld -static -T m30lte/shim/shim.ld --build-id=none --no-warn-rwx-segments \
