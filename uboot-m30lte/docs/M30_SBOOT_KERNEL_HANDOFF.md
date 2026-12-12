@@ -32,3 +32,24 @@ state remain **UNKNOWN** (value null). Donor-probe EL1/MMU-off entry is
 consistent with the v68 stub's behaviour but is not S-Boot-binary proof.
 Next: disassembly windows for callees 0x6da54 / 0x6e0c8 / 0x6e1c0.
 
+## Update (runs 48994348858 / 48994833023 / 48995117856)
+Deep evidence (handoffCalleesDeep) for the BOOTING-TIME chain:
+`FUN_0209fc18` --0x9fd58--> `FUN_020b08bc` (0xb08bc, 2364 B, **no**
+indirect branches; callees 0xae778/0xae4dc/0xae5c8/0xaf9f0/0xae680 +
+logger 0x69a78) --0xb1010--> `FUN_020aee44` (0xaee44, 2988 B; indirect
+sites are ops-table `blr x2` with `w0=0x4e`, x2 loaded via `[x2+0x48]`
+deref) --0xaf080--> `FUN_0206c8a0` --callees--> `FUN_0206e0c8`
+(PIT-entry lookup: stride-0xa8 table search over base 0x23b8000+0x5d0),
+`FUN_0206e1c0` (binary record parser assembling u32 fields from bytes
+0x14-0x1f), `FUN_0206da54` (floating-point percentage helper: scvtf/
+fmul/fdiv/fcvtzs vs threshold word -- not crypto, not a jump).
+None of the traced indirect sites (`blr x2/x3` at 0x6c9ec, 0x6cc60,
+0x6ccd8, 0x6cd74, 0x6cde0, 0x6d630, 0xaf488, 0xaf8d4, 0xaf944) has
+kernel-entry-shaped provenance; all load the target from an ops struct.
+**The actual kernel transfer instruction is still NOT located.**
+Crypto-table xrefs remain zero under ADRP+ADD, ADRP+LDR (immediate and
+register-offset), and MOVZ/MOVK scans; traced code uses GOT-indirection
+(`adrp x0,0x2130000; ldr x0,[x0,#0xe70]`), the likely remaining form.
+Reachability of hash/verify routines from the BOOT path: **UNKNOWN**.
+Next: GOT-slot scan (u64 == table runtime address) + deep evidence for
+0xae778/0xae4dc/0xae5c8/0xaf9f0 and FUN_0209fc18's other callees.

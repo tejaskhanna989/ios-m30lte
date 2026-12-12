@@ -38,3 +38,14 @@ claim is made. Next evidence step: ADRP+ADD xref scan to the crypto
 table addresses above to resolve hash-update routines and their callers,
 plus disassembly of handoff callees (see M30_SBOOT_KERNEL_HANDOFF.md).
 
+## Update (runs 48994348858 / 48994833023 / 48995117856)
+Crypto-table xref scans (ADRP+ADD, ADRP+LDR immediate/register-offset,
+MOVZ/MOVK chunk pairs) all return **zero** references to SHA-256 tables
+@0xe7ca8, 0x17ea2c, 0x1a22d4, 0x1a2a00, 0x1b3364 and SHA-1 @0x180dfc,
+0x1a1f60. Traced boot-cluster code accesses globals via GOT slots
+(`adrp x0,0x2130000; ldr x0,[x0,#0xe70]`), so table consumers are
+presumably reached through GOT entries holding runtime addresses --
+a scan for u64 GOT values equal to 0x2000000+tableOffset is the next
+exporter step. Signature-function resolution and BOOT-path
+reachability of verification remain **UNKNOWN**; no enforcement or
+bypass claim is made.
