@@ -49,3 +49,14 @@ a scan for u64 GOT values equal to 0x2000000+tableOffset is the next
 exporter step. Signature-function resolution and BOOT-path
 reachability of verification remain **UNKNOWN**; no enforcement or
 bypass claim is made.
+
+## Update (run 48996321032)
+GOT-slot scan: no u64 slot in the file image contains any SHA-256/SHA-1
+table address in runtime (`0x2000000+off`) or raw-offset form, and no
+ADD/LDR/MOVIMM reference to the tables exists. Within the examined
+BOOT-cluster path (FUN_0209fc18 -> FUN_020b08bc -> FUN_020aee44 ->
+FUN_0206c8a0 and deep callees), **no crypto/verification routine is
+proven reachable**; tables are presumably consumed via GOT-base-relative
+(PIC) addressing that this file-image scan cannot resolve. Global
+reachability remains **UNKNOWN** -- absence of file-image references is
+not proof of runtime unreachability. `SECURE_BOOT_POLICY` stays null.

@@ -53,3 +53,22 @@ register-offset), and MOVZ/MOVK scans; traced code uses GOT-indirection
 Reachability of hash/verify routines from the BOOT path: **UNKNOWN**.
 Next: GOT-slot scan (u64 == table runtime address) + deep evidence for
 0xae778/0xae4dc/0xae5c8/0xaf9f0 and FUN_0209fc18's other callees.
+
+## Update (run 48996321032)
+GOT-slot scan (`gotSlotXrefs`): **zero** u64 slots contain any SHA
+table address (runtime `0x2000000+off` or raw offset forms). Indirect-
+target provenance is now exported per site: every traced `blr` target
+register is loaded by GOT double-deref (e.g. FUN_020aee44 @0xaf488:
+`adrp x2,0x2132000; ldr x2,[x2,#0x48]; ldr x2,[x2]; blr x2`) -- ops-table
+callbacks, not kernel entry. The single `br` in the deep set
+(FUN_020af9f0 @0xafa84, `br x3`, provenance `add x3,x4,w3,SXTH #2`) is a
+computed dispatch, not a kernel transfer. Deep callees 0xae778
+(248B), 0xae4dc (120B), 0xae5c8 (184B), 0xaf9f0 (740B), 0x750f0 (208B),
+0x751c0 (264B), 0x752c8 (184B) contain no kernel-jump-shaped branch.
+Upward chain extended: FUN_0209fc18 callers are FUN_020a1524,
+FUN_0209ffa4 (x2 sites), FUN_020a1d30. **Kernel transfer instruction
+remains UNKNOWN.** Unresolved edges: (1) upward callers above
+FUN_0209fc18, (2) PIC/GOT-relative crypto-table access (slots contain
+no absolute pointers in the file image; consumers may compute table
+addresses from a GOT base register), (3) untraced callees of
+FUN_020b08bc/FUN_020aee44 outside the deep set.
