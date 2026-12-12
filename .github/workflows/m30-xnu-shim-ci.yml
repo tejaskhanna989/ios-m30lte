@@ -69,8 +69,8 @@ jobs:
             python3 - /tmp/shim-build.log <<'PY'
           import pathlib, sys
           text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
-          lines = [l for l in text.splitlines() if "error" in l.lower() or "warning" in l.lower() or "ABS64" in l or "position independent" in l]
-          msg = "\n".join(lines[-40:])
+          kept = [l for l in text.splitlines() if "error" in l.lower() or "warning" in l.lower() or "ABS64" in l or "Relocation section" in l or "position independent" in l]
+          msg = "\n".join((kept + text.splitlines()[-30:])[-80:])
           msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
           print("::error title=Shim build failed::" + msg)
           PY
