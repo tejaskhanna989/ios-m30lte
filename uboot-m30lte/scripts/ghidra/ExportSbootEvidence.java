@@ -135,6 +135,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("gotRelativeReconstruction", gotRelativeReconstruction());
         root.put("pointerTableScan", pointerTableScan());
         root.put("entryRefScan", entryRefScan());
+        root.put("slotRelativeScan", slotRelativeScan());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -1011,7 +1012,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0xa3b10L, 0x86a2cL, 0x9e680L, 0x9f3f4L, 0xb4d6cL, 0xb2af0L, 0x6654cL, 0xa18e4L, 0x66da0L, 0x677b4L, 0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L, 0x74660L, 0xa3c40L, 0xb1ed4L, 0x9dbf4L, 0x9dcbcL, 0x9dbc8L, 0x9dca4L, 0x9dbdcL, 0xaeb38L, 0xaecd0L};
+        long[] entries = {0x7e800L, 0x63ac0L, 0x63b00L, 0x63c3cL, 0xa8840L, 0x98834L, 0x766d4L, 0xa25a8L, 0xa25b4L, 0xa0288L, 0xa0294L, 0x65ad4L, 0x66084L, 0x6644cL, 0x664b4L, 0x65f10L, 0x6d6e0L, 0xa3b10L, 0x86a2cL, 0x9e680L, 0x9f3f4L, 0xb4d6cL, 0xb2af0L, 0x6654cL, 0xa18e4L, 0x66da0L, 0x677b4L, 0xa1524L, 0x9ffa4L, 0xa1d30L, 0x9fc18L, 0xb08bcL, 0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L, 0xae778L, 0xae4dcL, 0xae5c8L, 0xaf9f0L, 0x750f0L, 0x751c0L, 0x752c8L, 0x74660L, 0xa3c40L, 0xb1ed4L, 0x9dbf4L, 0x9dcbcL, 0x9dbc8L, 0x9dca4L, 0x9dbdcL, 0xaeb38L, 0xaecd0L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
@@ -1659,6 +1660,117 @@ public class ExportSbootEvidence extends GhidraScript {
             rec.put("precedingWindow", preWin);
             out.put(names[ti], rec);
         }
+        return out;
+    }
+
+
+    // Slot-relative dispatch scan: every byte offset, u32/u64 signed
+    // values, testing value == targetRuntime - slotRuntime and the
+    // reverse delta, for FUN_0206654c / FUN_02066da0. Hits are validated
+    // by resolving adjacent slots under the same interpretation and
+    // checking targets land at known sweep-function entries.
+    private Map<String, Object> slotRelativeScan() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Memory mem = currentProgram.getMemory();
+        long baseOff = currentProgram.getMinAddress().getOffset();
+        long progSize = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        // Load the whole image once (bounded, ~2 MiB) for the byte scan.
+        byte[] img = new byte[(int) progSize];
+        int got = 0;
+        Address cursor = currentProgram.getMinAddress();
+        while (got < img.length) {
+            int want = Math.min(65536, img.length - got);
+            int r = mem.getBytes(cursor, img, got, want);
+            if (r <= 0) {
+                break;
+            }
+            got += r;
+            cursor = cursor.add(r);
+        }
+        long[][] targs = {{0x6654cL}, {0x66da0L}};
+        String[] names = {"FUN_0206654c", "FUN_02066da0"};
+        FunctionManager fm = currentProgram.getFunctionManager();
+        for (int ti = 0; ti < targs.length; ti++) {
+            long tOff = targs[ti][0];
+            long tRun = baseOff + tOff;
+            Map<String, Object> rec = new LinkedHashMap<String, Object>();
+            rec.put("targetName", names[ti]);
+            rec.put("targetOffset", String.format("0x%x", tOff));
+            rec.put("targetRuntime", String.format("0x%x", tRun));
+            rec.put("coverageBytes", Integer.valueOf(got));
+            List<Map<String, Object>> hits = new ArrayList<Map<String, Object>>();
+            for (int width : new int[]{8, 4}) {
+                for (long so = 0; so + width <= got; so++) {
+                    long v = 0;
+                    for (int i = width - 1; i >= 0; i--) {
+                        v = (v << 8) | (img[(int) so + i] & 0xffL);
+                    }
+                    long sv = (width == 4) ? (int) v : v;
+                    long slotRun = baseOff + so;
+                    String form = null;
+                    if (sv == tRun - slotRun) {
+                        form = "target-minus-slot";
+                    } else if (sv == slotRun - tRun) {
+                        form = "slot-minus-target";
+                    }
+                    if (form == null) {
+                        continue;
+                    }
+                    Map<String, Object> hit = new LinkedHashMap<String, Object>();
+                    hit.put("slotOffset", String.format("0x%x", so));
+                    hit.put("width", Integer.valueOf(width));
+                    hit.put("alignment", Integer.valueOf((int) (so % 8)));
+                    hit.put("form", form);
+                    hit.put("rawValue", String.format("0x%x", v));
+                    // Validate neighbours under the same form.
+                    List<String> neigh = new ArrayList<String>();
+                    int validFn = 0;
+                    for (long no = so - 4 * width; no <= so + 4 * width; no += width) {
+                        if (no < 0 || no + width > got) {
+                            continue;
+                        }
+                        long nv = 0;
+                        for (int i = width - 1; i >= 0; i--) {
+                            nv = (nv << 8) | (img[(int) no + i] & 0xffL);
+                        }
+                        long snv = (width == 4) ? (int) nv : nv;
+                        long resolvedRun = form.equals("target-minus-slot")
+                                ? (baseOff + no) + snv : no;
+                        // resolved runtime for slot-minus-target form is
+                        // not a pointer; mark neighbours unclassified there.
+                        String cls = "other";
+                        if (form.equals("target-minus-slot")) {
+                            if (resolvedRun == tRun) {
+                                cls = "TARGET";
+                            } else if (resolvedRun >= baseOff && resolvedRun < baseOff + progSize) {
+                                long ro = resolvedRun - baseOff;
+                                boolean isFn = fm.getFunctionAt(currentProgram.getMinAddress().add(ro)) != null;
+                                cls = isFn ? "fn->0x" + Long.toHexString(ro) : "inprog->0x" + Long.toHexString(ro);
+                                if (isFn) {
+                                    validFn++;
+                                }
+                            }
+                        }
+                        neigh.add(String.format("0x%x=%x(%s)", no, nv, cls));
+                    }
+                    hit.put("neighbors", neigh);
+                    hit.put("neighborFunctionEntries", Integer.valueOf(validFn));
+                    hits.add(hit);
+                    if (hits.size() >= 24) {
+                        break;
+                    }
+                }
+                if (hits.size() >= 24) {
+                    break;
+                }
+            }
+            rec.put("hits", hits);
+            rec.put("hitCount", Integer.valueOf(hits.size()));
+            out.put(names[ti], rec);
+        }
+        out.put("note", "byte-offset scan (alignment 0..7) of signed u32/u64 slots; "
+                + "forms tested: value==target-slot and value==slot-target "
+                + "(runtime base = program min address); hits validated by neighbour resolution");
         return out;
     }
 
