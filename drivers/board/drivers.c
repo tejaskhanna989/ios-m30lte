@@ -240,4 +240,5 @@ __asm__(".globl _hakios_wifi_quiesce\n.weak_definition _hakios_wifi_quiesce\n_ha
 __asm__(".globl _hakios_wifi_stop\n.weak_definition _hakios_wifi_stop\n_hakios_wifi_stop = _hakios_stub_default\n");
 __asm__(".globl _sysctl_restart_phone\n.weak_definition _sysctl_restart_phone\n_sysctl_restart_phone = _hakios_stub_default\n");
 __asm__(".globl _exit_hold_elapsed\n.weak_definition _exit_hold_elapsed\n_exit_hold_elapsed = _hakios_stub_default\n");
-__asm__(".globl _Z18MiniIOSurfaceDrawnP13MiniIOSurfacey\n.weak_definition _Z18MiniIOSurfaceDrawnP13MiniIOSurfacey\n_Z18MiniIOSurfaceDrawnP13MiniIOSurfacey = _hakios_stub_default\n");
+__asm__(".globl __Z18MiniIOSurfaceDrawnP13MiniIOSurfacey\n.weak_definition __Z18MiniIOSurfaceDrawnP13MiniIOSurfacey\n__Z18MiniIOSurfaceDrawnP13MiniIOSurfacey = _hakios_stub_default\n");
+__asm__(".globl _hakios_sta_ask_scan\n.weak_definition _hakios_sta_ask_scan\n_hakios_sta_ask_scan = _hakios_stub_default\n");
