@@ -46,11 +46,25 @@ jobs:
       - name: Build shim (freestanding AArch64)
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
           aarch64-linux-gnu-gcc -ffreestanding -fno-pic -fno-pie \
             -mcpu=cortex-a53 -O2 -Wall -Wextra -Werror \
             -nostdlib -Wl,-T,m30lte/shim/shim.ld \
-            -o /tmp/shim.elf m30lte/shim/entry.S m30lte/shim/loader.c
+            -o /tmp/shim.elf m30lte/shim/entry.S m30lte/shim/loader.c > /tmp/shim-build.log 2>&1
+          brc=$?
+          cat /tmp/shim-build.log
+          if [ $brc -ne 0 ]; then
+            python3 - /tmp/shim-build.log <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          lines = [l for l in text.splitlines() if "error" in l.lower() or "warning" in l.lower()]
+          msg = "\n".join(lines[-40:])
+          msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error title=Shim build failed::" + msg)
+          PY
+            exit 1
+          fi
+          set -e
           aarch64-linux-gnu-objcopy -O binary /tmp/shim.elf /tmp/shim.bin
           python3 - <<'PY'
           import struct
@@ -95,6 +109,8 @@ jobs:
     timeout-minutes: 90
     env:
       JOBS: '4'
+      # The in-repo xnu/ dir is the old apply.sh tree; assemble a fresh one.
+      XNU_SRC: ${{ runner.temp }}/xnu-12377-hakios
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -127,13 +143,13 @@ jobs:
           PY
             exit 1
           fi
-          find xnu/BUILD/obj -name 'mach.development.*' -type f | head
+          find "$XNU_SRC/BUILD/obj" -name 'mach.development.*' -type f | head
 
       - name: Upload kernelcache
         uses: actions/upload-artifact@v4
         with:
           name: m30-xnu-kernelcache-${{ github.sha }}
-          path: xnu/BUILD/obj/mach.development.bcm2837
+          path: ${{ runner.temp }}/xnu-12377-hakios/BUILD/obj/mach.development.bcm2837
           if-no-files-found: error
           retention-days: 14
 

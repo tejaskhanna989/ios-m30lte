@@ -25,7 +25,7 @@ typedef uint32_t u32;
 typedef uint64_t u64;
 typedef uint64_t phys_addr_t;
 
-extern unsigned char shim_kernel_stack[65536];
+unsigned char shim_kernel_stack[65536];
 
 /* --- tiny libc subset ------------------------------------------------- */
 static void *memset(void *d, int c, size_t n) { u8 *p = d; while (n--) *p++ = (u8)c; return d; }
