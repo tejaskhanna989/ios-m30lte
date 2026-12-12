@@ -82,6 +82,25 @@ el1_path:
 	str	x9, [x10]
 	dsb	sy
 	/*
+	 * Framebuffer entry proof: fill the first 8192 dwords (32 KiB) of
+	 * the S-Boot handover framebuffer (0xec000000, live-DT-verified
+	 * reserved-memory framebuffer@0xec000000 reg, size 0x01400000) with
+	 * the v68 shim's red word 0xffff0000. This is the one observable
+	 * that needs neither pstore parsing nor UART and cannot be scrubbed
+	 * by a later TWRP boot's sec_debug init: if S-Boot transfers control
+	 * and this stub completes, the display changes from the S-Boot logo
+	 * to solid red. If XNU later takes the display via boot_args video
+	 * (loader.c), the picture changes again. Bounded loop, registers
+	 * only, no memory dependence beyond the fb itself.
+	 */
+	mov	x10, #0xec000000
+	mov	w9, #0xffff
+	movk	w9, #0xff00, lsl #16
+	mov	w11, #8192
+1:	str	w9, [x10], #4
+	subs	w11, w11, #1
+	b.ne	1b
+	/*
 	 * Earliest-entry UART diagnostic: after EL normalization, stack,
 	 * VBAR and BSS setup (and after the ramoops marker above), emit a
 	 * single 'M' (0x4d) on UART2 (0x13820000) before shim_main. This

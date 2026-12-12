@@ -145,6 +145,7 @@ struct hw_info {
 	char gic_compat[48];
 	int uart_present;
 	u64 uart_clockfreq;
+	u64 fb_base, fb_size;
 };
 
 static u64 cells_value(const unsigned char *v, u32 len, unsigned ncells, unsigned skip)
@@ -214,6 +215,7 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 			int is_timer = streq(node, "timer");
 			int is_gic = contains(node, "interrupt-controller");
 			int is_uart = contains(node, "serial@13820000");
+			int is_fb = contains(node, "framebuffer@");
 
 			if (is_root && streq(pname, "#address-cells") && len >= 4)
 				hw->addr_cells = (int)rd32be(val);
@@ -262,6 +264,10 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 			}
 			if (is_uart && streq(pname, "reg"))
 				hw->uart_present = 1;
+			if (is_fb && streq(pname, "reg") && len >= 8) {
+				hw->fb_base = cells_value(val, len, (unsigned)hw->addr_cells, 0);
+				hw->fb_size = cells_value(val, len, (unsigned)hw->size_cells, (unsigned)hw->addr_cells);
+			}
 			p = val + ((len + 3) & ~3u);
 		}
 	}
@@ -289,6 +295,8 @@ static void fallback_hw(struct hw_info *hw)
 	memcpy(hw->gic_compat, "arm,gic-v3", 10);
 	hw->uart_present = 1;
 	hw->uart_clockfreq = 26000000ULL;
+	hw->fb_base = 0xec000000ULL;   /* live-DT framebuffer@0xec000000 */
+	hw->fb_size = 0x01400000ULL;
 }
 
 /* --- boot_args / Mach-O (formats from the HakiOS loader sources) ------ */
@@ -704,6 +712,17 @@ void shim_main(const void *dtb_ptr)
 				    payload_memsize <= win_size - PANIC_RESERVE) {
 					ba->memSize = payload_memsize;
 					ba->memSizeActual = payload_memsize;
+				}
+				/* Video handover (v68-proven fb geometry: panel 1080x2340,
+				 * stride 4320, depth 32; base/size from the DT framebuffer
+				 * reserved-memory node, v68 fallback values in fallback_hw). */
+				if (hw.fb_base && hw.fb_size >= 1080ULL * 2340ULL * 4ULL) {
+					ba->video.v_baseAddr = hw.fb_base;
+					ba->video.v_display = 1;
+					ba->video.v_rowBytes = 1080ULL * 4ULL;
+					ba->video.v_width = 1080;
+					ba->video.v_height = 2340;
+					ba->video.v_depth = 32;
 				}
 				ba->topOfKernelData = top;
 				ba->machineType = 0;

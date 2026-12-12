@@ -100,6 +100,8 @@ jobs:
           # Marker ordering: vbar_el1 msr (d518c001) and spsel (d50041bf)
           # must precede the M30ENTRY magic materialization (d28609a9 mov).
           assert stub_words.index(0xd518c001) < stub_words.index(0xd28609a9), 'marker before VBAR'
+          # Framebuffer fill (0xec000000) must follow the marker mov.
+          assert (0xd2bd800a in words[:0x100]) or (0xf2bd800a in words[:0x100]), 'fb base materialization missing'
           assert stub_words.index(0xd50041bf) < stub_words.index(0xd28609a9), 'marker before SPSel'
           # No watchdog base materialization anywhere in the entry stub.
           assert 0xf2a200c9 not in stub_words and struct.pack('<I', 0x10060000) not in d, 'watchdog in entry path'
@@ -120,6 +122,7 @@ jobs:
           done
           echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
+          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0xec00' && echo 'framebuffer base immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1382' && echo 'UART2 base immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'strb' && echo 'UART TX byte store ok'
           # v68 entry sequence: SPSel, VBAR vectors, BSS zero loop.
