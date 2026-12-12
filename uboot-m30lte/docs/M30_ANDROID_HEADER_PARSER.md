@@ -1,24 +1,40 @@
-# M30 S-Boot Android Header Parser (Evidence Contract)
+# M30 S-Boot Android Header Parser
 
-## Status
-**NOT VERIFIED by real-firmware Ghidra run (CI input not configured).** The secure input pipeline and synthetic Ghidra smoke test are implemented, but they are not S-Boot evidence. Instruction-level parser proof is pending a real CI artifact. See `M30_SBOOT_CI_INPUT.md`.
+## Status (updated from real Ghidra runs 48993418581 / 48993685550 / 48993983355)
+Real-firmware evidence now exists: hash-gated CI (Ghidra 11.2.1, AARCH64:LE:64:v8A,
+BinaryLoader base 0x2000000) verified `programSha256` =
+`f5b56d12304f00dc1a2679070bdf749dd19b0bea686a465e33bc7af11f2971bb` (1972752 B),
+matching the pinned manifest expectation. Evidence artifacts:
+`m30-sboot-ghidra-evidence` from runs 48993418581, 48993685550, 48993983355.
+Exporter: `uboot-m30lte/scripts/ghidra/ExportSbootEvidence.java`
+(anchors, signatureFunctions, handoffWindow, anchorWindows,
+cryptoConstantSites, cryptoSiteFunctions, bootFlowFunctions).
 
-## Prior static anchors (verified as strings present)
-| Anchor | sboot.bin offset | Evidence |
-|---|---:|---|
-| `ANDROID!` | 0xee498 | string present |
-| `boot.img` | 0xee546 | string present |
-| `recovery.img` | 0xee506 | string present |
-| `kernel size = 0x%x, ramdisk size = 0x%x` | 0xee3e8 region | string present |
-| `Invalid DT LENGTH!` | 0xee39a region | string present |
-| `loading boot image from %d..` | 0xee17c region | string present |
-
-## Required Ghidra-confirmed facts (to promote)
-- Function(s) referencing `ANDROID!` and size/DTB strings (entry offset, callers).
-- Actual header field offsets/widths read by instructions (not assumed from generic Android spec).
-- Magic/size/bounds checks and failure branches (return/value gating).
-- Whether header is legacy v0/v1, v2+, vendor boot, or Samsung-specific.
-- Actual kernel/ramdisk/DTB address derivation (confirm/correct prior 0xffffff80* string-artifact finding).
+## Proven facts
+- Anchors found with exact string offsets in this run: `ANDROID!`
+  @0xee498, `boot.img` @0xee546, `recovery.img` @0xee506,
+  `kernel size = 0x%x, ramdisk size = 0x%x` @0xee1a0,
+  `Invalid DT LENGTH!` @0xee3c1, `loading boot image from %d..` @0xee17c.
+- **Every required anchor has xrefCount = 0** under both the reference
+  manager and the base-independent ADRP+ADD scan (anchorWindows
+  siteCountTotal = 0 for ANDROID!, kernel-size, loading, Invalid-DT,
+  boot.img, recovery.img, Starting-kernel-at). Only `BOOTING TIME`
+  resolves (2 sites). Conclusion: parser strings are reached through a
+  runtime string pool; direct-xref tracing of the header parser is
+  impossible with this method. Header field offsets/checks actually
+  executed by S-Boot remain **UNKNOWN**.
+- Byte-level image comparison (this investigation): proven v68 image
+  (`fa3cdd88...`) vs current candidate headers differ only in
+  `kernel_size` and the packer SHA1(kernel) field at header offset 1600
+  (now reproduced in our packager, commit a8e3bc26). Entry stub
+  (first 0x60 bytes) is semantically identical to v68; payload offset
+  +0x20000 identical. Remaining candidate-vs-v68 differences that could
+  affect S-Boot: kernel_size (19,989,248 vs 16,311,232; stock 19,489,392
+  loads fine) and opaque kernel-slot contents.
 
 ## Current conclusion
-`SBOOT_IMAGE_FORMAT` remains **UNKNOWN** (value null). No safe U-Boot image-format contract established.
+`SBOOT_IMAGE_FORMAT` remains **UNKNOWN** (value null) at instruction
+level. Next: xref-to-crypto-table scan + handoff-callee windows
+(linked from the signature/handoff docs) to identify the executed
+parser/verifier functions by their callees rather than their strings.
+
