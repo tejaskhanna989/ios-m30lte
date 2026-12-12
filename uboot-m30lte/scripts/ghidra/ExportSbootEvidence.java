@@ -613,6 +613,55 @@ public class ExportSbootEvidence extends GhidraScript {
     // callees, and a [pc-0x80, pc+0x180] instruction window. This is the
     // evidence from which header field offsets, magic/size checks and
     // failure branches are read -- addresses only, no interpretation.
+
+    // ADRP + immediate/register-offset LDR/STR xrefs to a table target.
+    private List<Long> adrpLoadXrefs(long targetOffset) throws Exception {
+        List<Long> out = new ArrayList<Long>();
+        long size = currentProgram.getMaxAddress().subtract(currentProgram.getMinAddress()) + 1;
+        long targetPage = targetOffset & ~0xfffl;
+        for (long pc = 0; pc + 4 <= size; pc += 4) {
+            int w = wordAt(pc);
+            if ((w & 0x9f000000) != 0x90000000) {
+                continue;
+            }
+            int rd = w & 0x1f;
+            long imm = (((long) ((w >>> 5) & 0x7ffff)) << 2) | ((w >>> 29) & 0x3);
+            if ((imm & (1l << 20)) != 0) {
+                imm -= (1l << 21);
+            }
+            long page = (pc & ~0xfffl) + imm * 4096l;
+            if (page != targetPage) {
+                continue;
+            }
+            for (int k = 1; k <= 4 && pc + 4l * k + 4 <= size; k++) {
+                int w2 = wordAt(pc + 4l * k);
+                int rn = (w2 >>> 5) & 0x1f;
+                if (rn != rd) {
+                    continue;
+                }
+                int cls = w2 & 0xffc00000;
+                boolean immForm = (cls == 0xb9400000 || cls == 0xf9400000
+                        || cls == 0xb9000000 || cls == 0xf9000000);
+                boolean regForm = ((w2 & 0xffe00c00) == 0xb8600000
+                        || (w2 & 0xffe00c00) == 0xf8600000
+                        || (w2 & 0xffe00c00) == 0xb8200000
+                        || (w2 & 0xffe00c00) == 0xf8200000);
+                if (immForm) {
+                    long imm12 = (w2 >>> 10) & 0xfff;
+                    int shift = (w2 >>> 30) & 0x3;
+                    if (page + (imm12 << shift) == targetOffset) {
+                        out.add(Long.valueOf(pc));
+                        break;
+                    }
+                } else if (regForm) {
+                    out.add(Long.valueOf(pc));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
     private Map<String, Object> anchorWindows() throws Exception {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         String[] needles = {
@@ -836,6 +885,11 @@ public class ExportSbootEvidence extends GhidraScript {
             long targetOff = Long.parseLong(t[1], 16);
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
             List<Long> pcs = adrpAddXrefs(targetOff);
+            for (Long pc2 : adrpLoadXrefs(targetOff)) {
+                if (!pcs.contains(pc2)) {
+                    pcs.add(pc2);
+                }
+            }
             rec.put("tableOffset", "0x" + t[1]);
             rec.put("xrefCount", Integer.valueOf(pcs.size()));
             List<Map<String, Object>> sites = new ArrayList<Map<String, Object>>();
@@ -896,7 +950,7 @@ public class ExportSbootEvidence extends GhidraScript {
     // candidates) with surrounding register-setup windows.
     private Map<String, Object> handoffCalleesDeep() throws Exception {
         List<Map<String, Object>> outList = new ArrayList<Map<String, Object>>();
-        long[] entries = {0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
+        long[] entries = {0xaee44L, 0x6c8a0L, 0x6da54L, 0x6e0c8L, 0x6e1c0L};
         Listing listing = currentProgram.getListing();
         for (long e : entries) {
             Map<String, Object> rec = new LinkedHashMap<String, Object>();
