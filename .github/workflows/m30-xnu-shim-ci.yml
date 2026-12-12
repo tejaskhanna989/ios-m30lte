@@ -139,10 +139,15 @@ jobs:
             python3 - /tmp/kernel-build.log <<'PY'
           import pathlib, sys
           lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          keep = [l for l in lines if "error" in l.lower() or "fatal" in l.lower()
-                  or "undefined" in l.lower() or "ld:" in l or "relocation" in l.lower()
-                  or "duplicate" in l.lower() or "No such" in l]
-          msg = "\n".join(keep[-60:] if keep else lines[-60:])
+          keep = []
+          for idx, l in enumerate(lines):
+              if "error" in l.lower() or "fatal" in l.lower() or "undefined" in l.lower() \
+                      or "ld:" in l or "relocation" in l.lower() or "duplicate" in l.lower() \
+                      or "No such" in l or "referenced from" in l:
+                  keep.append(l)
+                  if "Undefined symbols" in l:
+                      keep.extend(lines[idx + 1:idx + 41])
+          msg = "\n".join(keep[-80:] if keep else lines[-60:])
           msg = msg[-7000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
           print("::error title=XNU kernel build failed::" + msg)
           PY
