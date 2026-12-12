@@ -125,6 +125,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("kernelStartCandidates", kernelStartCandidates());
         root.put("bootFlowFunctions", bootFlowFunctions());
         root.put("anchorWindows", anchorWindows());
+        root.put("cryptoConstantSites", cryptoConstantSites());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -702,6 +703,47 @@ public class ExportSbootEvidence extends GhidraScript {
         m.put("sites", sites);
         m.put("siteCountTotal", Integer.valueOf(pcs.size()));
         return m;
+    }
+
+
+    // Locate crypto routines by constants, since signature function names
+    // do not resolve (runtime string pool, no symbols in BinaryLoader):
+    // SHA-256 initial state H0/H1 and round constants K0/K1 as packed
+    // little-endian words (compiler-emitted tables/immediates), plus the
+    // SHA-1 round constant. Raw byte search over the program memory.
+    private Map<String, Object> cryptoConstantSites() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        String[][] pats = {
+            {"sha256_K0_0x428a2f98", "982f8a42"},
+            {"sha256_K1_0x71374491", "91413771"},
+            {"sha256_H0_0x6a09e667", "67e6096a"},
+            {"sha256_H1_0xbb67ae85", "85ae67bb"},
+            {"sha1_K0_0x5a827999", "9979825a"},
+        };
+        Memory mem = currentProgram.getMemory();
+        for (String[] pat : pats) {
+            List<String> hits = new ArrayList<String>();
+            byte[] needle = new byte[4];
+            for (int i = 0; i < 4; i++) {
+                needle[i] = (byte) Integer.parseInt(pat[1].substring(i * 2, i * 2 + 2), 16);
+            }
+            Address addr = mem.getMinAddress();
+            int guard = 0;
+            while (addr != null && guard < 64) {
+                Address found = mem.findBytes(addr, needle, null, true, monitor);
+                if (found == null) {
+                    break;
+                }
+                hits.add(off(found));
+                addr = found.add(4);
+                guard++;
+            }
+            out.put(pat[0], hits);
+        }
+        out.put("note", "packed LE constant sites; a K-table hit sequence "
+                + "(K0,K1,...) marks a SHA-256 implementation, H0/H1 an "
+                + "initial-state load; consumers must disassemble around hits");
+        return out;
     }
 
     private Map<String, Object> bootFlowFunctions() {

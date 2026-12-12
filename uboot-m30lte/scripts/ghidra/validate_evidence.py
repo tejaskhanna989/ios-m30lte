@@ -70,6 +70,8 @@ def main():
     assert isinstance(aw, dict) and "ANDROID!" in aw, "anchorWindows missing ANDROID! entry"
     assert aw["ANDROID!"].get("found") is True, "anchorWindows ANDROID! not found"
 
+    assert isinstance(data.get("cryptoConstantSites"), dict), "cryptoConstantSites missing"
+
     icf = data.get("indirectControlFlow")
     assert isinstance(icf, dict), "indirectControlFlow missing"
     assert isinstance(icf.get("blrCount"), int)
