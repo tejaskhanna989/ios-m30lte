@@ -126,6 +126,7 @@ public class ExportSbootEvidence extends GhidraScript {
         root.put("bootFlowFunctions", bootFlowFunctions());
         root.put("anchorWindows", anchorWindows());
         root.put("cryptoConstantSites", cryptoConstantSites());
+        root.put("cryptoSiteFunctions", cryptoSiteFunctions());
 
         root.put("indirectControlFlow", scanIndirectControlFlow());
 
@@ -743,6 +744,72 @@ public class ExportSbootEvidence extends GhidraScript {
         out.put("note", "packed LE constant sites; a K-table hit sequence "
                 + "(K0,K1,...) marks a SHA-256 implementation, H0/H1 an "
                 + "initial-state load; consumers must disassemble around hits");
+        return out;
+    }
+
+
+    // For each packed crypto-constant hit, resolve the containing sweep
+    // function (if any), its callers, and bounded windows at its entry
+    // and around the constant site. This connects hash implementations
+    // to the boot cluster without needing symbol resolution.
+    private Map<String, Object> cryptoSiteFunctions() throws Exception {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        Map<String, Object> sites = cryptoConstantSites();
+        Listing listing = currentProgram.getListing();
+        for (Map.Entry<String, Object> e : sites.entrySet()) {
+            if (!(e.getValue() instanceof List)) {
+                continue;
+            }
+            @SuppressWarnings("unchecked")
+            List<String> hits = (List<String>) e.getValue();
+            List<Map<String, Object>> recs = new ArrayList<Map<String, Object>>();
+            java.util.Set<String> seenFn = new java.util.HashSet<String>();
+            for (String hit : hits) {
+                long hitOff = Long.parseLong(hit.substring(2), 16);
+                Address hitAddr = currentProgram.getMinAddress().add(hitOff);
+                Function fn = currentProgram.getFunctionManager().getFunctionContaining(hitAddr);
+                Map<String, Object> rec = new LinkedHashMap<String, Object>();
+                rec.put("siteOffset", hit);
+                if (fn == null) {
+                    rec.put("containingFunction", null);
+                    recs.add(rec);
+                    continue;
+                }
+                String fnKey = off(fn.getEntryPoint());
+                rec.put("containingFunction", fn.getName());
+                rec.put("containingEntryOffset", fnKey);
+                if (seenFn.contains(fnKey)) {
+                    recs.add(rec);
+                    continue;
+                }
+                seenFn.add(fnKey);
+                rec.put("summary", functionSummary(fn));
+                rec.put("callers", callSiteContext(fn));
+                List<Map<String, Object>> head = new ArrayList<Map<String, Object>>();
+                InstructionIterator ii = listing.getInstructions(fn.getBody(), true);
+                while (ii.hasNext() && head.size() < 24) {
+                    head.add(instructionMap(ii.next()));
+                }
+                rec.put("entryWindow", head);
+                List<Map<String, Object>> around = new ArrayList<Map<String, Object>>();
+                Instruction cur = listing.getInstructionAt(hitAddr);
+                if (cur != null) {
+                    Instruction c2 = cur;
+                    for (int i = 0; i < 6 && c2 != null; i++) {
+                        around.add(0, instructionMap(c2));
+                        c2 = listing.getInstructionBefore(c2.getAddress());
+                    }
+                    c2 = listing.getInstructionAfter(cur.getAddress());
+                    while (c2 != null && around.size() < 16) {
+                        around.add(instructionMap(c2));
+                        c2 = listing.getInstructionAfter(c2.getAddress());
+                    }
+                }
+                rec.put("siteWindow", around);
+                recs.add(rec);
+            }
+            out.put(e.getKey(), recs);
+        }
         return out;
     }
 
