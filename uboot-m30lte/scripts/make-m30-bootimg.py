@@ -311,6 +311,7 @@ def build_image(uboot: bytes, dtb_raw: bytes, env_data: bytes, cmdline: str,
     else:
         kernel = uboot
         dtb_section = dtb
+    kernel = stamp_arm64_header(kernel)
     header = build_header(kernel, ramdisk, dtb, cmdline, header_version)
     image = pad(header) + pad(kernel) + pad(ramdisk)
     if header_version == 1:
@@ -398,6 +399,23 @@ def build_xnup(entries: list[tuple[str, bytes]]) -> bytes:
     return struct.pack("<II", 0x50554E58, len(body)) + bytes(body)
 
 
+def stamp_arm64_header(kernel: bytes) -> bytes:
+    """Stamp stock ARM64 Image header fields (donor-pack semantics).
+
+    text_offset/flags copied from the stock kernel header values decoded
+    from the AP boot.img (0x80000 / 0xa); image_size covers the payload
+    plus 64 KiB headroom, page-aligned. S-Boot copies the kernel slot to
+    its fixed load address and enters there; zeroed fields (our earlier
+    images) break that contract.
+    """
+    if len(kernel) < 64 or kernel[0x38:0x3C] != ARM64_IMAGE_MAGIC:
+        raise ValueError("kernel payload is not an AArch64 Linux image (ARMd header missing)")
+    out = bytearray(kernel)
+    image_size = (len(kernel) + 0x10000 + 0xFFF) & ~0xFFF
+    struct.pack_into("<3Q", out, 8, 0x80000, image_size, 0xA)
+    return bytes(out)
+
+
 def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
                         cmdline: str, xnup_data: bytes | None = None) -> tuple[bytes, dict]:
     if len(uboot) < 64 or uboot[0x38:0x3C] != ARM64_IMAGE_MAGIC:
@@ -410,8 +428,9 @@ def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
     dtb = patch_chosen(dtb_raw, cmdline, SAMSUNG_RAMDISK_ADDR,
                        SAMSUNG_RAMDISK_ADDR + len(ramdisk))
     dtbh = build_dtbh(dtb)
+    kernel = stamp_arm64_header(uboot)
     sha = hashlib.sha1()
-    for part in (uboot, ramdisk, b""):
+    for part in (kernel, ramdisk, b""):
         sha.update(part)
         sha.update(struct.pack("<I", len(part)))
     header = struct.pack(
@@ -425,9 +444,13 @@ def build_samsung_image(uboot: bytes, dtb_raw: bytes, env_data: bytes,
         b"", encoded, sha.digest(), b"",
     )
     assert len(header) == 1632  # v0-style header; page padding follows
-    # Stock images end with the signature segment (no end trailer); we do
-    # not fabricate signature bytes or a trailer -- the image ends at DTBH.
-    image = pad(header) + pad(uboot) + pad(ramdisk) + dtbh
+    # Donor-probe semantics (Exynos7904 S-Boot): the kernel slot is copied
+    # to a fixed load address and entered there; the ARM64 header fields
+    # are stamped from the stock kernel header values (text_offset
+    # 0x80000, flags 0xa, image_size = aligned len + 64 KiB headroom).
+    # Unlocked S-Boot still looks for the SEANDROIDENFORCE end marker,
+    # so the marker is appended (no signature segment is fabricated).
+    image = pad(header) + pad(kernel) + pad(ramdisk) + dtbh + SEANDROID_TRAILER
     info = {
         "format": "samsung",
         "kernel_offset_in_image": PAGE_SIZE,
@@ -467,10 +490,14 @@ def verify_samsung_image(image: bytes, boot_partition_size: int | None) -> list[
         errors.append("kernel payload lacks ARMd header at expected offset")
     if image[dtbh_off:dtbh_off + 4] != DTBH_MAGIC:
         errors.append("DTBH magic missing at expected offset")
-    if dtbh_off + dtbh_size != len(image):
-        errors.append("image does not end exactly at DTBH section end")
-    if image[-len(SEANDROID_TRAILER):] == SEANDROID_TRAILER:
-        errors.append("unexpected fabricated trailer at image end")
+    if dtbh_off + dtbh_size + len(SEANDROID_TRAILER) != len(image):
+        errors.append("DTBH section size / trailer position mismatch")
+    if image[-len(SEANDROID_TRAILER):] != SEANDROID_TRAILER:
+        errors.append("SEANDROIDENFORCE end marker missing")
+    else:
+        toff, isize, flags = struct.unpack_from("<3Q", image, kernel_off + 8)
+        if toff != 0x80000 or flags != 0xA or isize < kernel_size:
+            errors.append("ARM64 header fields not stamped to stock values")
     if boot_partition_size is not None and len(image) > boot_partition_size:
         errors.append(
             f"image size {len(image)} exceeds BOOT partition capacity {boot_partition_size}")

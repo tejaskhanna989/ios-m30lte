@@ -178,13 +178,16 @@ class SamsungLayoutTest(unittest.TestCase):
         self.assertEqual(mod.chosen_prop(packaged_dtb, "bootargs"), b"console=ttySAC2\0")
         start = unpack_cells(mod.chosen_prop(packaged_dtb, "linux,initrd-start"))
         self.assertEqual(start, 0x11000000)
-        # No fabricated trailer: image ends exactly at the DTBH section end.
-        self.assertNotEqual(image[-16:], b"SEANDROIDENFORCE")
+        # End marker present (unlocked S-Boot looks for it); ARM64 header stamped.
+        self.assertEqual(image[-16:], b"SEANDROIDENFORCE")
+        toff, isize, flags = struct.unpack_from("<3Q", image, 2048 + 8)
+        self.assertEqual((toff, flags), (0x80000, 0xA))
+        self.assertGreaterEqual(isize, len(uboot_fixture()))
         self.assertEqual(mod.verify_samsung_image(image, None), [])
 
-    def test_samsung_verify_rejects_fabricated_trailer(self):
+    def test_samsung_verify_rejects_missing_trailer(self):
         image, _info = mod.build_samsung_image(uboot_fixture(), dtb_fixture(), b"", "console=ttySAC2")
-        tampered = image + b"SEANDROIDENFORCE"
+        tampered = image[:-16] + b"XXXXXXXEXXXORCEX"
         errors = mod.verify_samsung_image(tampered, None)
         self.assertTrue(any("trailer" in e for e in errors), errors)
 

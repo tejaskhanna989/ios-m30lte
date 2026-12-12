@@ -17,6 +17,7 @@ _start:
 	.word	0x644d5241		/* "ARMd" at 0x38 */
 	.word	0
 shim_entry:				/* 0x40 */
+	msr	daifset, #15		/* mask interrupts first (donor entry sequence) */
 	mov	x19, x0			/* save DTB pointer across stack setup */
 	adrp	x0, shim_kernel_stack
 	add	x0, x0, #:lo12:shim_kernel_stack

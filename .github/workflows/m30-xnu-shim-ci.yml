@@ -49,11 +49,19 @@ jobs:
         shell: bash
         run: |
           set +e
-          aarch64-linux-gnu-gcc -ffreestanding -fno-pic -fno-pie \
-            -mcpu=cortex-a53 -O2 -Wall -Wextra -Werror \
-            -nostdlib -Wl,-T,m30lte/shim/shim.ld \
-            -o /tmp/shim.elf m30lte/shim/entry.S m30lte/shim/loader.c > /tmp/shim-build.log 2>&1
+          CFLAGS="-ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-asynchronous-unwind-tables -fno-jump-tables -mgeneral-regs-only -mstrict-align -mcpu=cortex-a53 -O2 -Wall -Wextra -Werror"
+          aarch64-linux-gnu-gcc $CFLAGS -c m30lte/shim/entry.S -o /tmp/entry.o >> /tmp/shim-build.log 2>&1
+          aarch64-linux-gnu-gcc $CFLAGS -c m30lte/shim/loader.c -o /tmp/loader.o >> /tmp/shim-build.log 2>&1
+          # Position independence is required: S-Boot loads the slot at a
+          # fixed address unrelated to our link base (donor-probe measured).
+          if aarch64-linux-gnu-readelf -r /tmp/entry.o /tmp/loader.o 2>/dev/null | grep -q 'ABS64'; then
+            echo "ABS64 relocation found: shim is not position independent" >> /tmp/shim-build.log
+            echo 1 > /tmp/shim-abs64-failed
+          fi
+          aarch64-linux-gnu-gcc -nostdlib -static -Wl,-T,m30lte/shim/shim.ld --build-id=none \
+            -o /tmp/shim.elf /tmp/entry.o /tmp/loader.o >> /tmp/shim-build.log 2>&1
           brc=$?
+          if [ -f /tmp/shim-abs64-failed ]; then brc=1; fi
           cat /tmp/shim-build.log
           if [ $brc -ne 0 ]; then
             python3 - /tmp/shim-build.log <<'PY'
