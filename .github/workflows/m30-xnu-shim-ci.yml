@@ -128,6 +128,21 @@ jobs:
           command -v python3.12 && python3.12 --version || python3 --version
           xcrun --sdk iphoneos --show-sdk-path
 
+      - name: Diagnose board discovery
+        shell: bash
+        run: |
+          set +e
+          python3 --version
+          python3 tools/boards.py list > /tmp/boards.log 2>&1; echo "list rc=$?"
+          python3 tools/boards.py check >> /tmp/boards.log 2>&1; echo "check rc=$?" >> /tmp/boards.log
+          cat /tmp/boards.log
+          python3 - /tmp/boards.log <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+          msg = text[-3000:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::warning title=Board discovery diagnostic::" + msg)
+          PY
+
       - name: Build kernel (kernel/build.sh)
         shell: bash
         run: |
