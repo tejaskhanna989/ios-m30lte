@@ -58,7 +58,7 @@ jobs:
             echo "ABS64 relocation found: shim is not position independent" >> /tmp/shim-build.log
             echo 1 > /tmp/shim-abs64-failed
           fi
-          aarch64-linux-gnu-gcc -nostdlib -static -Wl,-T,m30lte/shim/shim.ld --build-id=none \
+          aarch64-linux-gnu-ld -static -T m30lte/shim/shim.ld --build-id=none \
             -o /tmp/shim.elf /tmp/entry.o /tmp/loader.o >> /tmp/shim-build.log 2>&1
           brc=$?
           if [ -f /tmp/shim-abs64-failed ]; then brc=1; fi
