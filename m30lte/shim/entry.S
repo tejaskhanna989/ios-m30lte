@@ -81,7 +81,43 @@ el1_path:
 	movk	x9, #0x5952, lsl #48	/* "M30ENTRY" magic (LE memory bytes) */
 	str	x9, [x10]
 	dsb	sy
-	mov	x0, x19
+	/*
+	 * Earliest-entry UART diagnostic: after EL normalization, stack,
+	 * VBAR and BSS setup (and after the ramoops marker above), emit a
+	 * single 'M' (0x4d) on UART2 (0x13820000) before shim_main. This
+	 * distinguishes "S-Boot jumped and asm ran" from "S-Boot rejected"
+	 * on a serial capture, in one boot, without depending on C, DTB
+	 * parsing or ramoops. Register sequence/values are identical to the
+	 * C uart_init() in loader.c (S5P offsets; 26 MHz/115200 divisor 13,
+	 * UDIVSLOT[1]=0x80; pinmux gpq0-3/4 func2 assumed already set by
+	 * S-Boot for its own console, as the C driver also assumes).
+	 * The TX-ready poll (UFSTAT bit24, as in uart_putc) is BOUNDED:
+	 * on timeout the byte is skipped and boot continues normally --
+	 * this diagnostic can never hang the entry path.
+	 */
+	mov	x10, #0x20000
+	movk	x10, #0x1382, lsl #16	/* UART2 base 0x13820000 */
+	mov	w9, #0x03
+	str	w9, [x10, #0x08]	/* UFCON */
+	str	wzr, [x10, #0x0c]	/* UMCON */
+	str	w9, [x10, #0x00]	/* ULCON: 8N1 */
+	mov	w9, #0x245
+	str	w9, [x10, #0x04]	/* UCON */
+	mov	w9, #13
+	str	w9, [x10, #0x28]	/* UBORDIV: 26MHz/115200/16-1 */
+	mov	w9, #0x80
+	strh	w9, [x10, #0x2c]	/* UDIVSLOT[1] */
+	mov	w11, #0x86a0
+	movk	w11, #1, lsl #16	/* w11 = 100000 poll budget */
+1:	ldr	w9, [x10, #0x18]	/* UFSTAT */
+	tst	w9, #0x1000000		/* TX FIFO empty bit */
+	b.ne	2f
+	subs	w11, w11, #1
+	b.ne	1b
+	b	3f			/* timeout: skip byte, continue boot */
+2:	mov	w9, #0x4d		/* 'M' */
+	strb	w9, [x10, #0x20]	/* UTXH */
+3:	mov	x0, x19
 	bl	shim_main
 hang:
 	wfe
