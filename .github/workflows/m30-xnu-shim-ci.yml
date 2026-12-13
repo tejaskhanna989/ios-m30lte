@@ -455,7 +455,7 @@ jobs:
           read LIVE_PA LOG_PA LEN_PA < /tmp/qemu-addrs.txt
           echo "loader_live PA=$LIVE_PA loader_log PA=$LOG_PA log_len PA=$LEN_PA"
           rm -f /tmp/serial.log
-          timeout 100 qemu-system-aarch64 -machine virt -cpu cortex-a72 -nic none -m 2048 -smp 2 \
+          timeout 100 qemu-system-aarch64 -machine virt,virtualization=on -cpu cortex-a72 -nic none -m 2048 -smp 2 \
             -kernel /tmp/qemu-slot.elf -display none -serial file:/tmp/serial.log \
             -monitor unix:/tmp/qmon,server,nowait -no-reboot 2>/tmp/qemu-err.log &
           QPID=$!
@@ -467,7 +467,12 @@ jobs:
           def mon(cmd):
               s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
               s.settimeout(10)
-              s.connect("/tmp/qmon")
+              for _try in range(20):
+                  try:
+                      s.connect("/tmp/qmon")
+                      break
+                  except Exception:
+                      time.sleep(2)
               s.settimeout(10)
               try:
                   s.recv(4096)
