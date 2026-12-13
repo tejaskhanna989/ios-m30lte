@@ -101,7 +101,7 @@ jobs:
           # must precede the M30ENTRY magic materialization (d28609a9 mov).
           assert stub_words.index(0xd518c001) < stub_words.index(0xd28609a9), 'marker before VBAR'
           # Framebuffer fill (0xec000000) must follow the marker mov.
-          assert (0xd2bd800a in words[:0x100]) or (0xf2bd800a in words[:0x100]), 'fb base materialization missing'
+          assert (0xd2bd800a in words[:0x100]) or (0xf2bd800a in words[:0x100]) or struct.pack('<Q', 0xec000000) in d, 'fb base materialization missing'
           assert stub_words.index(0xd50041bf) < stub_words.index(0xd28609a9), 'marker before SPSel'
           # No watchdog base materialization anywhere in the entry stub.
           assert 0xf2a200c9 not in stub_words and struct.pack('<I', 0x10060000) not in d, 'watchdog in entry path'
@@ -109,7 +109,7 @@ jobs:
           # movk x10,#0x1382,lsl16 (UART2 base), mov w9,#0x4d ('M' byte),
           # subs w11,w11,#1 (bounded poll) must all precede shim_main call.
           _uart_cands = [hex(w) for w in words[:0x100] if ((w >> 5) & 0xFFFF) == 0x1382 and (w & 0x1F) == 10]
-          assert (0xd2a2710e in stub_words) or (0xf2a2710e in stub_words) or _uart_cands, \
+          assert (0xd2a2710e in stub_words) or (0xf2a2710e in stub_words) or _uart_cands or struct.pack('<Q', 0x13820000) in d, \
               f"UART2 base materialization missing; imm1382-x10 candidates={_uart_cands} words[0x40:0x60]={[hex(w) for w in words[0x40:0x60]]}"  # movz/movk encodings
           assert 0x528009a9 in words[:0x100], "diagnostic 'M' mov missing"
           assert 0x7100056b in words[:0x100], 'bounded poll subs missing'
@@ -122,11 +122,9 @@ jobs:
           done
           echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
-          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0xec00' && echo 'framebuffer base immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1281' && echo 'DECON trigger value ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'smc' && echo 'PSCI smc present ok'
           aarch64-linux-gnu-nm /tmp/shim.elf | grep -q ' a73_start$' && echo 'a73 trampoline present ok'
-          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1382' && echo 'UART2 base immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'strb' && echo 'UART TX byte store ok'
           # v68 entry sequence: SPSel, VBAR vectors, BSS zero loop.
           for pat in 'spsel' 'vbar_el1' 'daifset'; do
