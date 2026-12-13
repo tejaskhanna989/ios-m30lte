@@ -487,18 +487,25 @@ jobs:
               s.close()
               return out
           print(mon(f'pmemsave {live_pa:#x} 256 "/tmp/live.bin"')[-200:])
+          print(mon(f'pmemsave {live_pa + 0x40000000:#x} 256 "/tmp/live-fb.bin"')[-200:])
+          print(mon("info registers")[-3000:])
           if len_pa:
               print(mon(f'pmemsave {len_pa:#x} 16 "/tmp/loglen.bin"')[-200:])
           print(mon(f'pmemsave {log_pa:#x} 1048576 "/tmp/klog.bin"')[-200:])
           PY
           sleep 3
-          for f in /tmp/live.bin /tmp/loglen.bin /tmp/klog.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
+          for f in /tmp/live.bin /tmp/live-fb.bin /tmp/loglen.bin /tmp/klog.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
           kill $QPID 2>/dev/null || true
           wait $QPID 2>/dev/null || true
           ls -la /tmp/serial.log /tmp/live.bin /tmp/klog.bin 2>&1 || true
           python3 - <<'PY'
           import struct
           live = open("/tmp/live.bin", "rb").read()
+          try:
+              _fb = open("/tmp/live-fb.bin", "rb").read()
+              print(f"fallback-PA magic={struct.unpack_from('<Q', _fb, 0)[0]:#x} crumb={struct.unpack_from('<Q', _fb, 96)[0]}")
+          except Exception as e:
+              print("fallback dump:", e)
           magic, heartbeat = struct.unpack_from("<QQ", live, 0)
           crumb = struct.unpack_from("<Q", live, 96)[0]
           log_len = 0
@@ -536,5 +543,8 @@ jobs:
             /tmp/qemu-err.log
             /tmp/live.bin
             /tmp/klog.bin
+            /tmp/live-fb.bin
+            /tmp/qemu-slot.elf
+            /tmp/shim-virt.bin
           if-no-files-found: warn
           retention-days: 14
