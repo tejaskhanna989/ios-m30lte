@@ -914,13 +914,18 @@ void shim_main(const void *dtb_ptr)
 						 * polls loader_live crumb/heartbeat after transfer
 						 * and paints fb bands. Failure here never blocks
 						 * the handoff below. */
+						if (g_live_pa)
+							fb_band(104, 0xFF00FFFFU);
 						if (g_live_pa) {
 							u64 obs_pc;
 							observer_alive = 0;
 							__asm__ volatile("adr %0, observer_start" : "=r"(obs_pc));
 							(void)smc_call(PSCI_CPU_ON_fn, 0x100, obs_pc, g_live_pa);
+							fb_band(108, 0xFFFF00FFU);
 							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
 								delay_ms(5);
+							if (observer_alive == 0xACE1ULL)
+								fb_band(112, 0xFF7FFF00U);
 							if (observer_alive != 0xACE1ULL) {
 								/* PMU fallback for MPIDR 0x100 (cfg PA +0x2000). */
 								wr32_at(0x10900820UL, 0xFFFFFFFFu);
