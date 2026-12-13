@@ -377,7 +377,7 @@ jobs:
           sudo apt-get update || true
           sudo apt-get install -y --no-install-recommends qemu-system-arm gcc-aarch64-linux-gnu python3
           CFLAGS="-ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-asynchronous-unwind-tables -fno-jump-tables -mgeneral-regs-only -mstrict-align -mcpu=cortex-a53 -mcmodel=small -O2 -Wall -Wextra"
-          DEFS="-DSHIM_FB_BASE=0x40000000 -DSHIM_DECON_BASE=0 -DSHIM_UART_BASE=0 -DSHIM_OBS_MPIDR=1 -DSHIM_PMU=0"
+          DEFS="-DSHIM_FB_BASE=0x40000000 -DSHIM_DECON_BASE=0 -DSHIM_UART_BASE=0 -DSHIM_OBS_MPIDR=1 -DSHIM_PMU=0 -DSHIM_PSCI_HVC=1"
           aarch64-linux-gnu-gcc $CFLAGS $DEFS -c m30lte/shim/entry.S -o /tmp/entry-virt.o
           aarch64-linux-gnu-gcc $CFLAGS $DEFS -c m30lte/shim/loader.c -o /tmp/loader-virt.o
           if aarch64-linux-gnu-readelf -r /tmp/entry-virt.o /tmp/loader-virt.o 2>/dev/null | grep -q 'ABS64'; then
@@ -455,7 +455,7 @@ jobs:
           read LIVE_PA LOG_PA LEN_PA < /tmp/qemu-addrs.txt
           echo "loader_live PA=$LIVE_PA loader_log PA=$LOG_PA log_len PA=$LEN_PA"
           rm -f /tmp/serial.log
-          timeout 100 qemu-system-aarch64 -machine virt,virtualization=on -cpu cortex-a72 -nic none -m 2048 -smp 2 \
+          timeout 100 qemu-system-aarch64 -machine virt -cpu cortex-a72 -nic none -m 2048 -smp 2 \
             -kernel /tmp/qemu-slot.elf -display none -serial file:/tmp/serial.log \
             -monitor unix:/tmp/qmon,server,nowait -no-reboot 2>/tmp/qemu-err.log &
           QPID=$!
