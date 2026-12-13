@@ -1,4 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0 */
+/* MMIO bases: Exynos defaults; QEMU virt CI build overrides via -D. */
+#ifndef SHIM_FB_BASE
+#define SHIM_FB_BASE 0xec000000
+#endif
+#ifndef SHIM_DECON_BASE
+#define SHIM_DECON_BASE 0x14860070
+#endif
+#ifndef SHIM_UART_BASE
+#define SHIM_UART_BASE 0x13820000
+#endif
 /*
  * M30 direct-boot shim entry — reproduces the execution contract of the
  * proven v68 M30 image (recovered ios-boot.img, SHA-256 fa3cdd88...),
@@ -103,7 +113,7 @@ el1_path:
 	 * (loader.c), the picture changes again. Bounded loop, registers
 	 * only, no memory dependence beyond the fb itself.
 	 */
-	mov	x10, #0xec000000
+	ldr	x10, =SHIM_FB_BASE
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
 	mov	w11, #0x78d0
@@ -114,10 +124,11 @@ el1_path:
 	/* DECON manual trigger (Exynos DECON_F_HW_SW_TRIG_CONTROL
 	 * 0x14860070 = 0x1281, A40/v68-verified): without it the display
 	 * controller never scans out the fill above. */
-	mov	x10, #0x70
-	movk	x10, #0x1486, lsl #16
+#if SHIM_DECON_BASE != 0
+	ldr	x10, =SHIM_DECON_BASE
 	mov	w9, #0x1281
 	str	w9, [x10]
+#endif
 	dsb	sy
 	/*
 	 * Earliest-entry UART diagnostic: after EL normalization, stack,
@@ -133,8 +144,8 @@ el1_path:
 	 * on timeout the byte is skipped and boot continues normally --
 	 * this diagnostic can never hang the entry path.
 	 */
-	mov	x10, #0x20000
-	movk	x10, #0x1382, lsl #16	/* UART2 base 0x13820000 */
+#if SHIM_UART_BASE != 0
+	ldr	x10, =SHIM_UART_BASE
 	mov	w9, #0x03
 	str	w9, [x10, #0x08]	/* UFCON */
 	str	wzr, [x10, #0x0c]	/* UMCON */
@@ -155,7 +166,9 @@ el1_path:
 	b	3f			/* timeout: skip byte, continue boot */
 2:	mov	w9, #0x4d		/* 'M' */
 	strb	w9, [x10, #0x20]	/* UTXH */
-3:	mov	x0, x19
+3:
+#endif
+	mov	x0, x19
 	bl	shim_main
 hang:
 	wfe
@@ -233,18 +246,18 @@ elel3:
 	mov	w9, #0xff00
 	movk	w9, #0xffff, lsl #16	/* EL3: yellow */
 eleldone:
-	movz	x10, #0x07f0
-	movk	x10, #0xec4a, lsl #16	/* fb + 1050*4320 = 0xec4a07f0 */
+	ldr	x10, =(SHIM_FB_BASE + 4536000)
 	mov	w11, #0x78d0
 	movk	w11, #2, lsl #16
 entrypaint:
 	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	entrypaint
-	mov	x10, #0x70
-	movk	x10, #0x1486, lsl #16
+#if SHIM_DECON_BASE != 0
+	ldr	x10, =SHIM_DECON_BASE
 	mov	w9, #0x1281
 	str	w9, [x10]
+#endif
 	dsb	sy
 	mrs	x11, CurrentEL
 	cmp	x11, #8
@@ -310,10 +323,11 @@ observer_fault:
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
-	mov	x10, #0x70
-	movk	x10, #0x1486, lsl #16
+#if SHIM_DECON_BASE != 0
+	ldr	x10, =SHIM_DECON_BASE
 	mov	w9, #0x1281
 	str	w9, [x10]
+#endif
 	dsb	sy
 2:	wfe
 	b	2b
@@ -350,17 +364,21 @@ __return_stub_start:
 	b	2f
 1:	mov	w9, #0x00ff
 	movk	w9, #0xffff, lsl #16	/* magenta-ish word: ELR outside */
-2:	movz	x10, #0xb380
-	movk	x10, #0xec8f, lsl #16	/* fb + 2180*4320 = 0xec8fb380 */
+2:	adr	x9, stub_fb_base
+	ldr	x10, [x9]
+	movz	x11, #0xc440
+	movk	x11, #0x8f, lsl #16
+	add	x10, x10, x11
 	mov	w11, #0x78d0
 	movk	w11, #2, lsl #16	/* 80 rows x 1080 */
 3:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	3b
-	mov	x10, #0x70
-	movk	x10, #0x1486, lsl #16
+#if SHIM_DECON_BASE != 0
+	ldr	x10, =SHIM_DECON_BASE
 	mov	w9, #0x1281
 	str	w9, [x10]
+#endif
 	dsb	sy
 	/* fault-class band (y2260) from ESR */
 	lsr	x11, x3, #26
@@ -385,17 +403,21 @@ __return_stub_start:
 	b	7f
 6:	mov	w9, #0xffff
 	movk	w9, #0x00ff, lsl #16	/* cyan word: SMC/exception 0x16 */
-7:	movz	x10, #0xf980
-	movk	x10, #0xec94, lsl #16	/* fb + 2260*4320 = 0xec94f980 */
+7:	adr	x9, stub_fb_base
+	ldr	x10, [x9]
+	movz	x11, #0xf980
+	movk	x11, #0x94, lsl #16
+	add	x10, x10, x11
 	mov	w11, #0x78d0
 	movk	w11, #2, lsl #16
 8:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	8b
-	mov	x10, #0x70
-	movk	x10, #0x1486, lsl #16
+#if SHIM_DECON_BASE != 0
+	ldr	x10, =SHIM_DECON_BASE
 	mov	w9, #0x1281
 	str	w9, [x10]
+#endif
 	dsb	sy
 9:	wfe
 	b	9b
@@ -408,6 +430,9 @@ stub_text_lo:
 	.quad	0
 	.globl	stub_text_hi
 stub_text_hi:
+	.quad	0
+	.globl	stub_fb_base
+stub_fb_base:
 	.quad	0
 	.globl	__return_stub_end
 __return_stub_end:

@@ -22,6 +22,23 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* MMIO bases: Exynos defaults; QEMU virt build overrides via -D. */
+#ifndef SHIM_FB_BASE
+#define SHIM_FB_BASE 0xec000000UL
+#endif
+#ifndef SHIM_UART_BASE
+#define SHIM_UART_BASE 0x13820000UL
+#endif
+#ifndef SHIM_DECON_BASE
+#define SHIM_DECON_BASE 0x14860070UL
+#endif
+#ifndef SHIM_OBS_MPIDR
+#define SHIM_OBS_MPIDR 0x101
+#endif
+#ifndef SHIM_PMU
+#define SHIM_PMU 1
+#endif
+
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
@@ -37,6 +54,7 @@ extern unsigned char __return_stub_end[];
 extern unsigned char stub_stack_top[];
 extern unsigned char stub_text_lo[];
 extern unsigned char stub_text_hi[];
+extern unsigned char stub_fb_base[];
 __attribute__((used)) u64 observer_alive;
 unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
@@ -75,10 +93,12 @@ static void delay_ms(u64 ms)
 /* Exynos7885/7904 PMUCAL core power-on (A40-proven sequence). */
 static void pmu_core_on_a73(void)
 {
+#if SHIM_PMU
 	wr32_at(0x10900820UL, 0xFFFFFFFFu);                    /* CLUSTER0_SHORTSTOP */
 	rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 4, 1u << 4);    /* SEQUENCER_OPTION */
 	rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 0, 0);
 	rmw32_at(PMU_BASE_ADDR + 0x2000, 0xF, 0xF);            /* CPU0_CONFIGURATION */
+#endif
 }
 
 /* --- tiny libc subset ------------------------------------------------- */
@@ -103,17 +123,21 @@ static int contains(const char *hay, const char *needle)
 }
 
 /* --- UART2 (Exynos S5P, 0x13820000) ----------------------------------- */
-#define UART2_BASE 0x13820000UL
+#define UART2_BASE SHIM_UART_BASE
 static volatile u32 *uart_reg(unsigned off) { return (volatile u32 *)(uintptr_t)(UART2_BASE + off); }
+static int uart_ready;
 static void uart_init(void)
 {
 	u32 val = 26000000U / 115200U;
+	if (!SHIM_UART_BASE)
+		return;
 	*uart_reg(0x08) = 0x03;
 	*uart_reg(0x0c) = 0;
 	*uart_reg(0x00) = 0x03;
 	*uart_reg(0x04) = 0x245;
 	*uart_reg(0x28) = val / 16 - 1;
 	*(volatile u16 *)uart_reg(0x2c) = 0x0080; /* UDIVSLOT[1], upstream table */
+	uart_ready = 1;
 }
 static void uart_putc(char c)
 {
@@ -138,7 +162,6 @@ static __attribute__((noinline)) void log_putc(char c)
 		logbuf[loglen] = 0;
 	}
 }
-static int uart_ready;
 static __attribute__((noinline)) void log_puts(const char *s) { while (*s) { log_putc(*s); if (uart_ready) uart_putc(*s); s++; } }
 static __attribute__((noinline)) void log_line(const char *s) { log_puts(s); log_puts("\n"); }
 static unsigned long fnv1a(const unsigned char *p, unsigned long n)
@@ -202,7 +225,8 @@ static void fb_band(unsigned y, u32 word)
 		for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
 	}
 	__asm__ volatile("dsb sy" ::: "memory");
-	*(volatile u32 *)(uintptr_t)0x14860070UL = 0x1281U;
+	if (SHIM_DECON_BASE)
+		*(volatile u32 *)(uintptr_t)SHIM_DECON_BASE = 0x1281U;
 	__asm__ volatile("dsb sy" ::: "memory");
 }
 /* --- FDT walker --------------------------------------------------------- */
@@ -373,7 +397,7 @@ static void fallback_hw(struct hw_info *hw)
 	memcpy(hw->gic_compat, "arm,gic-v3", 10);
 	hw->uart_present = 1;
 	hw->uart_clockfreq = 26000000ULL;
-	hw->fb_base = 0xec000000ULL;   /* live-DT framebuffer@0xec000000 */
+	hw->fb_base = SHIM_FB_BASE;   /* live-DT framebuffer@0xec000000 */
 	hw->fb_size = 0x01400000ULL;
 }
 
@@ -569,13 +593,12 @@ void shim_main(const void *dtb_ptr)
 	log_line("[shim] entry");
 	pstore_flush();
 	uart_init();
-	uart_ready = 1;
 	if (fdt_collect(dtb_ptr, &hw) != 0) {
 		log_line("[shim] no usable DTB in x0, using v68 fallback hw");
 		pstore_flush();
 		fallback_hw(&hw);
 	}
-	hw_fb_ready = hw.fb_base ? hw.fb_base : 0xec000000UL;
+	hw_fb_ready = hw.fb_base ? hw.fb_base : SHIM_FB_BASE;
 	fb_band(170, 0xFFFF0000U);
 	log_line("[shim] dtb collected");
 	fb_band(340, 0xFF00FF00U);
@@ -762,6 +785,7 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_stack_top - base)) = stub_pa + 0x8000ULL;
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_lo - base)) = vm_lo + slide;
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_hi - base)) = vm_hi + slide;
+				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_fb_base - base)) = SHIM_FB_BASE;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 8) = stub_pa;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 16) = 0;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 24) = slide;
@@ -948,14 +972,16 @@ void shim_main(const void *dtb_ptr)
 							u64 obs_pc;
 							observer_alive = 0;
 							__asm__ volatile("adr %0, observer_start" : "=r"(obs_pc));
-							(void)smc_call(PSCI_CPU_ON_fn, 0x101, obs_pc, g_live_pa);
+							(void)smc_call(PSCI_CPU_ON_fn, SHIM_OBS_MPIDR, obs_pc, g_live_pa);
 							fb_band(1530, 0xFFFF00FFU);
 							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
 								delay_ms(5);
 							if (observer_alive != 0xACE1ULL) {
 								/* PMU fallback for MPIDR 0x101 (A40 witness form:
 								 * cfg-only at PMU+0x2280, no shortstop/seqopt). */
+#if SHIM_PMU
 								rmw32_at(PMU_BASE_ADDR + 0x2280, 0xF, 0xF);
+#endif
 								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
 									delay_ms(5);
 							}

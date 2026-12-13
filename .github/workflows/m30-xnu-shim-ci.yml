@@ -361,3 +361,165 @@ jobs:
             BOOTIMG-SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+  qemu-smoke:
+    name: QEMU virt smoke (XNU entry evidence)
+    needs: [kernel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install QEMU and build virt shim
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-installs-recommends qemu-system-arm gcc-aarch64-linux-gnu python3
+          CFLAGS="-ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-asynchronous-unwind-tables -fno-jump-tables -mgeneral-regs-only -mstrict-align -mcpu=cortex-a53 -mcmodel=small -O2 -Wall -Wextra"
+          DEFS="-DSHIM_FB_BASE=0x40000000 -DSHIM_DECON_BASE=0 -DSHIM_UART_BASE=0 -DSHIM_OBS_MPIDR=1 -DSHIM_PMU=0"
+          aarch64-linux-gnu-gcc $CFLAGS $DEFS -c m30lte/shim/entry.S -o /tmp/entry-virt.o
+          aarch64-linux-gnu-gcc $CFLAGS $DEFS -c m30lte/shim/loader.c -o /tmp/loader-virt.o
+          if aarch64-linux-gnu-readelf -r /tmp/entry-virt.o /tmp/loader-virt.o 2>/dev/null | grep -q 'ABS64'; then
+            echo "::error::virt shim has ABS64 relocations"; exit 1
+          fi
+          aarch64-linux-gnu-ld -static -T m30lte/shim/shim.ld --build-id=none --no-warn-rwx-segments \
+            -o /tmp/shim-virt.elf /tmp/entry-virt.o /tmp/loader-virt.o
+          aarch64-linux-gnu-objcopy -O binary /tmp/shim-virt.elf /tmp/shim-virt.bin
+          ls -la /tmp/shim-virt.bin
+
+      - name: Download kernelcache
+        uses: actions/download-artifact@v4
+        with:
+          pattern: m30-xnu-kernelcache-*
+          path: /tmp/kc
+
+      - name: Build QEMU kernel slot and locate loader_live
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import importlib.util, struct, sys
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location(
+              "mk", "uboot-m30lte/scripts/make-m30-bootimg.py")
+          mk = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = mk
+          spec.loader.exec_module(mk)
+          kc = next(Path("/tmp/kc").rglob("mach.development.*"))
+          kernel = kc.read_bytes()
+          xnup = mk.build_xnup([("kernel", kernel), ("cmdline", b"cpus=1\0")])
+          shim = Path("/tmp/shim-virt.bin").read_bytes()
+          assert len(shim) <= 0x20000, len(shim)
+          slot = shim + b"\0" * (0x20000 - len(shim)) + xnup
+          slot = bytearray(slot)
+          # stamp image_size like packager (offset 0x10), keep stub code at 0
+          struct.pack_into("<Q", slot, 0x10, (len(slot) + 0x10000 + 0xFFF) & ~0xFFF)
+          Path("/tmp/qemu-slot.bin").write_bytes(bytes(slot))
+          # locate _loader_live / _loader_log / _loader_log_len via symtab
+          ncmds = struct.unpack_from("<I", kernel, 16)[0]
+          off = 32; symtab = None
+          for _ in range(ncmds):
+              cmd, sz = struct.unpack_from("<II", kernel, off)
+              if cmd == 0x2:
+                  symtab = struct.unpack_from("<IIII", kernel, off + 8)
+              off += sz
+          symoff, nsyms, stroff, strsize = symtab
+          strs = kernel[stroff:stroff + strsize]
+          slide = (0x40000000 - 0xFFFFFFF004000000) & 0xFFFFFFFFFFFFFFFF
+          addrs = {}
+          for s in range(nsyms):
+              nx, nt, nsec, nd, nv = struct.unpack_from("<IBBHQ", kernel, symoff + s * 16)
+              if nx and nv:
+                  nm = strs[nx:strs.find(b"\0", nx)]
+                  if nm in (b"_loader_live", b"_loader_log", b"_loader_log_len"):
+                      addrs[nm.decode()] = (nv + slide) & 0xFFFFFFFFFFFFFFFF
+          print("virt PAs:", {k: hex(v) for k, v in addrs.items()})
+          assert "_loader_live" in addrs and "_loader_log" in addrs, addrs
+          Path("/tmp/qemu-addrs.txt").write_text(
+              f"{addrs['_loader_live']:#x} {addrs['_loader_log']:#x} {addrs.get('_loader_log_len', 0):#x}\n")
+          PY
+
+      - name: Boot in QEMU and dump evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          read LIVE_PA LOG_PA LEN_PA < /tmp/qemu-addrs.txt
+          echo "loader_live PA=$LIVE_PA loader_log PA=$LOG_PA log_len PA=$LEN_PA"
+          rm -f /tmp/serial.log
+          timeout 100 qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 2048 -smp 2 \
+            -kernel /tmp/qemu-slot.bin -display none -serial file:/tmp/serial.log \
+            -monitor unix:/tmp/qmon,server,nowait -no-reboot &
+          QPID=$!
+          sleep 70
+          python3 - "$LIVE_PA" "$LOG_PA" "$LEN_PA" <<'PY'
+          import socket, struct, sys, time
+          live_pa = int(sys.argv[1], 16); log_pa = int(sys.argv[2], 16); len_pa = int(sys.argv[3], 16)
+          def mon(cmd):
+              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.connect("/tmp/qmon")
+              s.settimeout(10)
+              try:
+                  s.recv(4096)
+              except Exception:
+                  pass
+              s.sendall((cmd + "\n").encode())
+              time.sleep(1.0)
+              out = b""
+              try:
+                  while True:
+                      chunk = s.recv(4096)
+                      if not chunk:
+                          break
+                      out += chunk
+              except Exception:
+                  pass
+              s.close()
+              return out
+          print(mon(f"pmemsave {live_pa} 256 /tmp/live.bin")[-200:])
+          if len_pa:
+              print(mon(f"pmemsave {len_pa} 16 /tmp/loglen.bin")[-200:])
+          print(mon(f"pmemsave {log_pa} 1048576 /tmp/klog.bin")[-200:])
+          PY
+          sleep 3
+          kill $QPID 2>/dev/null || true
+          wait $QPID 2>/dev/null || true
+          ls -la /tmp/serial.log /tmp/live.bin /tmp/klog.bin 2>&1 || true
+          python3 - <<'PY'
+          import struct
+          live = open("/tmp/live.bin", "rb").read()
+          magic, heartbeat = struct.unpack_from("<QQ", live, 0)
+          crumb = struct.unpack_from("<Q", live, 96)[0]
+          log_len = 0
+          try:
+              log_len = struct.unpack_from("<I", open("/tmp/loglen.bin", "rb").read(), 0)[0]
+          except Exception:
+              pass
+          klog = open("/tmp/klog.bin", "rb").read()
+          print(f"loader_live magic={magic:#x} heartbeat={heartbeat} crumb={crumb} log_len={log_len}")
+          print("--- kernel loader_log head ---")
+          print(klog[:3000].decode(errors="replace"))
+          print("--- serial.log head ---")
+          try:
+              print(open("/tmp/serial.log").read()[:2000])
+          except Exception as e:
+              print("no serial:", e)
+          assert magic == 0x214556494C554E58, "loader_live magic mismatch"
+          assert crumb != 0 or heartbeat != 0 or log_len > 0, \
+              "XNU never reached loader_checkpoint (crumb/heartbeat/log all zero)"
+          print("QEMU EVIDENCE OK: XNU reached loader checkpoints")
+          PY
+
+      - name: Upload QEMU evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-qemu-smoke-evidence
+          path: |
+            /tmp/serial.log
+            /tmp/live.bin
+            /tmp/klog.bin
+          if-no-files-found: warn
+          retention-days: 14
