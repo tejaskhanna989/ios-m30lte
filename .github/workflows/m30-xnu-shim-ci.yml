@@ -319,6 +319,26 @@ jobs:
           assert (rs, ra, ss, sa) == (0, 0, 0, 0)
           assert d[2048 + 0x20000:2048 + 0x20000 + 4] == b'XNUP'
           assert struct.unpack_from('<I', d, 2048)[0] == 0xd5384241, 'v68 stub word missing'
+          # Observer target must exist in the built kernelcache symtab:
+          # _loader_live VA -> PA with slide 0x107c000000 (phys 0x80000000)
+          import subprocess as _sp
+          _kc = _sp.run(['bash','-c',"find /tmp/artifacts -name 'mach.development.*' -type f | head -1"],capture_output=True,text=True).stdout.strip()
+          _kd = open(_kc,'rb').read()
+          _ncmds = struct.unpack_from('<I', _kd, 16)[0]
+          _off = 32; _found = None
+          for _i in range(_ncmds):
+              _cmd,_sz = struct.unpack_from('<II', _kd, _off)
+              if _cmd == 0x2:
+                  _so,_ns,_sto,_ssz = struct.unpack_from('<IIII', _kd, _off+8)
+                  _strs = _kd[_sto:_sto+_ssz]
+                  for _s in range(_ns):
+                      _nx,_nt,_nsec,_nd,_nv = struct.unpack_from('<IBBHQ', _kd, _so+_s*16)
+                      if _nx and _strs[_nx:_strs.find(b'\0',_nx)] == b'_loader_live':
+                          _found = _nv
+                  break
+              _off += _sz
+          assert _found is not None, '_loader_live missing from kernelcache symtab'
+          print(f'_loader_live VA={_found:#x} PA={(_found + 0x107c000000) & 0xFFFFFFFFFFFFFFFF:#x}')
           print(f'v68 image ok: {len(d)} bytes, kernel {ks}, XNUP at slot+0x20000')
           PY
           sha256sum ios-m30lte-direct-xnu-boot.img > BOOTIMG-SHA256SUMS

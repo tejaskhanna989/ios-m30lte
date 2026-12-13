@@ -32,6 +32,9 @@ unsigned char shim_kernel_stack[65536];
 
 /* A73 handoff globals (entry.S a73_start trampoline reads these). */
 __attribute__((used)) u64 a73_entry_pa, a73_boot_args, a73_alive;
+__attribute__((used)) u64 observer_alive;
+static unsigned char observer_stack[32768];
+static u64 g_live_pa;
 
 #define PSCI_VERSION_fn 0x84000000UL
 #define PSCI_CPU_ON_fn  0xC4000003UL
@@ -465,6 +468,81 @@ static void build_nvram_image(unsigned char *image)
 	memcpy(image + 16, &adler, 4);
 }
 
+/* Resolve a Mach-O symbol's physical address from LC_SYMTAB.
+ * Returns va+slide, or 0 if not found. Proven input: the CI-built
+ * kernelcache symtab carries _loader_live (VA 0xfffffff007c55360,
+ * PA 0x83c55360 with slide 0x107c000000). */
+static u64 find_kernel_symbol_pa(const unsigned char *kernel, unsigned long kernel_size,
+				 const char *name, u64 slide)
+{
+	const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
+	u64 at = sizeof(*mh);
+	u32 i;
+	if (kernel_size < sizeof(*mh) || mh->magic != 0xFEEDFACFu)
+		return 0;
+	for (i = 0; i < mh->ncmds; i++) {
+		const unsigned char *lc = kernel + at;
+		u32 cmd = *(const u32 *)lc, cmdsize = *(const u32 *)(lc + 4);
+		if (cmd == 0x2 && cmdsize >= 24) { /* LC_SYMTAB */
+			u32 symoff = *(const u32 *)(lc + 8), nsyms = *(const u32 *)(lc + 12);
+			u32 stroff = *(const u32 *)(lc + 16);
+			u32 sidx;
+			for (sidx = 0; sidx < nsyms; sidx++) {
+				const unsigned char *nl = kernel + symoff + (u64)sidx * 16;
+				u32 strx = *(const u32 *)nl;
+				u64 val = *(const u64 *)(nl + 8);
+				if (!val || strx == 0)
+					continue;
+				if (streq((const char *)(kernel + stroff + strx), name))
+					return val + slide;
+			}
+			return 0;
+		}
+		if (cmdsize < 8)
+			break;
+		at += cmdsize;
+	}
+	return 0;
+}
+
+/* Observer core main: poll loader_live heartbeat/crumb (read-only),
+ * paint one 24-row band per new crumb value at y=120+min(crumb,60)*24,
+ * a band at y=108 on first heartbeat, timeout band y=1700 after ~120 s.
+ * Exits via CPU_OFF so XNU can start this core itself later. Never
+ * writes kernel memory. Runs with MMU off on an A53 core. */
+void observer_main(u64 live_pa);
+void observer_main(u64 live_pa)
+{
+	volatile u64 *heartbeat = (volatile u64 *)(uintptr_t)(live_pa + 8);
+	volatile u64 *crumb = (volatile u64 *)(uintptr_t)(live_pa + 96);
+	u64 last_crumb = 0xffffffffffffffffULL, last_hb = 0;
+	int waited_ms = 0;
+	if (!live_pa)
+		for (;;) { __asm__ volatile("wfe"); }
+	for (;;) {
+		u64 c = *crumb, h = *heartbeat;
+		if (c != last_crumb && c != 0xffffffffffffffffULL) {
+			u64 yy = c > 60 ? 60 : c;
+			fb_band(120 + (unsigned)yy * 24, 0xFFFFFFFFU);
+			last_crumb = c;
+		}
+		if (h != last_hb) {
+			if (last_hb == 0 && h != 0)
+				fb_band(108, 0xFF8080FFU);
+			last_hb = h;
+		}
+		if ((c >= 64 && h != 0) || waited_ms >= 120000) {
+			if (waited_ms >= 120000)
+				fb_band(1700, 0xFFFF8000U);
+			break;
+		}
+		delay_ms(10);
+		waited_ms += 10;
+	}
+	(void)smc_call(PSCI_CPU_OFF_fn, 0, 0, 0);
+	for (;;) { __asm__ volatile("wfe"); }
+}
+
 void shim_main(const void *dtb_ptr);
 void shim_main(const void *dtb_ptr)
 {
@@ -627,6 +705,7 @@ void shim_main(const void *dtb_ptr)
 	phys_base = hw.bank_base & ~0x1FFFFFFULL;
 	win_size = hw.bank_base + hw.bank_size - phys_base;
 	slide = phys_base - KERNEL_VIRT_BASE;
+	g_live_pa = find_kernel_symbol_pa(kernel, kernel_size, "_loader_live", slide);
 	{
 		u64 rd_pa, rd_size, dt_pa, ba_pa2;
 		const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
@@ -831,6 +910,31 @@ void shim_main(const void *dtb_ptr)
 						 * direct-branch path below); A53 cluster (Aff2!=0)
 						 * -> 0xFFFF8000 (orange word, PSCI CPU_ON path). */
 						fb_band(84, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
+						/* Start the A53 observer core (diagnostic only):
+						 * polls loader_live crumb/heartbeat after transfer
+						 * and paints fb bands. Failure here never blocks
+						 * the handoff below. */
+						if (g_live_pa) {
+							u64 obs_pc;
+							observer_alive = 0;
+							__asm__ volatile("adr %0, observer_start" : "=r"(obs_pc));
+							(void)smc_call(PSCI_CPU_ON_fn, 0x100, obs_pc, g_live_pa);
+							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
+								delay_ms(5);
+							if (observer_alive != 0xACE1ULL) {
+								/* PMU fallback for MPIDR 0x100 (cfg PA +0x2000). */
+								wr32_at(0x10900820UL, 0xFFFFFFFFu);
+								rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 4, 1u << 4);
+								rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 0, 0);
+								rmw32_at(PMU_BASE_ADDR + 0x2000, 0xF, 0xF);
+								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
+									delay_ms(5);
+							}
+							log_line(observer_alive == 0xACE1ULL
+								? "[shim] observer core running"
+								: "[shim] observer core failed (continuing)");
+							pstore_flush();
+						}
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
 							fb_band(96, 0xFFFFFFFFU);
