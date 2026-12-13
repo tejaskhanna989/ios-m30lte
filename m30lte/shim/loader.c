@@ -189,7 +189,10 @@ static void fb_band(unsigned y, u32 word)
 	if (!hw_fb_ready) return;
 	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
 	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
-	for (unsigned i = 0; i < 4320U / 4U; i++) row[i] = word;
+	for (unsigned r = 0; r < 24; r++) {
+		u32 *rw = row + r * (4320U / 4U);
+		for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
+	}
 	__asm__ volatile("dsb sy" ::: "memory");
 	*(volatile u32 *)(uintptr_t)0x14860070UL = 0x1281U;
 	__asm__ volatile("dsb sy" ::: "memory");
@@ -823,9 +826,11 @@ void shim_main(const void *dtb_ptr)
 						u64 mpidr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
 						fb_band(80, 0xFF00FFFFU);
+						fb_band(84, 0xFFFF8000U);
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
 							fb_band(96, 0xFFFFFFFFU);
+							fb_band(100, 0xFFFFD700U);
 							__asm__ volatile(
 								"msr daifset, #0xf\n"
 								"mov x0, %1\n"
@@ -846,6 +851,7 @@ void shim_main(const void *dtb_ptr)
 							pstore_flush();
 							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
 							(void)smc_call(PSCI_CPU_ON_fn, 0, a73_pc, ba_pa);
+							fb_band(92, 0xFF008080U);
 							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
 								delay_ms(5);
 							if (a73_alive != 0xA73ULL) {
@@ -859,6 +865,7 @@ void shim_main(const void *dtb_ptr)
 								fail("[shim] FAIL: A73 did not start");
 								return;
 							}
+							fb_band(100, 0xFFFFD700U);
 							log_line("[shim] A73 alive, CPU_OFF boot core");
 							pstore_flush();
 							(void)smc_call(PSCI_CPU_OFF_fn, 0, 0, 0);
