@@ -826,7 +826,11 @@ void shim_main(const void *dtb_ptr)
 						u64 mpidr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
 						fb_band(80, 0xFF00FFFFU);
-						fb_band(84, 0xFFFF8000U);
+						/* y=84 encodes the boot-core cluster from MPIDR Aff2:
+						 * A73 cluster (Aff2=0) -> 0xFF00FF00 (green word,
+						 * direct-branch path below); A53 cluster (Aff2!=0)
+						 * -> 0xFFFF8000 (orange word, PSCI CPU_ON path). */
+						fb_band(84, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
 							fb_band(96, 0xFFFFFFFFU);
