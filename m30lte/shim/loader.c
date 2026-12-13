@@ -740,6 +740,11 @@ void shim_main(const void *dtb_ptr)
 			memset((void *)(uintptr_t)rd_pa, 0, (size_t)rd_size);
 			memcpy((void *)(uintptr_t)rd_pa, kramdisk, (size_t)kramdisk_size);
 		}
+		/* Loader-side PA verification AFTER segment copy (same core): */
+		if (g_live_pa) {
+			u64 mg = *(volatile u64 *)(uintptr_t)g_live_pa;
+			fb_band(1240, mg == 0x214556494c554e58ULL ? 0xFF00FF00U : 0xFFFF00FFU);
+		}
 		log_line("[shim] kernel+ramdisk loaded");
 
 		{
