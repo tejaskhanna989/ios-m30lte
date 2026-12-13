@@ -415,7 +415,15 @@ jobs:
           slot = bytearray(slot)
           # stamp image_size like packager (offset 0x10), keep stub code at 0
           struct.pack_into("<Q", slot, 0x10, (len(slot) + 0x10000 + 0xFFF) & ~0xFFF)
-          Path("/tmp/qemu-slot.bin").write_bytes(bytes(slot))
+          # Wrap slot in a minimal ELF so QEMU -kernel accepts it (raw slot
+          # has no ARM64 magic at 0x38 by design, like the v68 image).
+          import struct as _st
+          _ehdr = _st.pack("<16sHHIQQQIHHHHHH", b"\x7fELF" + bytes([2,1,1,0]) + bytes(8),
+              2, 183, 1, 0x80080000, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+          _phdr = _st.pack("<IIQQQQQQ", 1, 5, 0x1000, 0x80080000, 0x80080000,
+              len(slot), len(slot), 0x1000)
+          _elf = _ehdr + _phdr + b"\0" * (0x1000 - len(_ehdr) - len(_phdr)) + bytes(slot)
+          Path("/tmp/qemu-slot.elf").write_bytes(_elf)
           # locate _loader_live / _loader_log / _loader_log_len via symtab
           ncmds = struct.unpack_from("<I", kernel, 16)[0]
           off = 32; symtab = None
@@ -448,7 +456,7 @@ jobs:
           echo "loader_live PA=$LIVE_PA loader_log PA=$LOG_PA log_len PA=$LEN_PA"
           rm -f /tmp/serial.log
           timeout 100 qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 2048 -smp 2 \
-            -kernel /tmp/qemu-slot.bin -display none -serial file:/tmp/serial.log \
+            -kernel /tmp/qemu-slot.elf -display none -serial file:/tmp/serial.log \
             -monitor unix:/tmp/qmon,server,nowait -no-reboot &
           QPID=$!
           sleep 70
@@ -482,6 +490,7 @@ jobs:
           print(mon(f"pmemsave {log_pa} 1048576 /tmp/klog.bin")[-200:])
           PY
           sleep 3
+          for f in /tmp/live.bin /tmp/loglen.bin /tmp/klog.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
           kill $QPID 2>/dev/null || true
           wait $QPID 2>/dev/null || true
           ls -la /tmp/serial.log /tmp/live.bin /tmp/klog.bin 2>&1 || true
