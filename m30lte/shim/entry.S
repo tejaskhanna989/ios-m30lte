@@ -54,6 +54,14 @@ el2_path:
 el1_path:
 	mov	x19, x0		/* save DTB pointer across setup */
 	msr	daifset, #15	/* mask interrupts (direct-EL1 entry) */
+	/* Caches/MMU off before any loader copies (A40-proven contract):
+	 * if S-Boot left the D-cache on, segment copies would sit dirty in
+	 * the boot core's D-cache and the kernel (fresh I-cache fetch) would
+	 * execute stale RAM. Force SCTLR_EL1 M/C/I = 0, then barriers. */
+	mrs	x9, sctlr_el1
+	bic	x9, x9, #0x1005
+	msr	sctlr_el1, x9
+	isb
 	msr	spsel, #1
 	adrp	x0, shim_kernel_stack
 	add	x0, x0, #:lo12:shim_kernel_stack
@@ -96,7 +104,8 @@ el1_path:
 	mov	x10, #0xec000000
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
-	mov	w11, #64800
+	mov	w11, #0x78d0
+	movk	w11, #2, lsl #16
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
@@ -205,11 +214,12 @@ observer_start:
 	msr	daifset, #15
 	mov	x19, x0		/* context: loader_live PA */
 	/* paint y=160 (one row + DECON kick): trampoline entered */
-	movz	x10, #0x80c0
-	movk	x10, #0xec48, lsl #16	/* fb + 1100*4320 = 0xec4880c0 */
+	movz	x10, #0x07f0
+	movk	x10, #0xec4a, lsl #16	/* fb + 1050*4320 = 0xec4a07f0 */
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
-	mov	w11, #64800
+	mov	w11, #0x78d0
+	movk	w11, #2, lsl #16
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
@@ -273,11 +283,12 @@ observer_vectors:
 	b	observer_fault
 	.endr
 observer_fault:
-	movz	x10, #0x7100
-	movk	x10, #0xec4c, lsl #16	/* fb + 1160*4320 = 0xec4c7100 */
+	movz	x10, #0x2c40
+	movk	x10, #0xec51, lsl #16	/* fb + 1200*4320 = 0xec512c40 */
 	mov	w9, #0xaaaa
 	movk	w9, #0xffaa, lsl #16
-	mov	w11, #64800
+	mov	w11, #0x78d0
+	movk	w11, #2, lsl #16
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b

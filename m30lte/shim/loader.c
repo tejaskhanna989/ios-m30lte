@@ -192,7 +192,7 @@ static void fb_band(unsigned y, u32 word)
 	if (!hw_fb_ready) return;
 	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
 	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
-	for (unsigned r = 0; r < 60; r++) {
+	for (unsigned r = 0; r < 110; r++) {
 		u32 *rw = row + r * (4320U / 4U);
 		for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
 	}
