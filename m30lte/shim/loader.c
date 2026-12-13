@@ -33,7 +33,7 @@ unsigned char shim_kernel_stack[65536];
 /* A73 handoff globals (entry.S a73_start trampoline reads these). */
 __attribute__((used)) u64 a73_entry_pa, a73_boot_args, a73_alive;
 __attribute__((used)) u64 observer_alive;
-unsigned char observer_stack[32768]; /* asm-referenced, like shim_kernel_stack */
+unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
 
 #define PSCI_VERSION_fn 0x84000000UL

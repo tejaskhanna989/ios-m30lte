@@ -226,7 +226,7 @@ observer_start:
 	msr	spsel, #1
 	adrp	x0, observer_stack
 	add	x0, x0, #:lo12:observer_stack
-	add	sp, x0, #32768
+	add	sp, x0, #16384
 	adr	x9, observer_alive
 	mov	x10, #0xace1
 	str	x10, [x9]
