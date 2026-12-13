@@ -815,6 +815,7 @@ void shim_main(const void *dtb_ptr)
 				 * stalled on-device between the y=72 and y=76 bands (bounds
 				 * or bus behaviour) and is removed. */
 				__asm__ volatile("dsb sy\n\tic iallu\n\tdsb sy\n\tisB" ::: "memory");
+			}
 				fb_band(76, 0xFF8000FFU);
 				{
 					u64 entry = entry_pa + slide;
