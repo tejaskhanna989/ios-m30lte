@@ -266,8 +266,8 @@ observer_vectors:
 observer_fault:
 	movz	x10, #0x7100
 	movk	x10, #0xec4c, lsl #16	/* fb + 1160*4320 = 0xec4c7100 */
-	mov	w9, #0x00ff
-	movk	w9, #0xff00, lsl #16
+	mov	w9, #0xaaaa
+	movk	w9, #0xffaa, lsl #16
 	mov	w11, #64800
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
