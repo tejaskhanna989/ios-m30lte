@@ -486,10 +486,10 @@ jobs:
                   pass
               s.close()
               return out
-          print(mon(f"pmemsave {live_pa} 256 /tmp/live.bin")[-200:])
+          print(mon(f'pmemsave {live_pa:#x} 256 "/tmp/live.bin"')[-200:])
           if len_pa:
-              print(mon(f"pmemsave {len_pa} 16 /tmp/loglen.bin")[-200:])
-          print(mon(f"pmemsave {log_pa} 1048576 /tmp/klog.bin")[-200:])
+              print(mon(f'pmemsave {len_pa:#x} 16 "/tmp/loglen.bin"')[-200:])
+          print(mon(f'pmemsave {log_pa:#x} 1048576 "/tmp/klog.bin"')[-200:])
           PY
           sleep 3
           for f in /tmp/live.bin /tmp/loglen.bin /tmp/klog.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
