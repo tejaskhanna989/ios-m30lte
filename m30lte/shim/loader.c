@@ -827,6 +827,7 @@ void shim_main(const void *dtb_ptr)
 							for (;;) { __asm__ volatile("wfe"); }
 						}
 					}
+				}
 			}
 		}
 	}
