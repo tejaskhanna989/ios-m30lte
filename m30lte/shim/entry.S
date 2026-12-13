@@ -215,16 +215,32 @@ a73_start:
 observer_start:
 	msr	daifset, #15
 	mov	x19, x0		/* context: loader_live PA */
-	/* paint y=160 (one row + DECON kick): trampoline entered */
+	/* paint y=1050 entry band, colour encodes entry EL:
+	 * EL1=green word, EL2=magenta word, EL3=yellow word */
+	mrs	x11, CurrentEL
+	cmp	x11, #8
+	b.eq	elel2
+	cmp	x11, #12
+	b.eq	elel3
+	mov	w9, #0xff00
+	movk	w9, #0xff00, lsl #16	/* EL1: green */
+	b	eleldone
+elel2:
+	mov	w9, #0x00ff
+	movk	w9, #0xffff, lsl #16	/* EL2: magenta */
+	b	eleldone
+elel3:
+	mov	w9, #0xff00
+	movk	w9, #0xffff, lsl #16	/* EL3: yellow */
+eleldone:
 	movz	x10, #0x07f0
 	movk	x10, #0xec4a, lsl #16	/* fb + 1050*4320 = 0xec4a07f0 */
-	mov	w9, #0xffff
-	movk	w9, #0xff00, lsl #16
 	mov	w11, #0x78d0
 	movk	w11, #2, lsl #16
-1:	str	w9, [x10], #4
+entrypaint:
+	str	w9, [x10], #4
 	subs	w11, w11, #1
-	b.ne	1b
+	b.ne	entrypaint
 	mov	x10, #0x70
 	movk	x10, #0x1486, lsl #16
 	mov	w9, #0x1281
@@ -285,8 +301,8 @@ observer_vectors:
 	b	observer_fault
 	.endr
 observer_fault:
-	movz	x10, #0x4440
-	movk	x10, #0xec7b, lsl #16	/* fb + 1870*4320 = 0xec7b4440 */
+	movz	x10, #0x8a80
+	movk	x10, #0xec86, lsl #16	/* fb + 2040*4320 = 0xec868a80 (fault slot) */
 	mov	w9, #0xaaaa
 	movk	w9, #0xffaa, lsl #16
 	mov	w11, #0x78d0
