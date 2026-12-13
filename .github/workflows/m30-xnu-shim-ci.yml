@@ -123,6 +123,9 @@ jobs:
           echo 'M30ENTRY marker immediates ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x9240' && echo 'ramoops slot immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0xec00' && echo 'framebuffer base immediate ok'
+          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1281' && echo 'DECON trigger value ok'
+          aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'smc' && echo 'PSCI smc present ok'
+          aarch64-linux-gnu-nm /tmp/shim.elf | grep -q ' a73_start$' && echo 'a73 trampoline present ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q '#0x1382' && echo 'UART2 base immediate ok'
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'strb' && echo 'UART TX byte store ok'
           # v68 entry sequence: SPSel, VBAR vectors, BSS zero loop.

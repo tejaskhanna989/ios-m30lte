@@ -30,6 +30,49 @@ typedef uint64_t phys_addr_t;
 
 unsigned char shim_kernel_stack[65536];
 
+/* A73 handoff globals (entry.S a73_start trampoline reads these). */
+__attribute__((used)) u64 a73_entry_pa, a73_boot_args, a73_alive;
+
+#define PSCI_VERSION_fn 0x84000000UL
+#define PSCI_CPU_ON_fn  0xC4000003UL
+#define PSCI_CPU_OFF_fn 0x84000002UL
+#define PMU_BASE_ADDR   0x11c80000UL
+
+static u64 smc_call(u64 fn, u64 a1, u64 a2, u64 a3)
+{
+	register u64 x0 __asm__("x0") = fn;
+	register u64 x1 __asm__("x1") = a1;
+	register u64 x2 __asm__("x2") = a2;
+	register u64 x3 __asm__("x3") = a3;
+	__asm__ volatile("smc #0" : "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3)
+		: : "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "memory");
+	return x0;
+}
+static u32 rd32_at(u64 a) { return *(volatile u32 *)(uintptr_t)a; }
+static void wr32_at(u64 a, u32 v)
+{
+	*(volatile u32 *)(uintptr_t)a = v;
+	__asm__ volatile("dsb sy" ::: "memory");
+}
+static void rmw32_at(u64 a, u32 mask, u32 val) { wr32_at(a, (rd32_at(a) & ~mask) | (val & mask)); }
+static void delay_ms(u64 ms)
+{
+	u64 f, t0, t;
+	__asm__ volatile("mrs %0, cntfrq_el0" : "=r"(f));
+	__asm__ volatile("isb; mrs %0, cntpct_el0" : "=r"(t0));
+	do {
+		__asm__ volatile("isb; mrs %0, cntpct_el0" : "=r"(t));
+	} while (t - t0 < f / 1000 * ms);
+}
+/* Exynos7885/7904 PMUCAL core power-on (A40-proven sequence). */
+static void pmu_core_on_a73(void)
+{
+	wr32_at(0x10900820UL, 0xFFFFFFFFu);                    /* CLUSTER0_SHORTSTOP */
+	rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 4, 1u << 4);    /* SEQUENCER_OPTION */
+	rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 0, 0);
+	rmw32_at(PMU_BASE_ADDR + 0x2000, 0xF, 0xF);            /* CPU0_CONFIGURATION */
+}
+
 /* --- tiny libc subset ------------------------------------------------- */
 static void *memset(void *d, int c, size_t n) { u8 *p = d; while (n--) *p++ = (u8)c; return d; }
 static void *memcpy(void *d, const void *s, size_t n) { u8 *t = d; const u8 *p = s; while (n--) *t++ = *p++; return d; }
@@ -741,12 +784,49 @@ void shim_main(const void *dtb_ptr)
 				}
 				{
 					u64 entry = entry_pa + slide;
-					__asm__ volatile(
-						"msr daifset, #0xf\n"
-						"mov x0, %1\n"
-						"br %0\n"
-						: : "r"(entry), "r"(ba_pa) : "x0");
-				}
+					{
+						u64 mpidr;
+						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
+						if (((mpidr >> 16) & 0xff) == 0) {
+							/* Already on an A73-cluster core: direct jump. */
+							__asm__ volatile(
+								"msr daifset, #0xf\n"
+								"mov x0, %1\n"
+								"br %0\n"
+								: : "r"(entry), "r"(ba_pa) : "x0");
+						} else {
+							/* Boot core is an A53: iOS 16K-page XNU cannot
+							 * run here. Start it on MPIDR 0 (first A73) via
+							 * PSCI CPU_ON + PMU fallback (A40-proven), then
+							 * power this core off. */
+							u64 a73_pc;
+							a73_entry_pa = entry;
+							a73_boot_args = ba_pa;
+							a73_alive = 0;
+							__asm__ volatile("adr %0, a73_start" : "=r"(a73_pc));
+							log_line("[shim] A53 boot core: PSCI CPU_ON A73");
+							pstore_flush();
+							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
+							(void)smc_call(PSCI_CPU_ON_fn, 0, a73_pc, ba_pa);
+							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
+								delay_ms(5);
+							if (a73_alive != 0xA73ULL) {
+								log_line("[shim] A73 no sign of life, PMU power-on");
+								pstore_flush();
+								pmu_core_on_a73();
+								for (int i = 0; i < 400 && a73_alive != 0xA73ULL; i++)
+									delay_ms(5);
+							}
+							if (a73_alive != 0xA73ULL) {
+								fail("[shim] FAIL: A73 did not start");
+								return;
+							}
+							log_line("[shim] A73 alive, CPU_OFF boot core");
+							pstore_flush();
+							(void)smc_call(PSCI_CPU_OFF_fn, 0, 0, 0);
+							for (;;) { __asm__ volatile("wfe"); }
+						}
+					}
 			}
 		}
 	}

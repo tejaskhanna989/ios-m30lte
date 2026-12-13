@@ -100,6 +100,14 @@ el1_path:
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
+	/* DECON manual trigger (Exynos DECON_F_HW_SW_TRIG_CONTROL
+	 * 0x14860070 = 0x1281, A40/v68-verified): without it the display
+	 * controller never scans out the fill above. */
+	mov	x10, #0x70
+	movk	x10, #0x1486, lsl #16
+	mov	w9, #0x1281
+	str	w9, [x10]
+	dsb	sy
 	/*
 	 * Earliest-entry UART diagnostic: after EL normalization, stack,
 	 * VBAR and BSS setup (and after the ramoops marker above), emit a
@@ -141,6 +149,48 @@ el1_path:
 hang:
 	wfe
 	b	hang
+
+	/*
+	 * A73 entry trampoline (PSCI CPU_ON target): iOS/XNU 16K-page
+	 * kernels cannot run on Cortex-A53 (no 16K granule). If this
+	 * loader itself runs on an A53, it starts XNU on the first A73
+	 * (MPIDR 0) through this trampoline: drop EL2->EL1 if needed
+	 * (A40-proven sequence), invalidate I-cache, publish alive magic,
+	 * then br to the XNU entry with x0 = boot_args PA. Globals are
+	 * defined in loader.c (a73_entry_pa / a73_boot_args / a73_alive).
+	 */
+	.globl	a73_start
+a73_start:
+	msr	daifset, #15
+	mrs	x11, CurrentEL
+	cmp	x11, #8
+	b.ne	1f
+	mov	x9, #0x80000000
+	msr	hcr_el2, x9	/* RW=1: EL1 is AArch64 */
+	msr	cptr_el2, xzr
+	mov	x9, #3
+	msr	cnthctl_el2, x9
+	msr	cntvoff_el2, xzr
+	movz	x9, #0x0800
+	movk	x9, #0x30d0, lsl #16	/* SCTLR_EL1: MMU/caches off */
+	msr	sctlr_el1, x9
+	adr	x9, 1f
+	msr	elr_el2, x9
+	mov	x9, #0x3c5
+	msr	spsr_el2, x9
+	eret
+1:	ic	iallu
+	dsb	sy
+	isb
+	adr	x9, a73_alive
+	mov	x10, #0xa73
+	str	x10, [x9]
+	dsb	sy
+	adr	x9, a73_boot_args
+	ldr	x0, [x9]
+	adr	x9, a73_entry_pa
+	ldr	x9, [x9]
+	br	x9
 
 /* Exception vectors (v68 vent pattern): stash slot in x29, record
  * slot/ESR/ELR/FAR to the marker slot using only x9/x10 (no stack --
