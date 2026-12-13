@@ -285,8 +285,8 @@ observer_vectors:
 	b	observer_fault
 	.endr
 observer_fault:
-	movz	x10, #0x2c40
-	movk	x10, #0xec51, lsl #16	/* fb + 1200*4320 = 0xec512c40 */
+	movz	x10, #0x4440
+	movk	x10, #0xec7b, lsl #16	/* fb + 1870*4320 = 0xec7b4440 */
 	mov	w9, #0xaaaa
 	movk	w9, #0xffaa, lsl #16
 	mov	w11, #0x78d0
