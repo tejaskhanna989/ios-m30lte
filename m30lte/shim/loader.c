@@ -192,7 +192,7 @@ static void fb_band(unsigned y, u32 word)
 	if (!hw_fb_ready) return;
 	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
 	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
-	for (unsigned r = 0; r < 24; r++) {
+	for (unsigned r = 0; r < 60; r++) {
 		u32 *rw = row + r * (4320U / 4U);
 		for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
 	}
@@ -513,7 +513,9 @@ static u64 find_kernel_symbol_pa(const unsigned char *kernel, unsigned long kern
 void observer_main(u64 live_pa);
 void observer_main(u64 live_pa)
 {
-	fb_band(168, 0xFFFF8000U); /* C entry on observer core */
+	fb_band(1220, 0xFFFF8000U); /* C entry on observer core */
+	if (*(volatile u64 *)(uintptr_t)live_pa != 0x214556494c554e58ULL)
+		fb_band(1340, 0xFFFF00FFU); /* loader_live magic absent: PA wrong */
 	volatile u64 *heartbeat = (volatile u64 *)(uintptr_t)(live_pa + 8);
 	volatile u64 *crumb = (volatile u64 *)(uintptr_t)(live_pa + 96);
 	u64 last_crumb = 0xffffffffffffffffULL, last_hb = 0;
@@ -523,18 +525,18 @@ void observer_main(u64 live_pa)
 	for (;;) {
 		u64 c = *crumb, h = *heartbeat;
 		if (c != last_crumb && c != 0xffffffffffffffffULL) {
-			u64 yy = c > 60 ? 60 : c;
-			fb_band(200 + (unsigned)yy * 24, 0xFFFFFFFFU);
+			u64 yy = c > 12 ? 12 : c;
+			fb_band(1400 + (unsigned)yy * 60, 0xFFFFFFFFU);
 			last_crumb = c;
 		}
 		if (h != last_hb) {
 			if (last_hb == 0 && h != 0)
-				fb_band(176, 0xFF8080FFU);
+				fb_band(1280, 0xFF8080FFU);
 			last_hb = h;
 		}
 		if ((c >= 64 && h != 0) || waited_ms >= 120000) {
 			if (waited_ms >= 120000)
-				fb_band(1700, 0xFFFF8000U);
+				fb_band(2240, 0xFFFF8000U);
 			break;
 		}
 		delay_ms(10);
@@ -571,9 +573,9 @@ void shim_main(const void *dtb_ptr)
 		fallback_hw(&hw);
 	}
 	hw_fb_ready = hw.fb_base ? hw.fb_base : 0xec000000UL;
-	fb_band(16, 0xFFFF0000U);
+	fb_band(80, 0xFFFF0000U);
 	log_line("[shim] dtb collected");
-	fb_band(32, 0xFF00FF00U);
+	fb_band(160, 0xFF00FF00U);
 
 	/* Primary discovery (v68-style): XNUP appended inside the kernel
 	 * slot at PAYLOAD_SLOT_OFFSET past the load base, found by scanning
@@ -650,7 +652,7 @@ void shim_main(const void *dtb_ptr)
 		fail("[shim] FAIL: no kernel entry in XNUP");
 		return;
 	}
-	fb_band(48, 0xFF0000FFU);
+	fb_band(240, 0xFF0000FFU);
 	log_line("[shim] payload parsed");
 
 	{
@@ -884,11 +886,11 @@ void shim_main(const void *dtb_ptr)
 				ba->deviceTreeLength = (u32)dt_len;
 				for (c = shim_cmdline; *c && n < 1023; c++) ba->commandLine[n++] = *c;
 				ba->commandLine[n] = 0;
-				fb_band(64, 0xFFFFFF00U);
+				fb_band(320, 0xFFFFFF00U);
 				log_line("[shim] boot_args ready");
-				fb_band(68, 0xFFFF8000U);
+				fb_band(380, 0xFFFF8000U);
 				pstore_flush();
-				fb_band(72, 0xFF808000U);
+				fb_band(440, 0xFF808000U);
 				{
 					/* Cache maintenance (A40-proven sequence): segment copies above ran
 				 * with MMU off (the loader never enables it), so there are no
@@ -899,34 +901,34 @@ void shim_main(const void *dtb_ptr)
 				 * or bus behaviour) and is removed. */
 				__asm__ volatile("dsb sy\n\tic iallu\n\tdsb sy\n\tisB" ::: "memory");
 			}
-				fb_band(76, 0xFF8000FFU);
+				fb_band(500, 0xFF8000FFU);
 				{
 					u64 entry = entry_pa + slide;
 					{
 						u64 mpidr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
-						fb_band(80, 0xFF00FFFFU);
+						fb_band(560, 0xFF00FFFFU);
 						/* y=84 encodes the boot-core cluster from MPIDR Aff2:
 						 * A73 cluster (Aff2=0) -> 0xFF00FF00 (green word,
 						 * direct-branch path below); A53 cluster (Aff2!=0)
 						 * -> 0xFFFF8000 (orange word, PSCI CPU_ON path). */
-						fb_band(84, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
+						fb_band(620, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
 						/* Start the A53 observer core (diagnostic only):
 						 * polls loader_live crumb/heartbeat after transfer
 						 * and paints fb bands. Failure here never blocks
 						 * the handoff below. */
 						if (g_live_pa)
-							fb_band(104, 0xFF00FFFFU);
+							fb_band(860, 0xFF00FFFFU);
 						if (g_live_pa) {
 							u64 obs_pc;
 							observer_alive = 0;
 							__asm__ volatile("adr %0, observer_start" : "=r"(obs_pc));
 							(void)smc_call(PSCI_CPU_ON_fn, 0x101, obs_pc, g_live_pa);
-							fb_band(128, 0xFFFF00FFU);
+							fb_band(920, 0xFFFF00FFU);
 							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
 								delay_ms(5);
 							if (observer_alive == 0xACE1ULL)
-								fb_band(152, 0xFF7FFF00U);
+								fb_band(980, 0xFF7FFF00U);
 							if (observer_alive != 0xACE1ULL) {
 								/* PMU fallback for MPIDR 0x101 (A40 witness form:
 								 * cfg-only at PMU+0x2280, no shortstop/seqopt). */
@@ -934,7 +936,7 @@ void shim_main(const void *dtb_ptr)
 								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
 									delay_ms(5);
 								if (observer_alive == 0xACE1ULL)
-									fb_band(156, 0xFF00FF80U);
+									fb_band(1040, 0xFF00FF80U);
 							}
 							log_line(observer_alive == 0xACE1ULL
 								? "[shim] observer core running"
@@ -943,8 +945,8 @@ void shim_main(const void *dtb_ptr)
 						}
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
-							fb_band(96, 0xFFFFFFFFU);
-							fb_band(100, 0xFFFFD700U);
+							fb_band(740, 0xFFFFFFFFU);
+							fb_band(800, 0xFFFFD700U);
 							__asm__ volatile(
 								"msr daifset, #0xf\n"
 								"mov x0, %1\n"
@@ -960,12 +962,12 @@ void shim_main(const void *dtb_ptr)
 							a73_boot_args = ba_pa;
 							a73_alive = 0;
 							__asm__ volatile("adr %0, a73_start" : "=r"(a73_pc));
-							fb_band(96, 0xFFFFFFFFU);
+							fb_band(740, 0xFFFFFFFFU);
 							log_line("[shim] A53 boot core: PSCI CPU_ON A73");
 							pstore_flush();
 							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
 							(void)smc_call(PSCI_CPU_ON_fn, 0, a73_pc, ba_pa);
-							fb_band(92, 0xFF008080U);
+							fb_band(680, 0xFF008080U);
 							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
 								delay_ms(5);
 							if (a73_alive != 0xA73ULL) {
@@ -979,7 +981,7 @@ void shim_main(const void *dtb_ptr)
 								fail("[shim] FAIL: A73 did not start");
 								return;
 							}
-							fb_band(100, 0xFFFFD700U);
+							fb_band(800, 0xFFFFD700U);
 							log_line("[shim] A73 alive, CPU_OFF boot core");
 							pstore_flush();
 							(void)smc_call(PSCI_CPU_OFF_fn, 0, 0, 0);

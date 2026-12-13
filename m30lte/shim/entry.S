@@ -96,7 +96,7 @@ el1_path:
 	mov	x10, #0xec000000
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
-	mov	w11, #8192
+	mov	w11, #64800
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
@@ -205,11 +205,11 @@ observer_start:
 	msr	daifset, #15
 	mov	x19, x0		/* context: loader_live PA */
 	/* paint y=160 (one row + DECON kick): trampoline entered */
-	movz	x10, #0x8c00
-	movk	x10, #0xec0a, lsl #16	/* fb + 160*4320 = 0xec0a8c00 */
+	movz	x10, #0x80c0
+	movk	x10, #0xec48, lsl #16	/* fb + 1100*4320 = 0xec4880c0 */
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
-	mov	w11, #1080
+	mov	w11, #64800
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
@@ -264,11 +264,11 @@ observer_vectors:
 	b	observer_fault
 	.endr
 observer_fault:
-	movz	x10, #0x1000
-	movk	x10, #0xec0b, lsl #16	/* fb + 164*4320 = 0xec0b1000 */
+	movz	x10, #0x7100
+	movk	x10, #0xec4c, lsl #16	/* fb + 1160*4320 = 0xec4c7100 */
 	mov	w9, #0x00ff
 	movk	w9, #0xff00, lsl #16
-	mov	w11, #1080
+	mov	w11, #64800
 1:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	1b
