@@ -204,6 +204,21 @@ a73_start:
 observer_start:
 	msr	daifset, #15
 	mov	x19, x0		/* context: loader_live PA */
+	/* paint y=160 (one row + DECON kick): trampoline entered */
+	mov	x10, #0xa8c00	/* fb + 160*4320 = 0xec000000 + 0xa8c00 */
+	movz	x10, #0xec00, lsl #16
+	add	x10, x10, #0xa8c00
+	mov	w9, #0xffff
+	movk	w9, #0xff00, lsl #16
+	mov	w11, #1080
+1:	str	w9, [x10], #4
+	subs	w11, w11, #1
+	b.ne	1b
+	mov	x10, #0x70
+	movk	x10, #0x1486, lsl #16
+	mov	w9, #0x1281
+	str	w9, [x10]
+	dsb	sy
 	mrs	x11, CurrentEL
 	cmp	x11, #8
 	b.ne	1f
@@ -224,6 +239,9 @@ observer_start:
 1:	ic	iallu
 	dsb	sy
 	isb
+	adr	x9, observer_vectors
+	msr	vbar_el1, x9
+	isb
 	msr	spsel, #1
 	adrp	x0, observer_stack
 	add	x0, x0, #:lo12:observer_stack
@@ -234,6 +252,33 @@ observer_start:
 	dsb	sy
 	mov	x0, x19
 	bl	observer_main
+2:	wfe
+	b	2b
+
+/* Observer fault handler: paint y=164 band + DECON kick, then hang.
+ * Installed only on the observer core (its VBAR); loader/XNU cores keep
+ * the main vectors table below. */
+	.balign	0x800
+observer_vectors:
+	.rept	16
+	.balign	0x80
+	b	observer_fault
+	.endr
+observer_fault:
+	mov	x10, #0xb1000	/* fb + 164*4320 = 0xec000000 + 0xb1000 */
+	movz	x10, #0xec00, lsl #16
+	add	x10, x10, #0xb1000
+	mov	w9, #0x00ff
+	movk	w9, #0xff00, lsl #16
+	mov	w11, #1080
+1:	str	w9, [x10], #4
+	subs	w11, w11, #1
+	b.ne	1b
+	mov	x10, #0x70
+	movk	x10, #0x1486, lsl #16
+	mov	w9, #0x1281
+	str	w9, [x10]
+	dsb	sy
 2:	wfe
 	b	2b
 

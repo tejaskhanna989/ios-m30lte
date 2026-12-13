@@ -513,6 +513,7 @@ static u64 find_kernel_symbol_pa(const unsigned char *kernel, unsigned long kern
 void observer_main(u64 live_pa);
 void observer_main(u64 live_pa)
 {
+	fb_band(168, 0xFFFF8000U); /* C entry on observer core */
 	volatile u64 *heartbeat = (volatile u64 *)(uintptr_t)(live_pa + 8);
 	volatile u64 *crumb = (volatile u64 *)(uintptr_t)(live_pa + 96);
 	u64 last_crumb = 0xffffffffffffffffULL, last_hb = 0;
