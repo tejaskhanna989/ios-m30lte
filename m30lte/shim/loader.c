@@ -523,12 +523,12 @@ void observer_main(u64 live_pa)
 		u64 c = *crumb, h = *heartbeat;
 		if (c != last_crumb && c != 0xffffffffffffffffULL) {
 			u64 yy = c > 60 ? 60 : c;
-			fb_band(120 + (unsigned)yy * 24, 0xFFFFFFFFU);
+			fb_band(200 + (unsigned)yy * 24, 0xFFFFFFFFU);
 			last_crumb = c;
 		}
 		if (h != last_hb) {
 			if (last_hb == 0 && h != 0)
-				fb_band(108, 0xFF8080FFU);
+				fb_band(176, 0xFF8080FFU);
 			last_hb = h;
 		}
 		if ((c >= 64 && h != 0) || waited_ms >= 120000) {
@@ -920,18 +920,16 @@ void shim_main(const void *dtb_ptr)
 							u64 obs_pc;
 							observer_alive = 0;
 							__asm__ volatile("adr %0, observer_start" : "=r"(obs_pc));
-							(void)smc_call(PSCI_CPU_ON_fn, 0x100, obs_pc, g_live_pa);
-							fb_band(108, 0xFFFF00FFU);
+							(void)smc_call(PSCI_CPU_ON_fn, 0x101, obs_pc, g_live_pa);
+							fb_band(128, 0xFFFF00FFU);
 							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
 								delay_ms(5);
 							if (observer_alive == 0xACE1ULL)
-								fb_band(112, 0xFF7FFF00U);
+								fb_band(152, 0xFF7FFF00U);
 							if (observer_alive != 0xACE1ULL) {
-								/* PMU fallback for MPIDR 0x100 (cfg PA +0x2000). */
-								wr32_at(0x10900820UL, 0xFFFFFFFFu);
-								rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 4, 1u << 4);
-								rmw32_at(PMU_BASE_ADDR + 0x2488, 1u << 0, 0);
-								rmw32_at(PMU_BASE_ADDR + 0x2000, 0xF, 0xF);
+								/* PMU fallback for MPIDR 0x101 (A40 witness form:
+								 * cfg-only at PMU+0x2280, no shortstop/seqopt). */
+								rmw32_at(PMU_BASE_ADDR + 0x2280, 0xF, 0xF);
 								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
 									delay_ms(5);
 							}
