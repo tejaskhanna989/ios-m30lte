@@ -170,6 +170,30 @@ static void pstore_flush(void)
 	memcpy(slot + 10 + loglen, trailer, 27);
 }
 
+/* --- framebuffer stage bands (visible progress trace) ------------------
+ * DECON is in manual-trigger mode: fb writes are invisible until the
+ * 0x14860070 trigger (0x1281) is written + dsb. Each loader stage paints
+ * one 8-row band at a distinct y offset with a distinct word, then kicks.
+ * Bands (y in framebuffer rows, 4320-byte stride):
+ *   stage 1 (y=16):  C entry reached shim_main
+ *   stage 2 (y=32):  DTB collected (or fallback used)
+ *   stage 3 (y=48):  XNUP payload located + parsed
+ *   stage 4 (y=64):  kernel segments copied, boot_args ready
+ *   stage 5 (y=80):  handoff path taken (direct-A73 or PSCI sent)
+ *   stage 6 (y=96):  A73 alive confirmed (or direct branch imminent)
+ * The asm fill in entry.S covers y=0..7 (first 32 KiB); bands below it
+ * survive it, giving a persistent stage trace on screen. */
+static unsigned long hw_fb_ready;
+static void fb_band(unsigned y, u32 word)
+{
+	if (!hw_fb_ready) return;
+	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
+	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
+	for (unsigned i = 0; i < 4320U / 4U; i++) row[i] = word;
+	__asm__ volatile("dsb sy" ::: "memory");
+	*(volatile u32 *)(uintptr_t)0x14860070UL = 0x1281U;
+	__asm__ volatile("dsb sy" ::: "memory");
+}
 /* --- FDT walker --------------------------------------------------------- */
 static u32 rd32be(const unsigned char *p) { return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3]; }
 
@@ -464,7 +488,10 @@ void shim_main(const void *dtb_ptr)
 		pstore_flush();
 		fallback_hw(&hw);
 	}
+	hw_fb_ready = hw.fb_base ? hw.fb_base : 0xec000000UL;
+	fb_band(16, 0xFFFF0000U);
 	log_line("[shim] dtb collected");
+	fb_band(32, 0xFF00FF00U);
 
 	/* Primary discovery (v68-style): XNUP appended inside the kernel
 	 * slot at PAYLOAD_SLOT_OFFSET past the load base, found by scanning
@@ -541,6 +568,7 @@ void shim_main(const void *dtb_ptr)
 		fail("[shim] FAIL: no kernel entry in XNUP");
 		return;
 	}
+	fb_band(48, 0xFF0000FFU);
 	log_line("[shim] payload parsed");
 
 	{
@@ -773,6 +801,7 @@ void shim_main(const void *dtb_ptr)
 				ba->deviceTreeLength = (u32)dt_len;
 				for (c = shim_cmdline; *c && n < 1023; c++) ba->commandLine[n++] = *c;
 				ba->commandLine[n] = 0;
+				fb_band(64, 0xFFFFFF00U);
 				log_line("[shim] boot_args ready");
 				pstore_flush();
 				{
@@ -787,8 +816,10 @@ void shim_main(const void *dtb_ptr)
 					{
 						u64 mpidr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
+						fb_band(80, 0xFF00FFFFU);
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
+							fb_band(96, 0xFFFFFFFFU);
 							__asm__ volatile(
 								"msr daifset, #0xf\n"
 								"mov x0, %1\n"
@@ -804,6 +835,7 @@ void shim_main(const void *dtb_ptr)
 							a73_boot_args = ba_pa;
 							a73_alive = 0;
 							__asm__ volatile("adr %0, a73_start" : "=r"(a73_pc));
+							fb_band(96, 0xFFFFFFFFU);
 							log_line("[shim] A53 boot core: PSCI CPU_ON A73");
 							pstore_flush();
 							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
