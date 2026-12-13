@@ -302,6 +302,99 @@ observer_fault:
 2:	wfe
 	b	2b
 
+
+/*
+ * XNU early-exception return stub (copied by loader.c into the panic-log
+ * reserve before transfer; slot[1] patched to its PA). Entered from the
+ * kernel's Lloader_early_exception vector with MMU already turned OFF by
+ * the vector code and registers: x0=log PA x1=len x2=1 x3=ESR x4=ELR
+ * x5=FAR x6=LR x7=SP. Paints two bands then hangs:
+ *   y2180: green if ELR inside kernel image range, magenta if outside
+ *   y2260: red = instruction abort, orange = data abort, cyan = SMC/other
+ *          exception class 0x16, purple = anything else
+ * Patched quads (loader writes before transfer): stack top, text lo/hi PA.
+ */
+	.balign	8
+	.globl	__return_stub_start
+__return_stub_start:
+	adr	x9, stub_stack_top
+	ldr	sp, [x9]
+	/* ELR region band (y2180) */
+	adr	x9, stub_text_lo
+	ldr	x10, [x9]
+	cmp	x4, x10
+	b.lo	1f
+	adr	x9, stub_text_hi
+	ldr	x10, [x9]
+	cmp	x4, x10
+	b.hs	1f
+	mov	w9, #0xff00
+	movk	w9, #0xff00, lsl #16	/* green word: ELR in kernel image */
+	b	2f
+1:	mov	w9, #0x00ff
+	movk	w9, #0xffff, lsl #16	/* magenta-ish word: ELR outside */
+2:	movz	x10, #0xb380
+	movk	x10, #0xec8f, lsl #16	/* fb + 2180*4320 = 0xec8fb380 */
+	mov	w11, #0x78d0
+	movk	w11, #2, lsl #16	/* 80 rows x 1080 */
+3:	str	w9, [x10], #4
+	subs	w11, w11, #1
+	b.ne	3b
+	mov	x10, #0x70
+	movk	x10, #0x1486, lsl #16
+	mov	w9, #0x1281
+	str	w9, [x10]
+	dsb	sy
+	/* fault-class band (y2260) from ESR */
+	lsr	x11, x3, #26
+	cmp	x11, #0x20
+	b.eq	4f
+	cmp	x11, #0x21
+	b.eq	4f
+	cmp	x11, #0x24
+	b.eq	5f
+	cmp	x11, #0x25
+	b.eq	5f
+	cmp	x11, #0x16
+	b.eq	6f
+	mov	w9, #0x00ff
+	movk	w9, #0xff00, lsl #16	/* purple: other class */
+	b	7f
+4:	mov	w9, #0xffff
+	movk	w9, #0xff00, lsl #16	/* red word: instruction abort */
+	b	7f
+5:	mov	w9, #0x8000
+	movk	w9, #0xffff, lsl #16	/* orange word: data abort */
+	b	7f
+6:	mov	w9, #0xffff
+	movk	w9, #0x00ff, lsl #16	/* cyan word: SMC/exception 0x16 */
+7:	movz	x10, #0xf980
+	movk	x10, #0xec94, lsl #16	/* fb + 2260*4320 = 0xec94f980 */
+	mov	w11, #0x78d0
+	movk	w11, #2, lsl #16
+8:	str	w9, [x10], #4
+	subs	w11, w11, #1
+	b.ne	8b
+	mov	x10, #0x70
+	movk	x10, #0x1486, lsl #16
+	mov	w9, #0x1281
+	str	w9, [x10]
+	dsb	sy
+9:	wfe
+	b	9b
+	.align	3
+	.globl	stub_stack_top
+stub_stack_top:
+	.quad	0
+	.globl	stub_text_lo
+stub_text_lo:
+	.quad	0
+	.globl	stub_text_hi
+stub_text_hi:
+	.quad	0
+	.globl	__return_stub_end
+__return_stub_end:
+
 /* Exception vectors (v68 vent pattern): stash slot in x29, record
  * slot/ESR/ELR/FAR to the marker slot using only x9/x10 (no stack --
  * SP may be invalid if the fault precedes stack setup), then hang. */

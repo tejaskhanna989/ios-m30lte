@@ -32,6 +32,11 @@ unsigned char shim_kernel_stack[65536];
 
 /* A73 handoff globals (entry.S a73_start trampoline reads these). */
 __attribute__((used)) u64 a73_entry_pa, a73_boot_args, a73_alive;
+extern unsigned char __return_stub_start[];
+extern unsigned char __return_stub_end[];
+extern unsigned char stub_stack_top[];
+extern unsigned char stub_text_lo[];
+extern unsigned char stub_text_hi[];
 __attribute__((used)) u64 observer_alive;
 unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
@@ -743,6 +748,26 @@ void shim_main(const void *dtb_ptr)
 		if (g_live_pa) {
 			u64 mg = *(volatile u64 *)(uintptr_t)g_live_pa;
 			fb_band(1870, mg == 0x214556494c554e58ULL ? 0xFF00FF00U : 0xFFFF00FFU);
+		}
+		/* Install XNU early-exception return stub (loader_stub_slot):
+		 * slot[1]=stub PA in panic reserve, slot[3]=slide. The kernel's
+		 * early vector jumps there (MMU off) on any pre-common_start fault. */
+		{
+			u64 slot_pa = find_kernel_symbol_pa(kernel, kernel_size, "_loader_stub_slot", slide);
+			if (slot_pa && *(volatile u64 *)(uintptr_t)slot_pa == 0x545352444C554E58ULL) {
+				u64 reserve = phys_base + win_size - 0x100000ULL;
+				u64 stub_pa = reserve + 0x80000ULL;
+				unsigned long stub_len = (unsigned long)(__return_stub_end - __return_stub_start);
+				unsigned long base = (unsigned long)(uintptr_t)__return_stub_start;
+				memcpy((void *)(uintptr_t)stub_pa, __return_stub_start, stub_len);
+				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_stack_top - base)) = stub_pa + 0x8000ULL;
+				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_lo - base)) = vm_lo + slide;
+				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_hi - base)) = vm_hi + slide;
+				*(volatile u64 *)(uintptr_t)(slot_pa + 8) = stub_pa;
+				*(volatile u64 *)(uintptr_t)(slot_pa + 16) = 0;
+				*(volatile u64 *)(uintptr_t)(slot_pa + 24) = slide;
+				__asm__ volatile("dsb sy" ::: "memory");
+			}
 		}
 		log_line("[shim] kernel+ramdisk loaded");
 

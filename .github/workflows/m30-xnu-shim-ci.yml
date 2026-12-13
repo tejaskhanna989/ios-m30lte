@@ -339,6 +339,13 @@ jobs:
               _off += _sz
           assert _found is not None, '_loader_live missing from kernelcache symtab'
           print(f'_loader_live VA={_found:#x} PA={(_found + 0x107c000000) & 0xFFFFFFFFFFFFFFFF:#x}')
+          _found2 = None
+          for _s in range(_ns):
+              _nx,_nt,_nsec,_nd,_nv = struct.unpack_from('<IBBHQ', _kd, _so+_s*16)
+              if _nx and _strs[_nx:_strs.find(b'\0',_nx)] == b'_loader_stub_slot':
+                  _found2 = _nv
+          assert _found2 is not None, '_loader_stub_slot missing from kernelcache symtab'
+          print(f'_loader_stub_slot VA={_found2:#x} PA={(_found2 + 0x107c000000) & 0xFFFFFFFFFFFFFFFF:#x}')
           print(f'v68 image ok: {len(d)} bytes, kernel {ks}, XNUP at slot+0x20000')
           PY
           sha256sum ios-m30lte-direct-xnu-boot.img > BOOTIMG-SHA256SUMS
