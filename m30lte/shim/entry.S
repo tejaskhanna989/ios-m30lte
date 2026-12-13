@@ -59,7 +59,9 @@ el1_path:
 	 * the boot core's D-cache and the kernel (fresh I-cache fetch) would
 	 * execute stale RAM. Force SCTLR_EL1 M/C/I = 0, then barriers. */
 	mrs	x9, sctlr_el1
-	bic	x9, x9, #0x1005
+	bic	x9, x9, #0x1
+	bic	x9, x9, #0x4
+	bic	x9, x9, #0x1000
 	msr	sctlr_el1, x9
 	isb
 	msr	spsel, #1
