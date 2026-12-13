@@ -235,7 +235,16 @@ observer_start:
 	mov	x9, #0x3c5
 	msr	spsr_el2, x9
 	eret
-1:	ic	iallu
+1:	/* Firmware may enter this core at EL1 with MMU on and only its own
+	 * regions mapped (fb worked, DRAM reads faulted). Force MMU/caches
+	 * off explicitly (A40 secondary-entry pattern) before any C reads. */
+	mrs	x9, sctlr_el1
+	bic	x9, x9, #0x1
+	bic	x9, x9, #0x4
+	bic	x9, x9, #0x1000
+	msr	sctlr_el1, x9
+	isb
+	ic	iallu
 	dsb	sy
 	isb
 	adr	x9, observer_vectors
