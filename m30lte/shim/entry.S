@@ -199,6 +199,7 @@ a73_start:
 	 * loader_live.heartbeat/crumb read-only and paints fb bands; it
 	 * CPU_OFFs itself when done so the core is free for XNU's own SMP.
 	 */
+	.balign	8
 	.globl	observer_start
 observer_start:
 	msr	daifset, #15

@@ -932,6 +932,8 @@ void shim_main(const void *dtb_ptr)
 								rmw32_at(PMU_BASE_ADDR + 0x2280, 0xF, 0xF);
 								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
 									delay_ms(5);
+								if (observer_alive == 0xACE1ULL)
+									fb_band(156, 0xFF00FF80U);
 							}
 							log_line(observer_alive == 0xACE1ULL
 								? "[shim] observer core running"
