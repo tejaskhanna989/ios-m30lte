@@ -529,7 +529,6 @@ void observer_main(u64 live_pa)
 	for (;;) {
 		u64 c = *crumb, h = *heartbeat;
 		if (c != last_crumb && c != 0xffffffffffffffffULL) {
-			u64 yy = c > 12 ? 12 : c;
 			fb_band(2040, 0xFFFFFFFFU);
 			last_crumb = c;
 		}
@@ -953,14 +952,12 @@ void shim_main(const void *dtb_ptr)
 							fb_band(1530, 0xFFFF00FFU);
 							for (int i = 0; i < 100 && observer_alive != 0xACE1ULL; i++)
 								delay_ms(5);
-							if (observer_alive == 0xACE1ULL)
 							if (observer_alive != 0xACE1ULL) {
 								/* PMU fallback for MPIDR 0x101 (A40 witness form:
 								 * cfg-only at PMU+0x2280, no shortstop/seqopt). */
 								rmw32_at(PMU_BASE_ADDR + 0x2280, 0xF, 0xF);
 								for (int i = 0; i < 400 && observer_alive != 0xACE1ULL; i++)
 									delay_ms(5);
-								if (observer_alive == 0xACE1ULL)
 							}
 							if (observer_alive == 0xACE1ULL)
 								fb_band(1700, 0xFF7FFF00U);

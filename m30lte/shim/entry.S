@@ -318,7 +318,8 @@ observer_fault:
 	.globl	__return_stub_start
 __return_stub_start:
 	adr	x9, stub_stack_top
-	ldr	sp, [x9]
+	ldr	x10, [x9]
+	mov	sp, x10
 	/* ELR region band (y2180) */
 	adr	x9, stub_text_lo
 	ldr	x10, [x9]
