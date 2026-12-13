@@ -375,7 +375,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-installs-recommends qemu-system-arm gcc-aarch64-linux-gnu python3
+          sudo apt-get install -y --no-install-recommends qemu-system-arm gcc-aarch64-linux-gnu python3
           CFLAGS="-ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-asynchronous-unwind-tables -fno-jump-tables -mgeneral-regs-only -mstrict-align -mcpu=cortex-a53 -mcmodel=small -O2 -Wall -Wextra"
           DEFS="-DSHIM_FB_BASE=0x40000000 -DSHIM_DECON_BASE=0 -DSHIM_UART_BASE=0 -DSHIM_OBS_MPIDR=1 -DSHIM_PMU=0"
           aarch64-linux-gnu-gcc $CFLAGS $DEFS -c m30lte/shim/entry.S -o /tmp/entry-virt.o
