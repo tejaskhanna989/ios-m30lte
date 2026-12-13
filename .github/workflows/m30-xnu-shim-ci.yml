@@ -269,7 +269,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
+          sudo apt-get update || true
           sudo apt-get install -y --no-install-recommends python3 device-tree-compiler
 
       - name: Download shim and kernelcache
@@ -374,7 +374,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
+          sudo apt-get update || true
           sudo apt-get install -y --no-install-recommends qemu-system-arm gcc-aarch64-linux-gnu python3
           CFLAGS="-ffreestanding -fno-builtin -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-asynchronous-unwind-tables -fno-jump-tables -mgeneral-regs-only -mstrict-align -mcpu=cortex-a53 -mcmodel=small -O2 -Wall -Wextra"
           DEFS="-DSHIM_FB_BASE=0x40000000 -DSHIM_DECON_BASE=0 -DSHIM_UART_BASE=0 -DSHIM_OBS_MPIDR=1 -DSHIM_PMU=0"
@@ -457,14 +457,16 @@ jobs:
           rm -f /tmp/serial.log
           timeout 100 qemu-system-aarch64 -machine virt -cpu cortex-a72 -m 2048 -smp 2 \
             -kernel /tmp/qemu-slot.elf -display none -serial file:/tmp/serial.log \
-            -monitor unix:/tmp/qmon,server,nowait -no-reboot &
+            -monitor unix:/tmp/qmon,server,nowait -no-reboot 2>/tmp/qemu-err.log &
           QPID=$!
           sleep 70
+          for f in /tmp/live.bin /tmp/loglen.bin /tmp/klog.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
           python3 - "$LIVE_PA" "$LOG_PA" "$LEN_PA" <<'PY'
           import socket, struct, sys, time
           live_pa = int(sys.argv[1], 16); log_pa = int(sys.argv[2], 16); len_pa = int(sys.argv[3], 16)
           def mon(cmd):
               s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+              s.settimeout(10)
               s.connect("/tmp/qmon")
               s.settimeout(10)
               try:
@@ -506,6 +508,11 @@ jobs:
               pass
           klog = open("/tmp/klog.bin", "rb").read()
           print(f"loader_live magic={magic:#x} heartbeat={heartbeat} crumb={crumb} log_len={log_len}")
+          try:
+              print("--- qemu stderr tail ---")
+              print(open("/tmp/qemu-err.log").read()[-2000:])
+          except Exception as e:
+              print("no qemu-err.log:", e)
           print("--- kernel loader_log head ---")
           print(klog[:3000].decode(errors="replace"))
           print("--- serial.log head ---")
@@ -526,6 +533,7 @@ jobs:
           name: m30-qemu-smoke-evidence
           path: |
             /tmp/serial.log
+            /tmp/qemu-err.log
             /tmp/live.bin
             /tmp/klog.bin
           if-no-files-found: warn
