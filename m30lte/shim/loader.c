@@ -523,6 +523,8 @@ void observer_main(u64 live_pa)
 	if (!live_pa)
 		for (;;) { __asm__ volatile("wfe"); }
 	for (;;) {
+		__asm__ volatile("dc ivac, %0" :: "r"((u64)(uintptr_t)crumb) : "memory");
+		__asm__ volatile("dc ivac, %0" :: "r"((u64)(uintptr_t)heartbeat) : "memory");
 		u64 c = *crumb, h = *heartbeat;
 		if (c != last_crumb && c != 0xffffffffffffffffULL) {
 			u64 yy = c > 12 ? 12 : c;

@@ -668,6 +668,9 @@ void
 loader_checkpoint(uint64_t n)
 {
 	loader_live.crumb = n;
+	/* m30lte observer: publish crumb to PoC so a non-coherent watching
+	 * core (loader A53 observer, caches off) sees progress, not stale RAM. */
+	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.crumb) : "memory");
 	__asm__ volatile ("dsb sy" ::: "memory");
 	if (loader_stub_slot[2] == n) {
 		loader_jump(2, n);
@@ -967,6 +970,8 @@ hakios_sleep_alive(bool feed)
 	if (feed) {
 		hv_wdt_feed();
 		loader_live.heartbeat++;
+		__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.heartbeat) : "memory");
+		__asm__ volatile ("dsb sy" ::: "memory");
 	}
 	return loader_live.stop != 0;
 }
@@ -983,6 +988,8 @@ hv_wdt_pet(__unused thread_call_param_t p0, __unused thread_call_param_t p1)
 	} else {
 		memory_short();
 	}
+	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.heartbeat) : "memory");
+	__asm__ volatile ("dsb sy" ::: "memory");
 #if HAS_STD_PAC
 	if (loader_live.heartbeat == 1) {
 		extern void hk_ib_report(const char *where);
