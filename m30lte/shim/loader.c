@@ -807,12 +807,14 @@ void shim_main(const void *dtb_ptr)
 				pstore_flush();
 				fb_band(72, 0xFF808000U);
 				{
-					u64 addr, endaddr = kern_hi;
-					for (addr = vm_lo + slide; addr < endaddr; addr += 64) {
-						__asm__ volatile("dc cvac, %0" :: "r"(addr));
-					}
-					__asm__ volatile("dsb sy\n\tic iallu\n\tisb" ::: "memory");
-				}
+					/* Cache maintenance (A40-proven sequence): segment copies above ran
+				 * with MMU off (the loader never enables it), so there are no
+				 * dirty D-cache lines to clean for the A73/A53 code that runs
+				 * next; only I-cache invalidate + barriers are needed. The
+				 * previous per-64B dc cvac loop over [vm_lo+slide, kern_hi)
+				 * stalled on-device between the y=72 and y=76 bands (bounds
+				 * or bus behaviour) and is removed. */
+				__asm__ volatile("dsb sy\n\tic iallu\n\tdsb sy\n\tisB" ::: "memory");
 				fb_band(76, 0xFF8000FFU);
 				{
 					u64 entry = entry_pa + slide;
