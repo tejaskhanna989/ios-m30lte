@@ -157,7 +157,7 @@ static void pstore_flush(void)
 	memset(slot, 0, total + 16 <= PSTORE_SLOT_SIZE ? total + 16 : PSTORE_SLOT_SIZE);
 	slot[0] = (unsigned char)(total & 255);
 	slot[1] = (unsigned char)((total >> 8) & 255);
-	slot[2] = 2;
+	slot[2] = 0; /* PSTORE_TYPE_DMESG (2 would be FTRACE) */
 	memcpy(slot + 3, "Ramoops", 7);
 	memcpy(slot + 10, logbuf, loglen);
 	h = fnv1a((const unsigned char *)logbuf, loglen);
@@ -803,7 +803,9 @@ void shim_main(const void *dtb_ptr)
 				ba->commandLine[n] = 0;
 				fb_band(64, 0xFFFFFF00U);
 				log_line("[shim] boot_args ready");
+				fb_band(68, 0xFFFF8000U);
 				pstore_flush();
+				fb_band(72, 0xFF808000U);
 				{
 					u64 addr, endaddr = kern_hi;
 					for (addr = vm_lo + slide; addr < endaddr; addr += 64) {
@@ -811,6 +813,7 @@ void shim_main(const void *dtb_ptr)
 					}
 					__asm__ volatile("dsb sy\n\tic iallu\n\tisb" ::: "memory");
 				}
+				fb_band(76, 0xFF8000FFU);
 				{
 					u64 entry = entry_pa + slide;
 					{
