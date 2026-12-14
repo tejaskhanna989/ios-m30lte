@@ -38,6 +38,11 @@
 #ifndef SHIM_PMU
 #define SHIM_PMU 1
 #endif
+/* Observer core is diagnostic-only: default OFF on device so it can never
+ * occupy a core the kernel's SMP wants to start. QEMU CI defines 1. */
+#ifndef SHIM_OBSERVER
+#define SHIM_OBSERVER 0
+#endif
 
 typedef uint8_t u8;
 typedef uint16_t u16;
@@ -966,6 +971,7 @@ void shim_main(const void *dtb_ptr)
 						 * direct-branch path below); A53 cluster (Aff2!=0)
 						 * -> 0xFFFF8000 (orange word, PSCI CPU_ON path). */
 						fb_band(1020, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
+						#if SHIM_OBSERVER
 						/* Start the A53 observer core (diagnostic only):
 						 * polls loader_live crumb/heartbeat after transfer
 						 * and paints fb bands. Failure here never blocks
@@ -996,6 +1002,7 @@ void shim_main(const void *dtb_ptr)
 								: "[shim] observer core failed (continuing)");
 							pstore_flush();
 						}
+						#endif
 						if (((mpidr >> 16) & 0xff) == 0) {
 							/* Already on an A73-cluster core: direct jump. */
 							fb_band(1190, 0xFFFFD700U);
