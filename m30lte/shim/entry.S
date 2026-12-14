@@ -64,16 +64,11 @@ el2_path:
 el1_path:
 	mov	x19, x0		/* save DTB pointer across setup */
 	msr	daifset, #15	/* mask interrupts (direct-EL1 entry) */
-	/* Caches/MMU off before any loader copies (A40-proven contract):
-	 * if S-Boot left the D-cache on, segment copies would sit dirty in
-	 * the boot core's D-cache and the kernel (fresh I-cache fetch) would
-	 * execute stale RAM. Force SCTLR_EL1 M/C/I = 0, then barriers. */
-	mrs	x9, sctlr_el1
-	bic	x9, x9, #0x1
-	bic	x9, x9, #0x4
-	bic	x9, x9, #0x1000
-	msr	sctlr_el1, x9
-	isb
+	/* Keep S-Boot's MMU/cache state (M20 donor contract): with the MMU
+	 * off, every data access becomes Device-nGnRnE, so unaligned
+	 * accesses fault and loader copies crawl. Dirty D-cache lines are
+	 * cleaned before the XNU handoff instead (clean_range in loader.c).
+	 * XNU's own entry (A73 trampoline) turns the MMU off itself. */
 	msr	spsel, #1
 	adrp	x0, shim_kernel_stack
 	add	x0, x0, #:lo12:shim_kernel_stack
@@ -108,10 +103,16 @@ el1_path:
 	mov	w12, #0x544e
 	movk	w12, #0x5952, lsl #16		/* "NTRY" */
 	str	w12, [x10, #16]
-	str	x9, [x10, #20]			/* CurrentEL */
-	str	x19, [x10, #28]			/* incoming DTB */
-	mov	w12, #32
-	str	w12, [x10, #8]			/* size */
+	/* CurrentEL and DTB as aligned 4-byte stores: with the MMU off
+	 * (Device-nGnRnE) an unaligned 8-byte store is an alignment fault. */
+	str	w9, [x10, #20]
+	lsr	x12, x9, #32
+	str	w12, [x10, #24]
+	str	w19, [x10, #28]
+	lsr	x12, x19, #32
+	str	w12, [x10, #32]
+	mov	w12, #0x24
+	str	w12, [x10, #8]			/* size: 12 + 24 data */
 	ldr	w12, [x10]
 	str	w12, [x11]
 	ldr	w12, [x10, #4]
@@ -128,6 +129,8 @@ el1_path:
 	str	w12, [x11, #24]
 	ldr	w12, [x10, #28]
 	str	w12, [x11, #28]
+	ldr	w12, [x10, #32]
+	str	w12, [x11, #32]
 	dsb	sy
 	/*
 	 * Framebuffer entry proof: fill the first 8192 dwords (32 KiB) of
