@@ -247,6 +247,12 @@ static void pstore_flush(void)
 	for (i = 0; i < loglen; i++) data2[i] = (u8)logbuf[i];
 	for (i = 0; i < 27; i++) data2[loglen + i] = (u8)trailer[i];
 	hdr2[2] = (u32)total;
+	/* Write the record back to DRAM: a dirty line would be lost when the
+	 * phone is forced off, and the log is the only evidence channel. */
+	for (i = 0; i < total; i += 64) {
+		__asm__ volatile("dc cvac, %0" :: "r"(slot_v + i) : "memory");
+		__asm__ volatile("dc cvac, %0" :: "r"(slot_v - 0x4000UL + i) : "memory");
+	}
 	__asm__ volatile("dsb sy" ::: "memory");
 }
 
@@ -711,6 +717,43 @@ static void build_nvram_image(unsigned char *image)
 	memcpy(image + 16, &adler, 4);
 }
 
+/* Locate loader_live without symbols: its first word is "XNULIVE!"
+ * (and magic2/magic3/magic4 follow at +80/+104/+120). Scans the loaded
+ * segments of the Mach-O image and returns the struct's physical
+ * address, or 0. Needed when the kernelcache has no LC_SYMTAB. */
+static u64 find_loader_live_pa(const unsigned char *kernel, unsigned long kernel_size,
+			       u64 slide)
+{
+	const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
+	u64 at = sizeof(*mh);
+	u32 i;
+	if (kernel_size < sizeof(*mh) || mh->magic != 0xFEEDFACFu)
+		return 0;
+	for (i = 0; i < mh->ncmds; i++) {
+		const unsigned char *lc = kernel + at;
+		u32 cmd = *(const u32 *)lc, cmdsize = *(const u32 *)(lc + 4);
+		if (cmd == 0x19 && cmdsize >= sizeof(struct segment_command_64)) {
+			const struct segment_command_64 *sg = (const struct segment_command_64 *)lc;
+			u64 off;
+			if (sg->fileoff <= kernel_size &&
+			    sg->filesize <= kernel_size - sg->fileoff) {
+				for (off = 0; off + 128 <= sg->filesize; off += 8) {
+					const u64 *w = (const u64 *)(kernel + sg->fileoff + off);
+					if (w[0] == 0x214556494c554e58ULL &&
+					    w[10] == 0x324556494c554e58ULL &&
+					    w[13] == 0x334556494c554e58ULL &&
+					    w[15] == 0x344556494c554e58ULL)
+						return sg->vmaddr + slide + off;
+				}
+			}
+		}
+		if (cmdsize < 8)
+			break;
+		at += cmdsize;
+	}
+	return 0;
+}
+
 /* Resolve a Mach-O symbol's physical address from LC_SYMTAB.
  * Returns va+slide, or 0 if not found. Proven input: the CI-built
  * kernelcache symtab carries _loader_live (VA 0xfffffff007c55360,
@@ -972,6 +1015,9 @@ void shim_main(const void *dtb_ptr)
 	win_size = hw.bank_base + hw.bank_size - phys_base;
 	slide = phys_base - KERNEL_VIRT_BASE;
 	g_live_pa = find_kernel_symbol_pa(kernel, kernel_size, "_loader_live", slide);
+	if (!g_live_pa)
+		g_live_pa = find_loader_live_pa(kernel, kernel_size, slide);
+	log_hex("[shim] live_pa=", g_live_pa);
 	{
 		u64 rd_pa, rd_size, dt_pa, ba_pa2;
 		const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
@@ -1324,7 +1370,7 @@ void shim_main(const void *dtb_ptr)
 										__asm__ volatile("dc civac, %0" :: "r"(crumb) : "memory");
 										__asm__ volatile("dsb sy" ::: "memory");
 										c = *crumb;
-										if (c != last && c != ~0ULL) {
+										if (c != last && (last == ~0ULL || c != ~0ULL)) {
 											last = c;
 											/* tag "M30CRB" */
 											pmsg_append(0x4330334dU, 0x00004252U, c);
