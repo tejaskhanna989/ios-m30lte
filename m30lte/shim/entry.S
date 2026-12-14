@@ -87,19 +87,47 @@ el1_path:
 	b.hs	2f
 	str	xzr, [x1], #8
 	b	1b
-2:	/* Entry marker AFTER normalization/stack/VBAR/BSS: magic +
-	 * CurrentEL + incoming x0 to the ramoops dmesg slot 0x92404000.
-	 * Immediate materialization only; x9/x10 are dead here. */
-	mov	x10, #0x4000
-	movk	x10, #0x9240, lsl #16
-	str	x19, [x10, #16]		/* incoming DTB pointer */
+2:	/* Entry marker AFTER normalization/stack/VBAR/BSS: write a VALID
+	 * TWRP pmsg record ("DBGC", start, size; format proven on M30) to
+	 * both ramoops zone offsets, with "M30ENTRY" + CurrentEL + x0(DTB)
+	 * as the data. Previously the magic was stored over the header, so
+	 * an early hang left an invalid record that TWRP discarded.
+	 * x9-x13 are dead here. */
 	mrs	x9, CurrentEL
-	str	x9, [x10, #8]
-	mov	x9, #0x304d
-	movk	x9, #0x4533, lsl #16
-	movk	x9, #0x5452, lsl #32
-	movk	x9, #0x5952, lsl #48	/* "M30ENTRY" magic (LE memory bytes) */
-	str	x9, [x10]
+	mov	x10, #0x4000
+	movk	x10, #0x9240, lsl #16		/* zone at +0x4000 */
+	mov	x11, #0x9240
+	lsl	x11, x11, #16			/* zone at +0x0000 */
+	mov	w12, #0x4244
+	movk	w12, #0x4347, lsl #16		/* "DBGC" */
+	str	w12, [x10]			/* sig */
+	str	wzr, [x10, #4]			/* start */
+	mov	w12, #0x334d
+	movk	w12, #0x4530, lsl #16		/* "M30E" */
+	str	w12, [x10, #12]
+	mov	w12, #0x544e
+	movk	w12, #0x5952, lsl #16		/* "NTRY" */
+	str	w12, [x10, #16]
+	str	x9, [x10, #20]			/* CurrentEL */
+	str	x19, [x10, #28]			/* incoming DTB */
+	mov	w12, #32
+	str	w12, [x10, #8]			/* size */
+	ldr	w12, [x10]
+	str	w12, [x11]
+	ldr	w12, [x10, #4]
+	str	w12, [x11, #4]
+	ldr	w12, [x10, #8]
+	str	w12, [x11, #8]
+	ldr	w12, [x10, #12]
+	str	w12, [x11, #12]
+	ldr	w12, [x10, #16]
+	str	w12, [x11, #16]
+	ldr	w12, [x10, #20]
+	str	w12, [x11, #20]
+	ldr	w12, [x10, #24]
+	str	w12, [x11, #24]
+	ldr	w12, [x10, #28]
+	str	w12, [x11, #28]
 	dsb	sy
 	/*
 	 * Framebuffer entry proof: fill the first 8192 dwords (32 KiB) of
