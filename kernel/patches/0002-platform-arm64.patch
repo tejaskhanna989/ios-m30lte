@@ -84,7 +84,7 @@ diff --git a/osfmk/arm/arm_init.c b/osfmk/arm/arm_init.c
  #if defined(HAS_APPLE_PAC)
  	/* bootstrap cpu process dependent key for kernel has been loaded by start.s */
  	BootCpuData.rop_key = ml_default_rop_pid();
-@@ -376,6 +388,7 @@ arm_init(
+@@ -376,13 +388,17 @@ arm_init(
  #endif /* defined(HAS_APPLE_PAC) */
  
  	PE_init_platform(FALSE, args); /* Get platform expert set up */
@@ -92,7 +92,17 @@ diff --git a/osfmk/arm/arm_init.c b/osfmk/arm/arm_init.c
  
  #if __arm64__
  	configure_timer_apple_regs();
-@@ -489,12 +502,16 @@ arm_init(
++	loader_checkpoint(60);  /* past configure_timer_apple_regs */
+ 	wfe_timeout_configure();
+ 	wfe_timeout_init();
++	loader_checkpoint(61);  /* past wfe_timeout_init */
+ 
+ 	configure_misc_apple_boot_args();
+ 	configure_misc_apple_regs(true);
++	loader_checkpoint(62);  /* past configure_misc_apple_regs */
+ 
+ #if HAS_UPSI_FAILURE_INJECTION
+@@ -489,12 +505,16 @@ arm_init(
  	 * preemption level is not really meaningful for the bootstrap thread.
  	 */
  	thread->machine.preemption_count = 0;
