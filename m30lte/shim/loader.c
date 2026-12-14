@@ -1363,17 +1363,23 @@ void shim_main(const void *dtb_ptr)
 								u64 m4 = *(volatile u64 *)(uintptr_t)(g_live_pa + 120);
 								if (m3 == 0x334556494c554e58ULL &&
 								    m4 == 0x344556494c554e58ULL) {
-									u64 last = ~0ULL;
+									volatile u64 *hb = (volatile u64 *)(uintptr_t)(g_live_pa + 8);
+									u64 last = ~0ULL, last_hb = ~0ULL;
 									int i;
 									for (i = 0; i < 6000; i++) {
-										u64 c;
+										u64 c, h;
 										__asm__ volatile("dc civac, %0" :: "r"(crumb) : "memory");
+										__asm__ volatile("dc civac, %0" :: "r"(hb) : "memory");
 										__asm__ volatile("dsb sy" ::: "memory");
 										c = *crumb;
+										h = *hb;
 										if (c != last && (last == ~0ULL || c != ~0ULL)) {
 											last = c;
-											/* tag "M30CRB" */
-											pmsg_append(0x4330334dU, 0x00004252U, c);
+											pmsg_append(0x4330334dU, 0x00004252U, c); /* "M30CRB" */
+										}
+										if (h != last_hb && (last_hb == ~0ULL || h != ~0ULL)) {
+											last_hb = h;
+											pmsg_append(0x4830334dU, 0x00005442U, h); /* "M30HBT" */
 										}
 										if (c >= 64)
 											break;
