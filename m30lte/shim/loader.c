@@ -1149,9 +1149,15 @@ void shim_main(const void *dtb_ptr)
 					    "running" : "waiting");
 					adt_prop_u32(&w, "reg", hw.core_mpidr[ci]);
 					adt_prop_u32(&w, "cpu-id", ci);
-					if (hw.uart_clockfreq) {
-						adt_prop_u64(&w, "timebase-frequency", hw.uart_clockfreq);
-						adt_prop_u64(&w, "fixed-frequency", hw.uart_clockfreq);
+					{
+						/* The timebase is the generic counter's own rate, not the UART's:
+						 * XNU's rtclock panics on a 0 Hz timebase. */
+						u64 tb;
+						__asm__ volatile("mrs %0, cntfrq_el0" : "=r"(tb));
+						if (!tb)
+							tb = hw.uart_clockfreq ? hw.uart_clockfreq : 24000000ULL;
+						adt_prop_u64(&w, "timebase-frequency", tb);
+						adt_prop_u64(&w, "fixed-frequency", tb);
 					}
 					if (hw.core_clock[ci])
 						adt_prop_u64(&w, "clock-frequency", hw.core_clock[ci]);

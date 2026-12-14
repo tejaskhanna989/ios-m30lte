@@ -2256,6 +2256,21 @@ diff --git a/pexpert/arm/pe_fiq.c b/pexpert/arm/pe_fiq.c
 diff --git a/pexpert/arm/pe_identify_machine.c b/pexpert/arm/pe_identify_machine.c
 --- a/pexpert/arm/pe_identify_machine.c
 +++ b/pexpert/arm/pe_identify_machine.c
+@@ -43,5 +43,13 @@ pe_identify_machine(boot_args * bootArgs)
+ 	(void)bootArgs;
+ 
+ 	if (pe_arm_get_soc_base_phys() == 0) {
+-		return;
++		/*
++		 * hakios: m30lte has no SoC base, and returning here would leave
++		 * gPEClockFrequencyInfo zeroed: rtclock_early_init() then panics on a
++		 * 0 Hz timebase.  Keep the defaults.
++		 */
++		gPEClockFrequencyInfo.timebase_frequency_hz = 24000000;
++		gPEClockFrequencyInfo.bus_clock_rate_hz = 100000000;
++		gPEClockFrequencyInfo.cpu_clock_rate_hz = 400000000;
++		return;
+ 	}
 @@ -26,6 +26,9 @@ static vm_offset_t gPESoCBasePhys;
  static uint32_t pe_arm_init_timer(void *args);
  
