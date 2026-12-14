@@ -781,6 +781,8 @@ void shim_main(const void *dtb_ptr)
 	}
 	pstore_flush();
 	uart_init();
+	log_line("[shim] uart init done");
+	pstore_flush();
 	if (fdt_collect(dtb_ptr, &hw) != 0) {
 		log_line("[shim] no usable DTB in x0, using v68 fallback hw");
 		pstore_flush();

@@ -586,53 +586,51 @@ vectors:
 	vent 15
 
 exc_common:
-	/* Log a VALID pmsg record ("DBGC", start 0, size 44) at both zone
-	 * offsets: tag "M30EXC" + ESR_EL1 + ELR_EL1 + FAR_EL1, so a fault
-	 * before the first C flush is still readable via TWRP pstore.
+	/* APPEND to the existing pmsg record ("DBGC" header untouched):
+	 * tag "M30EXC" + ESR_EL1 + ELR_EL1 + FAR_EL1, then size += 32, so
+	 * the C log written before the fault survives in pstore.
 	 * Only registers are used (SP may be invalid). */
 	mov	x9, #0x4000
 	movk	x9, #0x9240, lsl #16
 	mov	x11, #0x9240
 	lsl	x11, x11, #16
-	mov	w10, #0x4244
-	movk	w10, #0x4347, lsl #16	/* "DBGC" */
-	str	w10, [x9]
-	str	wzr, [x9, #4]		/* start */
+	ldr	w15, [x9, #8]		/* current record size */
+	cmp	w15, #12
+	b.hs	1f
+	mov	w15, #12		/* clamp an empty/garbage record */
+1:	mov	w10, #0x3f00
+	cmp	w15, w10
+	b.hi	9f			/* no room left: hang */
+	add	x13, x9, x15		/* append at the end of the record */
 	mov	w10, #0x334d
 	movk	w10, #0x4530, lsl #16	/* "M30E" */
-	str	w10, [x9, #12]
+	str	w10, [x13]
 	mov	w10, #0x5845
 	movk	w10, #0x0043, lsl #16	/* "EXC" */
-	str	w10, [x9, #16]
-	mrs	x10, esr_el1
-	str	w10, [x9, #20]
-	lsr	x12, x10, #32
-	str	w12, [x9, #24]
-	mrs	x10, elr_el1
-	str	w10, [x9, #28]
-	lsr	x12, x10, #32
-	str	w12, [x9, #32]
-	mrs	x10, far_el1
-	str	w10, [x9, #36]
-	lsr	x12, x10, #32
-	str	w12, [x9, #40]
-	mov	w10, #44
-	str	w10, [x9, #8]		/* size */
-	mov	w12, #0
-1:	ldr	w10, [x9, x12]
-	str	w10, [x11, x12]
-	add	w12, w12, #4
-	cmp	w12, #44
-	b.ne	1b
+	str	w10, [x13, #4]
+	mrs	x14, esr_el1
+	str	w14, [x13, #8]
+	lsr	x10, x14, #32
+	str	w10, [x13, #12]
+	mrs	x14, elr_el1
+	str	w14, [x13, #16]
+	lsr	x10, x14, #32
+	str	w10, [x13, #20]
+	mrs	x14, far_el1
+	str	w14, [x13, #24]
+	lsr	x10, x14, #32
+	str	w10, [x13, #28]
+	add	w15, w15, #32
+	str	w15, [x9, #8]
+	str	w15, [x11, #8]
+	sub	x13, x13, x9		/* byte offset of the appended block */
+	mov	x14, #0
+2:	ldr	w10, [x9, x13]
+	str	w10, [x11, x13]
+	add	x13, x13, #4
+	add	x14, x14, #4
+	cmp	x14, #32
+	b.ne	2b
 	dsb	sy
-	/* Keep the raw register dump too (no header assumptions). */
-	str	x29, [x9, #64]
-	mrs	x10, esr_el1
-	str	x10, [x9, #72]
-	mrs	x10, elr_el1
-	str	x10, [x9, #80]
-	mrs	x10, far_el1
-	str	x10, [x9, #88]
-	dsb	sy
-3:	wfe
-	b	3b
+9:	wfe
+	b	9b
