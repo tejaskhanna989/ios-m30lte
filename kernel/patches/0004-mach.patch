@@ -637,3 +637,70 @@ index 8052ac6..cf6fafd 100644
  
  	kernel_startup_initialize_upto(STARTUP_SUB_LOCKDOWN);
  
+diff --git a/osfmk/kern/compact_id.c b/osfmk/kern/compact_id.c
+index abe357d..f05bcda 100644
+--- a/osfmk/kern/compact_id.c
++++ b/osfmk/kern/compact_id.c
+@@ -81,8 +81,11 @@ compact_id_slab_index(compact_id_t cid)
+ void
+ compact_id_table_init(compact_id_table_t table)
+ {
++	extern void loader_checkpoint(uint64_t n);
+ 	/* lck_group_init knows about what this function does */
++	loader_checkpoint(2000);
+ 	lck_mtx_init(&table->cidt_lock, &compact_id_lck_grp, LCK_ATTR_NULL);
++	loader_checkpoint(2001);
+ }
+ 
+ void **
+diff --git a/osfmk/kern/lock_mtx.c b/osfmk/kern/lock_mtx.c
+index c8e0d1a..a1c0451 100644
+--- a/osfmk/kern/lock_mtx.c
++++ b/osfmk/kern/lock_mtx.c
+@@ -269,19 +269,25 @@ lck_mtx_free(lck_mtx_t *lck, lck_grp_t *grp)
+ __mockable void
+ lck_mtx_init(lck_mtx_t *lck, lck_grp_t *grp, lck_attr_t *attr)
+ {
++	extern void loader_checkpoint(uint64_t n);
++	loader_checkpoint(2100);
+ 	if (attr == LCK_ATTR_NULL) {
+ 		attr = &lck_attr_default;
+ 	}
++	loader_checkpoint(2101);
+ 
+ 	*lck = (lck_mtx_t){
+ 		.lck_mtx_type = LCK_TYPE_MUTEX,
+ 		.lck_mtx_grp  = grp->lck_grp_attr_id,
+ 	};
++	loader_checkpoint(2102);
+ 	if (attr->lck_attr_val & LCK_ATTR_DEBUG) {
+ 		lck->lck_mtx.data |= LCK_MTX_PROFILE;
+ 	}
++	loader_checkpoint(2103);
+ 
+ 	lck_grp_reference(grp, &grp->lck_grp_mtxcnt);
++	loader_checkpoint(2104);
+ }
+ 
+ __mockable void
+diff --git a/osfmk/kern/lock_group.c b/osfmk/kern/lock_group.c
+index 23f08b2..b0fe740 100644
+--- a/osfmk/kern/lock_group.c
++++ b/osfmk/kern/lock_group.c
+@@ -272,12 +272,16 @@ lck_grp_free(lck_grp_t *grp)
+ void
+ lck_grp_reference(lck_grp_t *grp, uint32_t *cnt)
+ {
++	extern void loader_checkpoint(uint64_t n);
++	loader_checkpoint(2200);
+ 	if (cnt) {
+ 		os_atomic_inc(cnt, relaxed);
+ 	}
++	loader_checkpoint(2201);
+ 	if (grp->lck_grp_attr_id & LCK_GRP_ATTR_ALLOCATED) {
+ 		os_ref_retain_raw(&grp->lck_grp_refcnt, NULL);
+ 	}
++	loader_checkpoint(2202);
+ }
+ 
+ void
