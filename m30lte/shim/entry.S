@@ -144,6 +144,16 @@ el1_path:
 	ldr	x10, =SHIM_FB_BASE
 	mov	w9, #0xffff
 	movk	w9, #0xff00, lsl #16
+	str	w9, [x10]		/* single-word probe */
+	dsb	sy
+	/* Bisect marker: ONE framebuffer word written. Tag "M30FB1".
+	 * Distinguishes "fb region not mapped/faults" from "full loop
+	 * too slow" (device-memory writes) when M30FILL does not appear. */
+	mov	x13, #0x334d
+	movk	x13, #0x4630, lsl #16
+	movk	x13, #0x3142, lsl #32
+	bl	m30mark
+	ldr	x10, =SHIM_FB_BASE
 	mov	w11, #0x78d0
 	movk	w11, #2, lsl #16
 7:	str	w9, [x10], #4
