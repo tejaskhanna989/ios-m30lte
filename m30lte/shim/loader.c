@@ -113,13 +113,26 @@ static void pmu_core_on_a73(void)
 /* --- tiny libc subset ------------------------------------------------- */
 static void *memset(void *d, int c, size_t n) { u8 *p = d; while (n--) *p++ = (u8)c; return d; }
 static void *memcpy(void *d, const void *s, size_t n) { u8 *t = d; const u8 *p = s; while (n--) *t++ = *p++; return d; }
+/* Clean dirty D-cache lines by VA over a physical range (M20 donor
+ * clean_bytes form). S-Boot hands over with the D-cache on (proven
+ * SCTLR_EL1 0x30C5183E on Exynos 7904), so lines it dirtied for our
+ * kernel/DTB/boot_args addresses can write back over what we copied
+ * once XNU turns caches on. With the MMU off the VA is the PA. */
+static void clean_range(u64 start, u64 end)
+{
+	u64 ctr, line, p;
+	__asm__ volatile("mrs %0, ctr_el0" : "=r"(ctr));
+	line = 4ULL << ((ctr >> 16) & 0xf);
+	for (p = start & ~(line - 1); p < end; p += line)
+		__asm__ volatile("dc cvac, %0" : : "r"(p) : "memory");
+	__asm__ volatile("dsb sy" ::: "memory");
+}
 static int memcmp(const void *a, const void *b, size_t n) {
 	const u8 *x = a, *y = b;
 	for (; n; n--, x++, y++) if (*x != *y) return *x < *y ? -1 : 1;
 	return 0;
 }
-static size_t strlen_(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
-static int streq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static size_t strlen_(const char *s) { size_t n = 0; while (s[n]) n++; return n; }static int streq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 static int contains(const char *hay, const char *needle)
 {
 	size_t nl = strlen_(needle), i;
@@ -1052,15 +1065,20 @@ void shim_main(const void *dtb_ptr)
 				log_line("[shim] boot_args ready");
 				pstore_flush();
 				{
-					/* Cache maintenance (A40-proven sequence): segment copies above ran
-				 * with MMU off (the loader never enables it), so there are no
-				 * dirty D-cache lines to clean for the A73/A53 code that runs
-				 * next; only I-cache invalidate + barriers are needed. The
-				 * previous per-64B dc cvac loop over [vm_lo+slide, kern_hi)
-				 * stalled on-device between the y=72 and y=76 bands (bounds
-				 * or bus behaviour) and is removed. */
-				__asm__ volatile("dsb sy\n\tic iallu\n\tdsb sy\n\tisB" ::: "memory");
-			}
+					/* M20-proven cache maintenance: S-Boot hands over with
+					 * the D-cache on, so clean the lines it may have left
+					 * dirty over everything we wrote (kernel segments,
+					 * ramdisk, DTB/ADT/boot_args) before XNU enables its
+					 * own caches. Then I-cache invalidate + barriers. */
+					log_line("[shim] cache clean");
+					pstore_flush();
+					if (vm_hi > vm_lo) clean_range(vm_lo + slide, vm_hi + slide);
+					if (rd_size) clean_range(rd_pa, rd_pa + rd_size);
+					clean_range(dt_pa, ba_pa + PAGE_16K);
+					log_line("[shim] cache clean done");
+					pstore_flush();
+					__asm__ volatile("dsb sy\n\tic iallu\n\tdsb sy\n\tisb" ::: "memory");
+				}
 				{
 					u64 entry = entry_pa + slide;
 					{
