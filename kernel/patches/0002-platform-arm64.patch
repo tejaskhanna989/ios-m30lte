@@ -1367,12 +1367,20 @@ diff --git a/osfmk/arm64/machine_routines.c b/osfmk/arm64/machine_routines.c
  }
  
  void
-@@ -2762,6 +2876,9 @@ wfe_timeout_configure(void)
+@@ -2762,9 +2876,17 @@ wfe_timeout_configure(void)
  		events_per_sec = USEC_PER_SEC;
  	}
  	ticks_per_sec = gPEClockFrequencyInfo.timebase_frequency_hz;
-+	if (hakios_timebase_24) {
-+		ticks_per_sec = gPEClockFrequencyInfo.dec_clock_rate_hz;   /* the event stream watches the counter's own bits */
++	if (!ticks_per_sec) {
++		/* hakios: clock info is not initialized this early; the counter's own frequency is architectural. */
++		__asm__ volatile("mrs %0, cntfrq_el0" : "=r"(ticks_per_sec));
++	}
+ 	if (hakios_timebase_24) {
+ 		ticks_per_sec = gPEClockFrequencyInfo.dec_clock_rate_hz;   /* the event stream watches the counter's own bits */
+ 	}
++	if (!ticks_per_sec) {
++		arm64_eventi = 0;
++		return;   /* nothing sane to configure; wfe_timeout_init must not panic */
 +	}
  	ticks_per_event = ticks_per_sec / events_per_sec;
  
