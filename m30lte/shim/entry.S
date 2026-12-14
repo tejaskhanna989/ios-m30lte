@@ -149,17 +149,6 @@ el1_path:
 7:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	7b
-	/* Second framebuffer half (the display is double-buffered,
-	 * 2 x 2340 rows; S-Boot may leave it scanning either half). */
-	ldr	x10, =SHIM_FB_BASE
-	mov	x12, #0x3f80
-	movk	x12, #0x9a, lsl #16	/* 2340 * 4320 */
-	add	x10, x10, x12
-	mov	w11, #0x78d0
-	movk	w11, #2, lsl #16
-8:	str	w9, [x10], #4
-	subs	w11, w11, #1
-	b.ne	8b
 	/* DECON manual trigger (Exynos DECON_F_HW_SW_TRIG_CONTROL
 	 * 0x14860070 = 0x1281, A40/v68-verified): without it the display
 	 * controller never scans out the fill above. */

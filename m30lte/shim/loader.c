@@ -269,17 +269,10 @@ static void fb_band(unsigned y, u32 word)
 {
 	if (!hw_fb_ready) return;
 	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
-	/* The framebuffer is double-buffered (TWRP reports virtual_size
-	 * 1080x4680 = two 2340-row halves; the reserved region is 0x1400000).
-	 * S-Boot may leave the display scanning either half, so paint the
-	 * band into both. */
-	for (unsigned half = 0; half < 2; half++) {
-		unsigned long rows = (unsigned long)(y + half * 2340U) * 4320UL;
-		u32 *row = (u32 *)((unsigned char *)fb + rows);
-		for (unsigned r = 0; r < 150; r++) {
-			u32 *rw = row + r * (4320U / 4U);
-			for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
-		}
+	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
+	for (unsigned r = 0; r < 150; r++) {
+		u32 *rw = row + r * (4320U / 4U);
+		for (unsigned i = 0; i < 4320U / 4U; i++) rw[i] = word;
 	}
 	__asm__ volatile("dsb sy" ::: "memory");
 	if (SHIM_DECON_BASE)
