@@ -583,15 +583,53 @@ vectors:
 	vent 15
 
 exc_common:
+	/* Log a VALID pmsg record ("DBGC", start 0, size 44) at both zone
+	 * offsets: tag "M30EXC" + ESR_EL1 + ELR_EL1 + FAR_EL1, so a fault
+	 * before the first C flush is still readable via TWRP pstore.
+	 * Only registers are used (SP may be invalid). */
 	mov	x9, #0x4000
 	movk	x9, #0x9240, lsl #16
-	str	x29, [x9, #32]
+	mov	x11, #0x9240
+	lsl	x11, x11, #16
+	mov	w10, #0x4244
+	movk	w10, #0x4347, lsl #16	/* "DBGC" */
+	str	w10, [x9]
+	str	wzr, [x9, #4]		/* start */
+	mov	w10, #0x334d
+	movk	w10, #0x4530, lsl #16	/* "M30E" */
+	str	w10, [x9, #12]
+	mov	w10, #0x5845
+	movk	w10, #0x0043, lsl #16	/* "EXC" */
+	str	w10, [x9, #16]
 	mrs	x10, esr_el1
-	str	x10, [x9, #40]
+	str	w10, [x9, #20]
+	lsr	x12, x10, #32
+	str	w12, [x9, #24]
 	mrs	x10, elr_el1
-	str	x10, [x9, #48]
+	str	w10, [x9, #28]
+	lsr	x12, x10, #32
+	str	w12, [x9, #32]
 	mrs	x10, far_el1
-	str	x10, [x9, #56]
+	str	w10, [x9, #36]
+	lsr	x12, x10, #32
+	str	w12, [x9, #40]
+	mov	w10, #44
+	str	w10, [x9, #8]		/* size */
+	mov	w12, #0
+1:	ldr	w10, [x9, x12]
+	str	w10, [x11, x12]
+	add	w12, w12, #4
+	cmp	w12, #44
+	b.ne	1b
+	dsb	sy
+	/* Keep the raw register dump too (no header assumptions). */
+	str	x29, [x9, #64]
+	mrs	x10, esr_el1
+	str	x10, [x9, #72]
+	mrs	x10, elr_el1
+	str	x10, [x9, #80]
+	mrs	x10, far_el1
+	str	x10, [x9, #88]
 	dsb	sy
 3:	wfe
 	b	3b
