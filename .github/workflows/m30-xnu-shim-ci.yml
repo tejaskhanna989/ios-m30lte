@@ -499,33 +499,48 @@ jobs:
                   return b""
           # The kernel's load address in the QEMU slot is not the one the
           # symtab slide assumes, and loader_live moves with every kernel
-          # build. Locate it in guest RAM instead (magic + magic2/3/4), then
-          # shift the log addresses by the same delta.
-          print(mon('pmemsave 0x80000000 0x10000000 "/tmp/window.bin"')[-200:])
+          # build. Dump all of guest RAM, find every valid loader_live copy
+          # (magic + magic2/3/4) and take the running one (max crumb, then
+          # max heartbeat); shift the log addresses by the same delta.
           delta = 0
           try:
+              import os as _os
               import struct as _st
-              win = open("/tmp/window.bin", "rb").read()
               mg = _st.pack("<Q", 0x214556494c554e58)
               m3 = _st.pack("<Q", 0x334556494c554e58)
               m4 = _st.pack("<Q", 0x344556494c554e58)
-              pos = 0
-              found = None
-              while True:
-                  i = win.find(mg, pos)
-                  if i < 0:
-                      break
-                  if win[i + 104:i + 112] == m3 and win[i + 120:i + 128] == m4:
-                      found = 0x80000000 + i
-                  pos = i + 8
-              if found is None:
-                  raise SystemExit("loader_live magic not found in the 0x80000000 window")
+              cands = []
+              addr, chunk = 0x40000000, 0x20000000
+              while addr < 0xC0000000:
+                  if _os.path.exists("/tmp/window.bin"):
+                      _os.unlink("/tmp/window.bin")
+                  mon(f'pmemsave {addr:#x} {chunk:#x} "/tmp/window.bin"')
+                  if _os.path.exists("/tmp/window.bin"):
+                      win = open("/tmp/window.bin", "rb").read()
+                      pos = 0
+                      while True:
+                          i = win.find(mg, pos)
+                          if i < 0:
+                              break
+                          if win[i + 104:i + 112] == m3 and win[i + 120:i + 128] == m4:
+                              hb = _st.unpack_from("<Q", win, i + 8)[0]
+                              cr = _st.unpack_from("<Q", win, i + 96)[0]
+                              cands.append((cr, hb, addr + i))
+                          pos = i + 8
+                  addr += chunk
+              if _os.path.exists("/tmp/window.bin"):
+                  _os.unlink("/tmp/window.bin")
+              for cr, hb, pa in cands:
+                  print(f"loader_live candidate PA={pa:#x} crumb={cr} heartbeat={hb}")
+              if not cands:
+                  raise SystemExit("no valid loader_live found in guest RAM")
+              cr, hb, found = max(cands)
               delta = found - live_pa
-              print(f"loader_live found at {found:#x} (symtab said {live_pa:#x}, delta {delta:#x})")
+              print(f"using {found:#x} (symtab said {live_pa:#x}, delta {delta:#x})")
           except SystemExit:
               raise
           except Exception as e:
-              print("window scan failed:", e)
+              print("ram scan failed:", e)
           live_pa += delta
           log_pa += delta
           len_pa += delta
