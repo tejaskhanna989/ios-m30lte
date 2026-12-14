@@ -497,8 +497,39 @@ jobs:
               except Exception as e:
                   print("mon failed:", e)
                   return b""
+          # The kernel's load address in the QEMU slot is not the one the
+          # symtab slide assumes, and loader_live moves with every kernel
+          # build. Locate it in guest RAM instead (magic + magic2/3/4), then
+          # shift the log addresses by the same delta.
+          print(mon('pmemsave 0x80000000 0x10000000 "/tmp/window.bin"')[-200:])
+          delta = 0
+          try:
+              import struct as _st
+              win = open("/tmp/window.bin", "rb").read()
+              mg = _st.pack("<Q", 0x214556494c554e58)
+              m3 = _st.pack("<Q", 0x334556494c554e58)
+              m4 = _st.pack("<Q", 0x344556494c554e58)
+              pos = 0
+              found = None
+              while True:
+                  i = win.find(mg, pos)
+                  if i < 0:
+                      break
+                  if win[i + 104:i + 112] == m3 and win[i + 120:i + 128] == m4:
+                      found = 0x80000000 + i
+                  pos = i + 8
+              if found is None:
+                  raise SystemExit("loader_live magic not found in the 0x80000000 window")
+              delta = found - live_pa
+              print(f"loader_live found at {found:#x} (symtab said {live_pa:#x}, delta {delta:#x})")
+          except SystemExit:
+              raise
+          except Exception as e:
+              print("window scan failed:", e)
+          live_pa += delta
+          log_pa += delta
+          len_pa += delta
           print(mon(f'pmemsave {live_pa:#x} 256 "/tmp/live.bin"')[-200:])
-          print(mon(f'pmemsave {live_pa + 0x40000000:#x} 256 "/tmp/live-fb.bin"')[-200:])
           print(mon("info registers")[-3000:])
           if len_pa:
               print(mon(f'pmemsave {len_pa:#x} 16 "/tmp/loglen.bin"')[-200:])
