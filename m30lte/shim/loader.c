@@ -215,6 +215,11 @@ static void pstore_flush(void)
 	__asm__ volatile("" : "+r"(slot_v));
 	volatile u32 *hdr = (volatile u32 *)(uintptr_t)slot_v;
 	volatile u8 *data = (volatile u8 *)(uintptr_t)(slot_v + 12U);
+	/* The zone order is not certain on M30's TWRP (pmsg may be the first
+	 * record instead of the second): mirror the same record at
+	 * mem_address too. One of the two is the pmsg zone. */
+	volatile u32 *hdr2 = (volatile u32 *)(uintptr_t)(PSTORE_SLOT_PA - 0x4000UL);
+	volatile u8 *data2 = (volatile u8 *)(uintptr_t)(PSTORE_SLOT_PA - 0x4000UL + 12U);
 	unsigned long total = loglen + 27;
 	unsigned long h, i;
 	static const char hexd[] = "0123456789abcdef";
@@ -237,6 +242,11 @@ static void pstore_flush(void)
 	trailer[27] = 0;
 	for (i = 0; i < 27; i++) data[loglen + i] = (u8)trailer[i];
 	hdr[2] = (u32)total;
+	hdr2[0] = 0x43474244U;
+	hdr2[1] = 0;
+	for (i = 0; i < loglen; i++) data2[i] = (u8)logbuf[i];
+	for (i = 0; i < 27; i++) data2[loglen + i] = (u8)trailer[i];
+	hdr2[2] = (u32)total;
 	__asm__ volatile("dsb sy" ::: "memory");
 }
 
