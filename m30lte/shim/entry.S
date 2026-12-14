@@ -149,6 +149,12 @@ el1_path:
 7:	str	w9, [x10], #4
 	subs	w11, w11, #1
 	b.ne	7b
+	/* Bisect marker: the framebuffer fill loop completed. Tag "M30FILL". */
+	mov	x13, #0x334d
+	movk	x13, #0x4630, lsl #16
+	movk	x13, #0x4c49, lsl #32
+	movk	x13, #0x004c, lsl #48
+	bl	m30mark
 	/* DECON manual trigger (Exynos DECON_F_HW_SW_TRIG_CONTROL
 	 * 0x14860070 = 0x1281, A40/v68-verified): without it the display
 	 * controller never scans out the fill above. */
