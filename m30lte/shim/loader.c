@@ -212,17 +212,18 @@ static void pstore_flush(void)
 
 /* --- framebuffer stage bands (visible progress trace) ------------------
  * DECON is in manual-trigger mode: fb writes are invisible until the
- * 0x14860070 trigger (0x1281) is written + dsb. Each loader stage paints
- * one 8-row band at a distinct y offset with a distinct word, then kicks.
+ * 0x14860070 trigger (0x1281) is written + dsb. Each shim stage paints one
+ * 150-row band at a distinct y offset with a distinct word, then kicks.
  * Bands (y in framebuffer rows, 4320-byte stride):
- *   stage 1 (y=16):  C entry reached shim_main
- *   stage 2 (y=32):  DTB collected (or fallback used)
- *   stage 3 (y=48):  XNUP payload located + parsed
- *   stage 4 (y=64):  kernel segments copied, boot_args ready
- *   stage 5 (y=80):  handoff path taken (direct-A73 or PSCI sent)
- *   stage 6 (y=96):  A73 alive confirmed (or direct branch imminent)
- * The asm fill in entry.S covers y=0..7 (first 32 KiB); bands below it
- * survive it, giving a persistent stage trace on screen. */
+ *   170 red, 340 green, 510 blue, 680 yellow, 850 cyan
+ *   1020 boot-core cluster: green=big/A73 direct, orange=small/A53->PSCI
+ *   1190 handoff: white=PSCI CPU_ON sent, gold=A73 alive/jumping
+ *   1360/1530/1700/2040/2210  observer only (SHIM_OBSERVER; off on device)
+ *   1870 loader_live magic present (green) / absent (magenta)
+ * The kernel itself continues the trace at y=2020 (20 free rows between the
+ * 1870 and 2040 bands): its LOADER_CHECKPOINT macro paints one white block
+ * per start.s checkpoint reached while the MMU is still off, so the last
+ * block shows how far XNU got. The asm fill in entry.S covers y=0..7. */
 static unsigned long hw_fb_ready;
 static void fb_band(unsigned y, u32 word)
 {
@@ -350,8 +351,12 @@ static int fdt_collect(const unsigned char *fdt, struct hw_info *hw)
 				hw->kaslr_len = copy;
 			}
 			if (cur_cpu >= 0) {
+				/* CPU "reg" is 1 or 2 cells; the MPIDR is the low
+				 * (last) cell.  The stock M30 DTB uses 2 cells
+				 * (<0x0 MPIDR>), so reading the first cell would
+				 * make every core's id 0. */
 				if (streq(pname, "reg") && len >= 4)
-					hw->core_mpidr[cur_cpu] = rd32be(val);
+					hw->core_mpidr[cur_cpu] = rd32be(val + ((len >= 8) ? len - 4 : 0));
 				if (streq(pname, "compatible") && len >= 12 && contains((const char *)val, "cortex-a53"))
 					hw->core_small[cur_cpu] = 1;
 				if (streq(pname, "clock-frequency") && len >= 4)
@@ -396,10 +401,14 @@ static void fallback_hw(struct hw_info *hw)
 	hw->size_cells = 1;
 	hw->bank_base = 0x80000000ULL;
 	hw->bank_size = 0x3da00000ULL;
+	/* Stock M30 (Exynos 7904) DTB order: six Cortex-A53 whose MPIDR is
+	 * 0x1xx/0x2xx (cluster in Aff1), then two Cortex-A73 at 0x0/0x1. */
 	hw->ncores = 8;
-	for (i = 0; i < 6; i++) { hw->core_mpidr[i] = i; hw->core_small[i] = 1; }
-	hw->core_mpidr[6] = 0x100;
-	hw->core_mpidr[7] = 0x101;
+	hw->core_mpidr[0] = 0x100; hw->core_mpidr[1] = 0x101;
+	hw->core_mpidr[2] = 0x102; hw->core_mpidr[3] = 0x103;
+	hw->core_mpidr[4] = 0x200; hw->core_mpidr[5] = 0x201;
+	for (i = 0; i < 6; i++) hw->core_small[i] = 1;
+	hw->core_mpidr[6] = 0x0; hw->core_mpidr[7] = 0x1;
 	hw->gic_regions = 2;
 	hw->gic_reg[0] = 0x12301000ULL; hw->gic_reg[1] = 0x10000ULL;
 	hw->gic_reg[2] = 0x12302000ULL; hw->gic_reg[3] = 0x100000ULL;
@@ -408,6 +417,37 @@ static void fallback_hw(struct hw_info *hw)
 	hw->uart_clockfreq = 26000000ULL;
 	hw->fb_base = SHIM_FB_BASE;   /* live-DT framebuffer@0xec000000 */
 	hw->fb_size = 0x01400000ULL;
+}
+
+/*
+ * The M30's Cortex-A53/A73 split is encoded in MPIDR Aff1, not Aff2:
+ * A73 = 0x0/0x1 (Aff1 == 0), A53 = 0x1xx/0x2xx.  Aff2 is zero for every
+ * core, so testing it (as this loader used to) always claims "already on
+ * an A73" even when S-Boot started us on an A53, and an A53 cannot run
+ * the 16K-page kernel.  Prefer the DTB's per-core "compatible" (core_small),
+ * and fall back to the Aff1 rule only when the boot core is not listed.
+ * XNU itself derives cluster ids from Aff1 (MPIDR_CLUSTER_ID), so this
+ * matches what the kernel will see.
+ */
+static int core_is_small(const struct hw_info *hw, u64 mpidr)
+{
+	unsigned i;
+	u32 m = (u32)(mpidr & 0xFFFFFFULL);
+
+	for (i = 0; i < hw->ncores; i++)
+		if (hw->core_mpidr[i] == m)
+			return hw->core_small[i] ? 1 : 0;
+	return ((mpidr >> 8) & 0xFF) != 0;
+}
+
+static u64 pick_big_core(const struct hw_info *hw)
+{
+	unsigned i;
+
+	for (i = 0; i < hw->ncores; i++)
+		if (!hw->core_small[i])
+			return hw->core_mpidr[i];
+	return 0;
 }
 
 /* --- boot_args / Mach-O (formats from the HakiOS loader sources) ------ */
@@ -594,6 +634,7 @@ void shim_main(const void *dtb_ptr)
 	const char *payload_cmdline = "";
 	unsigned long payload_memsize = 0;
 	u64 phys_base, slide, win_size, kern_hi, top, ba_pa, entry_pa = 0;
+	u64 boot_mpidr;
 	u64 vm_lo = ~0ULL, vm_hi = 0;
 	static char shim_cmdline[1024];
 
@@ -611,6 +652,15 @@ void shim_main(const void *dtb_ptr)
 	fb_band(170, 0xFFFF0000U);
 	log_line("[shim] dtb collected");
 	fb_band(340, 0xFF00FF00U);
+
+	/* Which core will actually execute XNU?  If S-Boot put us on a small
+	 * (A53) core, hand off to the first big (A73) core; otherwise stay. */
+	{
+		u64 cur;
+		__asm__ volatile("mrs %0, mpidr_el1" : "=r"(cur));
+		boot_mpidr = core_is_small(&hw, cur) ? pick_big_core(&hw)
+						     : (cur & 0xFFFFFFULL);
+	}
 
 	/* Primary discovery (v68-style): XNUP appended inside the kernel
 	 * slot at PAYLOAD_SLOT_OFFSET past the load base, found by scanning
@@ -798,6 +848,13 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(slot_pa + 8) = stub_pa;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 16) = 0;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 24) = slide;
+				/* Enable the kernel's own passive progress bar (start.s
+				 * LOADER_CHECKPOINT): it paints one white block per
+				 * checkpoint passed in the free 20-row strip at y=2020,
+				 * while the MMU is still off. 0 would disable it. */
+				*(volatile u64 *)(uintptr_t)(slot_pa + 32) = hw_fb_ready;
+				*(volatile u64 *)(uintptr_t)(slot_pa + 40) = 4320;
+				*(volatile u64 *)(uintptr_t)(slot_pa + 72) = SHIM_DECON_BASE;
 				__asm__ volatile("dsb sy" ::: "memory");
 			}
 		}
@@ -863,7 +920,9 @@ void shim_main(const void *dtb_ptr)
 					char cname[8] = { 'c', 'p', 'u', (char)('0' + ci), 0, 0, 0, 0 };
 					adt_begin(&w, cname);
 					adt_prop_str(&w, "device_type", "cpu");
-					adt_prop_str(&w, "state", ci == 0 ? "running" : "waiting");
+					adt_prop_str(&w, "state",
+					    hw.core_mpidr[ci] == (u32)boot_mpidr ?
+					    "running" : "waiting");
 					adt_prop_u32(&w, "reg", hw.core_mpidr[ci]);
 					adt_prop_u32(&w, "cpu-id", ci);
 					if (hw.uart_clockfreq) {
@@ -966,11 +1025,11 @@ void shim_main(const void *dtb_ptr)
 						u64 mpidr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
 						fb_band(850, 0xFF00FFFFU);
-						/* y=84 encodes the boot-core cluster from MPIDR Aff2:
-						 * A73 cluster (Aff2=0) -> 0xFF00FF00 (green word,
-						 * direct-branch path below); A53 cluster (Aff2!=0)
+						/* y=1020 encodes the boot-core cluster from MPIDR Aff1:
+						 * big/A73 (Aff1=0) -> 0xFF00FF00 (green word,
+						 * direct-branch path below); small/A53
 						 * -> 0xFFFF8000 (orange word, PSCI CPU_ON path). */
-						fb_band(1020, (((mpidr >> 16) & 0xff) == 0) ? 0xFF00FF00U : 0xFFFF8000U);
+						fb_band(1020, core_is_small(&hw, mpidr) ? 0xFFFF8000U : 0xFF00FF00U);
 						#if SHIM_OBSERVER
 						/* Start the A53 observer core (diagnostic only):
 						 * polls loader_live crumb/heartbeat after transfer
@@ -1003,8 +1062,8 @@ void shim_main(const void *dtb_ptr)
 							pstore_flush();
 						}
 						#endif
-						if (((mpidr >> 16) & 0xff) == 0) {
-							/* Already on an A73-cluster core: direct jump. */
+						if (!core_is_small(&hw, mpidr)) {
+							/* Already on a big/A73 core: direct jump. */
 							fb_band(1190, 0xFFFFD700U);
 							__asm__ volatile(
 								"msr daifset, #0xf\n"
@@ -1013,9 +1072,9 @@ void shim_main(const void *dtb_ptr)
 								: : "r"(entry), "r"(ba_pa) : "x0");
 						} else {
 							/* Boot core is an A53: iOS 16K-page XNU cannot
-							 * run here. Start it on MPIDR 0 (first A73) via
-							 * PSCI CPU_ON + PMU fallback (A40-proven), then
-							 * power this core off. */
+							 * run here. Start it on the first big/A73 core
+							 * (DTB reg, 0x0 on M30) via PSCI CPU_ON + PMU
+							 * fallback (A40-proven), then power this core off. */
 							u64 a73_pc;
 							a73_entry_pa = entry;
 							a73_boot_args = ba_pa;
@@ -1025,7 +1084,7 @@ void shim_main(const void *dtb_ptr)
 							log_line("[shim] A53 boot core: PSCI CPU_ON A73");
 							pstore_flush();
 							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
-							(void)smc_call(PSCI_CPU_ON_fn, 0, a73_pc, ba_pa);
+							(void)smc_call(PSCI_CPU_ON_fn, boot_mpidr, a73_pc, ba_pa);
 							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
 								delay_ms(5);
 							if (a73_alive != 0xA73ULL) {

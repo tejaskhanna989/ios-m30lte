@@ -203,10 +203,32 @@ a73_start:
 	mov	x9, #0x3c5
 	msr	spsr_el2, x9
 	eret
-1:	ic	iallu
+1:	/* PSCI may enter this core at EL1 with the MMU on and only firmware
+	 * regions mapped (A40 secondary-entry witness: fb worked, DRAM reads
+	 * faulted). Force MMU/caches off before touching loader/kernel memory,
+	 * whether we came here from EL2 or were entered at EL1 directly. */
+	mrs	x9, sctlr_el1
+	bic	x9, x9, #0x1
+	bic	x9, x9, #0x4
+	bic	x9, x9, #0x1000
+	msr	sctlr_el1, x9
+	isb
+	ic	iallu
 	dsb	sy
 	isb
+	/* Refuse to hand XNU to a small core.  The A40 witness reads Aff1
+	 * (1 = A53, 0 = A73); jumping a 16K-page kernel into an A53 faults,
+	 * so a mis-targeted CPU_ON must stop here, never reach 'br x9'. */
+	mrs	x11, mpidr_el1
+	ubfx	x11, x11, #8, #8
+	cbz	x11, 2f
 	adr	x9, a73_alive
+	mov	x10, #0xa53
+	str	x10, [x9]
+	dsb	sy
+3:	wfe
+	b	3b
+2:	adr	x9, a73_alive
 	mov	x10, #0xa73
 	str	x10, [x9]
 	dsb	sy
@@ -214,6 +236,9 @@ a73_start:
 	ldr	x0, [x9]
 	adr	x9, a73_entry_pa
 	ldr	x9, [x9]
+	mov	x1, xzr
+	mov	x2, xzr
+	mov	x3, xzr
 	br	x9
 
 	/*

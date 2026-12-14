@@ -1717,7 +1717,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  #else
  	and		x0, x15, #0xFF						// CPU number is in MPIDR Affinity Level 0
  #endif
-@@ -243,40 +267,175 @@ LEXT(_start)
+@@ -243,40 +267,181 @@ LEXT(_start)
  	.global	EXT(LowExceptionVectorBase)
  LEXT(LowExceptionVectorBase)
  	/* EL1 SP 0 */
@@ -1819,6 +1819,12 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 +	.quad	0						// PA of the loader's return stub
 +	.quad	0						// checkpoint number to stop at (0 = none)
 +	.quad	0						// (physical - virtual) offset of the static kernel image
++	.quad	0						// progress bar: framebuffer PA (0 = off)
++	.quad	0						// progress bar: framebuffer row stride, bytes
++	.quad	0						// progress painter's saved x0
++	.quad	0						// progress painter's saved x1
++	.quad	0						// progress painter's saved x2
++	.quad	0						// progress bar: DE-CON trigger PA (0 = none)
 +
 +#if defined(GENERIC_PSCI_SMP)
 +/*
@@ -1909,22 +1915,72 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  	.align 12, 0
  
  #if defined(KERNEL_INTEGRITY_KTRR) || defined(KERNEL_INTEGRITY_CTRR) || defined(KERNEL_INTEGRITY_PV_CTRR)
-@@ -463,22 +622,51 @@ start_cpu:
+@@ -463,22 +628,101 @@ start_cpu:
   * Cold boot init routine.  Called from __start
   *   x0 - Boot args
   */
 +/*
 + * LOADER_CHECKPOINT n
 + *   Bring-up aid: if the loader asked to stop at checkpoint n, return to it
-+ *   right here (reason 2, code n). Usable while executing at physical
-+ *   addresses, MMU off or on (V=P). Clobbers x0-x3, x9-x11.
++ *   right here (reason 2, code n).
++ *
++ *   Otherwise, if the loader published a framebuffer in the stub slot, paint
++ *   block n of a progress bar in the free 20-row strip at y=2020. The
++ *   rightmost white block is the last checkpoint reached, so a photo of a
++ *   halted boot shows how far the kernel got. Only painted while the MMU is
++ *   off: the framebuffer lies outside the bootstrap V=P window, so a
++ *   physical store after translations are on would fault. x0-x2 are saved in
++ *   the slot while painting (x0 carries arm_init's boot_args at checkpoint
++ *   11). Usable while executing at physical addresses, MMU off or on (V=P).
++ *   Clobbers x0-x3, x9-x11.
 + */
 +.macro LOADER_CHECKPOINT
 +	adrp	x9, EXT(loader_stub_slot)@page
 +	add		x9, x9, EXT(loader_stub_slot)@pageoff
 +	ldr		x10, [x9, #16]
 +	cmp		x10, #$0
-+	b.ne	1f
++	b.eq	.Lloader_cp_stop\@			// loader asked to stop here
++	ldr		x10, [x9, #32]			// slot[4]: framebuffer PA (0 = none)
++	cbz		x10, .Lloader_cp_done\@
++	mrs		x11, SCTLR_EL1
++	tbnz	x11, #0, .Lloader_cp_done\@	// MMU on: no physical store
++	ldr		x11, [x9, #40]			// slot[5]: framebuffer row stride
++	cbz		x11, .Lloader_cp_done\@
++	str		x0, [x9, #48]			// slot[6]: save x0-x2
++	str		x1, [x9, #56]			// slot[7]
++	str		x2, [x9, #64]			// slot[8]
++	mov		x0, #2020
++	mul		x0, x0, x11				// y=2020: free strip between bands
++	add		x10, x10, x0
++	mov		x0, #$0
++	lsl		x0, x0, #6				// block n at x = 16 + n * 64
++	add		x0, x0, #16
++	add		x10, x10, x0, lsl #2
++	movn	w2, #0					// white
++	mov		x0, #20					// 20 rows
++.Lloader_cp_row\@:
++	mov		x1, #48					// 48 pixels wide
++.Lloader_cp_px\@:
++	str		w2, [x10], #4
++	subs	x1, x1, #1
++	b.ne	.Lloader_cp_px\@
++	add		x10, x10, x11
++	sub		x10, x10, #192			// 48 * 4: back to the block's left edge
++	subs	x0, x0, #1
++	b.ne	.Lloader_cp_row\@
++	dsb		sy
++	ldr		x0, [x9, #72]			// slot[9]: DE-CON trigger PA (0 = none)
++	cbz		x0, .Lloader_cp_kick\@
++	mov		w1, #0x1281				// make the new pixels visible
++	str		w1, [x0]
++	dsb		sy
++.Lloader_cp_kick\@:
++	ldr		x0, [x9, #48]
++	ldr		x1, [x9, #56]
++	ldr		x2, [x9, #64]
++.Lloader_cp_done\@:
++	b		.Lloader_cp_end\@
++.Lloader_cp_stop\@:
 +	mov		x0, #0
 +	mov		x1, #0
 +	mov		x2, #2
@@ -1935,7 +1991,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 +	isb
 +	ldr		x9, [x9, #8]
 +	br		x9
-+1:
++.Lloader_cp_end\@:
 +.endmacro
 +
  	.align 2
@@ -1964,7 +2020,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  
  	// Get the kernel memory parameters from the boot args
  	ldr		x22, [x20, BA_VIRT_BASE]			// Get the kernel virt base
-@@ -623,6 +811,7 @@ Lkernelcache_base_found:
+@@ -623,6 +867,7 @@ Lkernelcache_base_found:
  	/* Ensure TTEs are visible */
  	dsb		ish
  
@@ -1972,7 +2028,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  
  	b		common_start
  
-@@ -743,10 +932,11 @@ common_start:
+@@ -743,10 +988,11 @@ common_start:
  1:
  	MSR_VBAR_EL1_X0
  
@@ -1986,7 +2042,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  	// Enable caches, MMU, ROP and JOP
  	MOV64   x0, SCTLR_EL1_DEFAULT
  	MSR_SCTLR_EL1_X0
-@@ -757,6 +947,7 @@ common_start:
+@@ -757,6 +1003,7 @@ common_start:
  	cmp		x0, x1
  	bne		.
  #endif /* !VMAPPLE */
@@ -1994,7 +2050,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  
  #if (!CONFIG_KERNEL_INTEGRITY || (CONFIG_KERNEL_INTEGRITY && !defined(KERNEL_INTEGRITY_WT)))
  	/* Watchtower
-@@ -773,6 +964,40 @@ common_start:
+@@ -773,6 +1020,40 @@ common_start:
  	// Clear thread pointer
  	msr		TPIDR_EL1, xzr						// Set thread register
  
@@ -2035,7 +2091,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  
  #if defined(APPLE_ARM64_ARCH_FAMILY)
  	mrs		x12, MDSCR_EL1
-@@ -785,6 +1010,7 @@ common_start:
+@@ -785,6 +1066,7 @@ common_start:
  	mrs x12, MIDR_EL1
  
  	APPLY_TUNABLES x12, x13, x14
@@ -2043,7 +2099,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  
  #if HAS_CLUSTER && !NO_CPU_OVRD
  	// Unmask external IRQs if we're restarting from non-retention WFI
-@@ -813,6 +1039,7 @@ common_start:
+@@ -813,6 +1095,7 @@ common_start:
  	mov	lr, x21
  #endif
  

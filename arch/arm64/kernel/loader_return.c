@@ -373,8 +373,13 @@ loader_log_linearize(void)
 	loader_log_len = LOADER_LOG_HEAD + LOADER_LOG_RING;
 }
 
-/* Patched by the loader: { magic, PA of its return stub, checkpoint to stop at, PA - VA }. See start.s. */
-extern uint64_t loader_stub_slot[4];
+/*
+ * Patched by the loader: { magic, PA of its return stub, checkpoint to stop
+ * at, PA - VA, progress-bar framebuffer PA, progress-bar row stride, three
+ * scratch words the start.s progress painter uses to save x0-x2, and the
+ * DE-CON trigger to kick after painting }. See start.s.
+ */
+extern uint64_t loader_stub_slot[10];
 
 /*
  * For a loader that watches from another processor core while the kernel runs (it starts the
