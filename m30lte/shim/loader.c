@@ -50,7 +50,7 @@ typedef uint32_t u32;
 typedef uint64_t u64;
 typedef uint64_t phys_addr_t;
 
-unsigned char shim_kernel_stack[65536];
+__attribute__((aligned(16))) unsigned char shim_kernel_stack[65536];
 
 /* A73 handoff globals (entry.S a73_start trampoline reads these). */
 __attribute__((used)) u64 a73_entry_pa, a73_boot_args, a73_alive;
@@ -61,7 +61,7 @@ extern unsigned char stub_text_lo[];
 extern unsigned char stub_text_hi[];
 extern unsigned char stub_fb_base[];
 __attribute__((used)) u64 observer_alive;
-unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
+__attribute__((aligned(16))) unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
 
 #define PSCI_VERSION_fn 0x84000000UL
@@ -774,10 +774,14 @@ void shim_main(const void *dtb_ptr)
 	 * flush; UART init/polling may only follow, never precede, it. */
 	log_line("[shim] entry");
 	{
-		u64 el;
+		u64 el, sctlr, sp;
 		__asm__ volatile("mrs %0, currentel" : "=r"(el));
 		log_hex("[shim] currentel=", el);
 		log_hex("[shim] dtb=", (u64)(uintptr_t)dtb_ptr);
+		__asm__ volatile("mrs %0, sctlr_el1" : "=r"(sctlr));
+		log_hex("[shim] sctlr=", sctlr);
+		__asm__ volatile("mov %0, sp" : "=r"(sp));
+		log_hex("[shim] sp=", sp);
 	}
 	pstore_flush();
 	uart_init();
