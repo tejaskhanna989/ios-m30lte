@@ -465,32 +465,38 @@ jobs:
           import socket, struct, sys, time
           live_pa = int(sys.argv[1], 16); log_pa = int(sys.argv[2], 16); len_pa = int(sys.argv[3], 16)
           def mon(cmd):
-              s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-              s.settimeout(10)
-              for _try in range(20):
-                  try:
-                      s.connect("/tmp/qmon")
-                      break
-                  except Exception:
-                      time.sleep(2)
-              s.settimeout(10)
               try:
-                  s.recv(4096)
-              except Exception:
-                  pass
-              s.sendall((cmd + "\n").encode())
-              time.sleep(1.0)
-              out = b""
-              try:
-                  while True:
-                      chunk = s.recv(4096)
-                      if not chunk:
+                  s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  s.settimeout(10)
+                  for _try in range(20):
+                      try:
+                          s.connect("/tmp/qmon")
                           break
-                      out += chunk
-              except Exception:
-                  pass
-              s.close()
-              return out
+                      except Exception:
+                          time.sleep(2)
+                  else:
+                      print("mon connect failed after retries")
+                      return b""
+                  try:
+                      s.recv(4096)
+                  except Exception:
+                      pass
+                  s.sendall((cmd + "\n").encode())
+                  time.sleep(1.0)
+                  out = b""
+                  try:
+                      while True:
+                          chunk = s.recv(4096)
+                          if not chunk:
+                              break
+                          out += chunk
+                  except Exception:
+                      pass
+                  s.close()
+                  return out
+              except Exception as e:
+                  print("mon failed:", e)
+                  return b""
           print(mon(f'pmemsave {live_pa:#x} 256 "/tmp/live.bin"')[-200:])
           print(mon(f'pmemsave {live_pa + 0x40000000:#x} 256 "/tmp/live-fb.bin"')[-200:])
           print(mon("info registers")[-3000:])
