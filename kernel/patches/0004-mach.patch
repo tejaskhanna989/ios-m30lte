@@ -684,23 +684,27 @@ index c8e0d1a..a1c0451 100644
  
  __mockable void
 diff --git a/osfmk/kern/lock_group.c b/osfmk/kern/lock_group.c
-index 23f08b2..b0fe740 100644
+index 23f08b2..a49cb65 100644
 --- a/osfmk/kern/lock_group.c
 +++ b/osfmk/kern/lock_group.c
-@@ -272,12 +272,16 @@ lck_grp_free(lck_grp_t *grp)
+@@ -272,12 +272,19 @@ lck_grp_free(lck_grp_t *grp)
  void
  lck_grp_reference(lck_grp_t *grp, uint32_t *cnt)
  {
 +	extern void loader_checkpoint(uint64_t n);
 +	loader_checkpoint(2200);
  	if (cnt) {
- 		os_atomic_inc(cnt, relaxed);
+-		os_atomic_inc(cnt, relaxed);
++		uint32_t v = *cnt;
++		loader_checkpoint(2201);
++		*cnt = v + 1;
++		loader_checkpoint(2202);
  	}
-+	loader_checkpoint(2201);
++	loader_checkpoint(2203);
  	if (grp->lck_grp_attr_id & LCK_GRP_ATTR_ALLOCATED) {
  		os_ref_retain_raw(&grp->lck_grp_refcnt, NULL);
  	}
-+	loader_checkpoint(2202);
++	loader_checkpoint(2204);
  }
  
  void
