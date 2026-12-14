@@ -158,6 +158,13 @@ el1_path:
 	str	w9, [x10]
 #endif
 	dsb	sy
+	/* Bisect marker: the framebuffer fill completed. Writes a valid
+	 * pmsg record with the tag "M30FBOK" (see m30mark). */
+	mov	x13, #0x334d
+	movk	x13, #0x4630, lsl #16
+	movk	x13, #0x4f42, lsl #32
+	movk	x13, #0x004b, lsl #48
+	bl	m30mark
 	/*
 	 * Earliest-entry UART diagnostic: after EL normalization, stack,
 	 * VBAR and BSS setup (and after the ramoops marker above), emit a
@@ -196,11 +203,51 @@ el1_path:
 	strb	w9, [x10, #0x20]	/* UTXH */
 3:
 #endif
+	/* Bisect marker: the UART diagnostic completed (or timed out
+	 * without hanging). Tag "M30UAOK". */
+	mov	x13, #0x334d
+	movk	x13, #0x5530, lsl #16
+	movk	x13, #0x4f41, lsl #32
+	movk	x13, #0x004b, lsl #48
+	bl	m30mark
 	mov	x0, x19
 	bl	shim_main
 hang:
 	wfe
 	b	hang
+
+	/*
+	 * m30mark: write a valid TWRP pmsg record ("DBGC", start, size 20,
+	 * then the 8-byte tag in x13) to both ramoops zone offsets. The
+	 * record format is the one proven on M30 TWRP (a test string on
+	 * /dev/pmsg0 survives a reboot). Clobbers x10-x12; preserves x19.
+	 */
+m30mark:
+	mov	x10, #0x4000
+	movk	x10, #0x9240, lsl #16
+	mov	x11, #0x9240
+	lsl	x11, x11, #16
+	mov	w12, #0x4244
+	movk	w12, #0x4347, lsl #16	/* "DBGC" */
+	str	w12, [x10]
+	str	wzr, [x10, #4]		/* start */
+	str	w13, [x10, #12]		/* tag low 32 */
+	lsr	x12, x13, #32
+	str	w12, [x10, #16]		/* tag high 32 */
+	mov	w12, #20
+	str	w12, [x10, #8]		/* size */
+	ldr	w12, [x10]
+	str	w12, [x11]
+	ldr	w12, [x10, #4]
+	str	w12, [x11, #4]
+	ldr	w12, [x10, #8]
+	str	w12, [x11, #8]
+	ldr	w12, [x10, #12]
+	str	w12, [x11, #12]
+	ldr	w12, [x10, #16]
+	str	w12, [x11, #16]
+	dsb	sy
+	ret
 
 	/*
 	 * A73 entry trampoline (PSCI CPU_ON target): iOS/XNU 16K-page
