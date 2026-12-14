@@ -99,10 +99,10 @@ jobs:
               assert enc in stub_words, f'missing stub encoding {name} ({enc:#x})'
           # Marker ordering: vbar_el1 msr (d518c001) and spsel (d50041bf)
           # must precede the M30ENTRY magic materialization (d28609a9 mov).
-          assert stub_words.index(0xd518c001) < stub_words.index(0xd28609a9), 'marker before VBAR'
+          assert stub_words.index(0xd518c001) < stub_words.index(0x5288488c), 'marker before VBAR'
           # Framebuffer fill (0xec000000) must follow the marker mov.
           assert (0xd2bd800a in words[:0x100]) or (0xf2bd800a in words[:0x100]) or struct.pack('<Q', 0xec000000) in d, 'fb base materialization missing'
-          assert stub_words.index(0xd50041bf) < stub_words.index(0xd28609a9), 'marker before SPSel'
+          assert stub_words.index(0xd50041bf) < stub_words.index(0x5288488c), 'marker before SPSel'
           # No watchdog base materialization anywhere in the entry stub.
           assert 0xf2a200c9 not in stub_words and struct.pack('<I', 0x10060000) not in d, 'watchdog in entry path'
           # Earliest-entry UART diagnostic: bounded 'M' emit after VBAR.
@@ -113,11 +113,11 @@ jobs:
               f"UART2 base materialization missing; imm1382-x10 candidates={_uart_cands} words[0x40:0x60]={[hex(w) for w in words[0x40:0x60]]}"  # movz/movk encodings
           assert 0x528009a9 in words[:0x100], "diagnostic 'M' mov missing"
           assert 0x7100056b in words[:0x100], 'bounded poll subs missing'
-          assert words[:0x100].index(0xd28609a9) < words[:0x100].index(0x528009a9), 'UART diag before marker'
+          assert words[:0x100].index(0x5288488c) < words[:0x100].index(0x528009a9), 'UART diag before marker'
           print(f'shim.bin: {len(d)} bytes, v68 stub encodings ok, marker ordering ok')
           PY
           aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q 'daifset' && echo 'daifset at entry ok'
-          for imm in 0x304d 0x4533 0x5452 0x5952; do
+          for imm in 0x334d 0x4530 0x544e 0x5952; do
             aarch64-linux-gnu-objdump -d /tmp/shim.elf | grep -q "$imm" || { echo "marker immediate $imm missing"; exit 1; }
           done
           echo 'M30ENTRY marker immediates ok'
