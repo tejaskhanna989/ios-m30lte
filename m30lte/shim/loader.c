@@ -276,6 +276,85 @@ static void fb_band(unsigned y, u32 word)
 		*(volatile u32 *)(uintptr_t)SHIM_DECON_BASE = 0x1281U;
 	__asm__ volatile("dsb sy" ::: "memory");
 }
+/* --- M20-donor text console (shim/m20lte/fbtext.c) -------------------
+ * State as readable text at the top of the framebuffer, additive to the
+ * bands. Same 5x7 font, scale and placement as the proven M20 donor; both
+ * framebuffer halves are painted. */
+#define TEXT_TOP 200U
+#define TEXT_SCALE 5U
+#define TEXT_CELL_W (6U * TEXT_SCALE)
+#define TEXT_CELL_H (10U * TEXT_SCALE)
+struct glyph { char ch; u8 rows[7]; };
+static const struct glyph text_font[] = {
+	{' ',{0,0,0,0,0,0,0}}, {'-',{0,0,0,31,0,0,0}}, {':',{0,4,4,0,4,4,0}},
+	{'?',{14,17,1,2,4,0,4}}, {'.',{0,0,0,0,0,12,12}}, {'=',{0,0,31,0,31,0,0}},
+	{'0',{14,17,19,21,25,17,14}}, {'1',{4,12,4,4,4,4,14}},
+	{'2',{14,17,1,2,4,8,31}}, {'3',{30,1,1,14,1,1,30}},
+	{'4',{2,6,10,18,31,2,2}}, {'5',{31,16,30,1,1,17,14}},
+	{'6',{6,8,16,30,17,17,14}}, {'7',{31,1,2,4,8,8,8}},
+	{'8',{14,17,17,14,17,17,14}}, {'9',{14,17,17,15,1,2,12}},
+	{'A',{14,17,17,31,17,17,17}}, {'B',{30,17,17,30,17,17,30}},
+	{'C',{14,17,16,16,16,17,14}}, {'D',{30,17,17,17,17,17,30}},
+	{'E',{31,16,16,30,16,16,31}}, {'F',{31,16,16,30,16,16,16}},
+	{'G',{14,17,16,23,17,17,14}}, {'H',{17,17,17,31,17,17,17}},
+	{'I',{14,4,4,4,4,4,14}}, {'J',{7,2,2,2,18,18,12}},
+	{'K',{17,18,20,24,20,18,17}}, {'L',{16,16,16,16,16,16,31}},
+	{'M',{17,27,21,21,17,17,17}}, {'N',{17,25,21,19,17,17,17}},
+	{'O',{14,17,17,17,17,17,14}}, {'P',{30,17,17,30,16,16,16}},
+	{'Q',{14,17,17,17,21,18,13}}, {'R',{30,17,17,30,20,18,17}},
+	{'S',{15,16,16,14,1,1,30}}, {'T',{31,4,4,4,4,4,4}},
+	{'U',{17,17,17,17,17,17,14}}, {'V',{17,17,17,17,17,10,4}},
+	{'W',{17,17,17,21,21,21,10}}, {'X',{17,17,10,4,10,17,17}},
+	{'Y',{17,17,10,4,4,4,4}}, {'Z',{31,1,2,4,8,16,31}},
+};
+static const u8 *text_glyph(char ch)
+{
+	if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
+	for (unsigned i = 0; i < sizeof(text_font) / sizeof(text_font[0]); ++i)
+		if (text_font[i].ch == ch) return text_font[i].rows;
+	return text_font[3].rows;
+}
+static void fb_text(unsigned row, const char *s)
+{
+	unsigned top = TEXT_TOP + row * TEXT_CELL_H;
+	volatile u32 *fb;
+	if (!hw_fb_ready) return;
+	fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
+	if (top + 7U * TEXT_SCALE >= 2340U) return;
+	/* No background fill: the glyphs are drawn over the existing bands so
+	 * every band keeps its position, color and meaning. */
+	for (unsigned col = 0; s[col] && 36U + (col + 1U) * TEXT_CELL_W <= 1080U; ++col) {
+		const u8 *g = text_glyph(s[col]);
+		for (unsigned gy = 0; gy < 7; ++gy)
+			for (unsigned gx = 0; gx < 5; ++gx) {
+				if (!(g[gy] & (1U << (4 - gx)))) continue;
+				for (unsigned sy = 0; sy < TEXT_SCALE; ++sy)
+					for (unsigned sx = 0; sx < TEXT_SCALE; ++sx) {
+						unsigned x = 36U + col * TEXT_CELL_W + gx * TEXT_SCALE + sx;
+						unsigned y = top + gy * TEXT_SCALE + sy;
+						fb[(unsigned long)y * 1080U + x] = 0xFFFFFFFFU;
+						fb[(unsigned long)(y + 2340U) * 1080U + x] = 0xFFFFFFFFU;
+					}
+			}
+	}
+	__asm__ volatile("dsb sy" ::: "memory");
+	if (SHIM_DECON_BASE)
+		*(volatile u32 *)(uintptr_t)SHIM_DECON_BASE = 0x1281U;
+	__asm__ volatile("dsb sy" ::: "memory");
+}
+static void fb_text_hex(unsigned row, const char *label, u64 value)
+{
+	char line[40];
+	unsigned n = 0;
+	static const char hexd[] = "0123456789abcdef";
+	while (label[n] && n < 20) { line[n] = label[n]; ++n; }
+	line[n++] = ' ';
+	for (int shift = 60; shift >= 0; shift -= 4)
+		line[n++] = hexd[(unsigned)(value >> shift) & 15U];
+	line[n] = 0;
+	fb_text(row, line);
+}
+
 /* --- FDT walker --------------------------------------------------------- */
 static u32 rd32be(const unsigned char *p) { return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3]; }
 
@@ -513,6 +592,8 @@ struct segment_command_64 {
 static int fail(const char *msg)
 {
 	log_line(msg);
+	fb_text(5, "LOADER FAIL");
+	fb_text(6, msg);
 	fb_band(1360, 0xFFFF0000U); /* FAIL marker (observer-only slot; off on device) */
 	pstore_flush();
 	/* M20-proven Exynos7904 PMU recovery request (0x11c80000: INFORM2,
@@ -703,6 +784,7 @@ void shim_main(const void *dtb_ptr)
 		fallback_hw(&hw);
 	}
 	hw_fb_ready = hw.fb_base ? hw.fb_base : SHIM_FB_BASE;
+	fb_text(0, "M30LTE XNU LOADER");
 	fb_band(170, 0xFFFF0000U);
 	log_line("[shim] dtb collected");
 	fb_band(340, 0xFF00FF00U);
@@ -1095,6 +1177,8 @@ void shim_main(const void *dtb_ptr)
 						fb_band(850, 0xFF00FFFFU);
 						log_hex("[shim] mpidr=", mpidr);
 						log_hex("[shim] midr=", midr);
+						fb_text_hex(1, "MPIDR", mpidr);
+						fb_text_hex(2, "MIDR", midr);
 						pstore_flush();
 						/* y=1020 encodes the boot-core cluster from MPIDR Aff1:
 						 * big/A73 (Aff1=0) -> 0xFF00FF00 (green word,
@@ -1161,6 +1245,8 @@ void shim_main(const void *dtb_ptr)
 							/* 0 SUCCESS, -1 NOT_SUPPORTED, -2 INVALID_PARAMS,
 							 * -3 DENIED, -4 ALREADY_ON, -5 ON_PENDING, -6 INTERNAL */
 							log_hex("[shim] psci cpu_on=", psci_on);
+							fb_text_hex(3, "PSCI ON", psci_on);
+							fb_text_hex(4, "PSCI VER", psci_ver);
 							pstore_flush();
 							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
 								delay_ms(5);
