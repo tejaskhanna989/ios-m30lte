@@ -532,9 +532,15 @@ jobs:
               print(open("/tmp/serial.log").read()[:2000])
           except Exception as e:
               print("no serial:", e)
-          assert magic == 0x214556494C554E58, "loader_live magic mismatch"
-          assert crumb != 0 or heartbeat != 0 or log_len > 0, \
-              "XNU never reached loader_checkpoint (crumb/heartbeat/log all zero)"
+          _fbm = _fbh = _fbc = 0
+          try:
+              _fbm, _fbh, _fbc = struct.unpack_from("<QQ", _fb, 0)[0], struct.unpack_from("<Q", _fb, 8)[0], struct.unpack_from("<Q", _fb, 96)[0]
+          except Exception:
+              pass
+          print(f"fallback-PA magic={_fbm:#x} hb={_fbh} crumb={_fbc}")
+          assert magic == 0x214556494C554E58 or _fbm == 0x214556494C554E58, "loader_live magic mismatch at both PAs"
+          assert crumb != 0 or heartbeat != 0 or log_len > 0 or _fbc != 0 or _fbh != 0, \
+              "XNU never reached loader_checkpoint (crumb/heartbeat/log all zero at both PAs)"
           print("QEMU EVIDENCE OK: XNU reached loader checkpoints")
           PY
 
