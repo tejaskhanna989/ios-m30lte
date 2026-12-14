@@ -173,6 +173,20 @@ static __attribute__((noinline)) void log_putc(char c)
 }
 static __attribute__((noinline)) void log_puts(const char *s) { while (*s) { log_putc(*s); if (uart_ready) uart_putc(*s); s++; } }
 static __attribute__((noinline)) void log_line(const char *s) { log_puts(s); log_puts("\n"); }
+/* "label 0123456789ABCDEF" (M20 donor hero_fb_hex form) without library
+ * helpers: keeps return codes and MPIDR/MIDR in the readable log. */
+static __attribute__((noinline)) void log_hex(const char *label, u64 value)
+{
+	static const char hexd[] = "0123456789abcdef";
+	char line[40];
+	unsigned n = 0;
+	while (label[n] && n < 20) { line[n] = label[n]; ++n; }
+	line[n++] = ' ';
+	for (int shift = 60; shift >= 0; shift -= 4)
+		line[n++] = hexd[(unsigned)(value >> shift) & 15U];
+	line[n] = 0;
+	log_line(line);
+}
 static unsigned long fnv1a(const unsigned char *p, unsigned long n)
 {
 	unsigned long h = 2166136261UL;
@@ -186,20 +200,21 @@ static void pstore_flush(void)
 	 * (.rodata.cst8 ABS64 entries), which break position independence. */
 	unsigned long slot_v = PSTORE_SLOT_PA;
 	__asm__ volatile("" : "+r"(slot_v));
-	unsigned char *slot = (unsigned char *)(uintptr_t)slot_v;
-	unsigned long total = 10 + loglen + 27;
+	volatile u32 *hdr = (volatile u32 *)(uintptr_t)slot_v;
+	volatile u8 *data = (volatile u8 *)(uintptr_t)(slot_v + 12U);
+	unsigned long total = loglen + 27;
 	unsigned long h, i;
 	static const char hexd[] = "0123456789abcdef";
 	char trailer[28];
 
-	if (total > PSTORE_SLOT_SIZE)
+	if (total > PSTORE_SLOT_SIZE - 12U)
 		return;
-	memset(slot, 0, total + 16 <= PSTORE_SLOT_SIZE ? total + 16 : PSTORE_SLOT_SIZE);
-	slot[0] = (unsigned char)(total & 255);
-	slot[1] = (unsigned char)((total >> 8) & 255);
-	slot[2] = 0; /* PSTORE_TYPE_DMESG (2 would be FTRACE) */
-	memcpy(slot + 3, "Ramoops", 7);
-	memcpy(slot + 10, logbuf, loglen);
+	/* TWRP's ramoops pmsg persistent_ram_buffer (M20 donor proven):
+	 * sig "DBGC", start, size, then the data. Read back with
+	 * `cat /sys/fs/pstore/pmsg-ramoops-0` after the reset, no photo. */
+	hdr[0] = 0x43474244U; /* "DBGC" */
+	hdr[1] = 0;
+	for (i = 0; i < loglen; i++) data[i] = (u8)logbuf[i];
 	h = fnv1a((const unsigned char *)logbuf, loglen);
 	memcpy(trailer, "[M30UBOOTLOG fnv=", 17);
 	for (i = 0; i < 8; i++)
@@ -207,7 +222,9 @@ static void pstore_flush(void)
 	trailer[25] = ']';
 	trailer[26] = '\n';
 	trailer[27] = 0;
-	memcpy(slot + 10 + loglen, trailer, 27);
+	for (i = 0; i < 27; i++) data[loglen + i] = (u8)trailer[i];
+	hdr[2] = (u32)total;
+	__asm__ volatile("dsb sy" ::: "memory");
 }
 
 /* --- framebuffer stage bands (visible progress trace) ------------------
@@ -476,7 +493,18 @@ struct segment_command_64 {
 static int fail(const char *msg)
 {
 	log_line(msg);
+	fb_band(1360, 0xFFFF0000U); /* FAIL marker (observer-only slot; off on device) */
 	pstore_flush();
+	/* M20-proven Exynos7904 PMU recovery request (0x11c80000: INFORM2,
+	 * INFORM3=recovery, SWRESET). No partition is written; the phone
+	 * returns to TWRP so the pmsg log above can be read back. */
+#if SHIM_PMU
+	wr32_at(PMU_BASE_ADDR + 0x808, 0x12345678U);
+	wr32_at(PMU_BASE_ADDR + 0x80c, 0x12345674U);
+	__asm__ volatile("dsb sy" ::: "memory");
+	wr32_at(PMU_BASE_ADDR + 0x400, 1U);
+	__asm__ volatile("dsb sy" ::: "memory");
+#endif
 	for (;;) { __asm__ volatile("wfe"); }
 	return -1;
 }
@@ -641,6 +669,12 @@ void shim_main(const void *dtb_ptr)
 	/* First reliable marker is the asm M30ENTRY store + this ramoops
 	 * flush; UART init/polling may only follow, never precede, it. */
 	log_line("[shim] entry");
+	{
+		u64 el;
+		__asm__ volatile("mrs %0, currentel" : "=r"(el));
+		log_hex("[shim] currentel=", el);
+		log_hex("[shim] dtb=", (u64)(uintptr_t)dtb_ptr);
+	}
 	pstore_flush();
 	uart_init();
 	if (fdt_collect(dtb_ptr, &hw) != 0) {
@@ -977,6 +1011,14 @@ void shim_main(const void *dtb_ptr)
 				struct boot_args *ba = (struct boot_args *)(uintptr_t)ba_pa;
 				unsigned n = 0;
 				const char *c;
+				/* Boot-path overlap proof: these are the actual physical
+				 * ranges. The shim slot is at 0x80080000+PAYLOAD_SLOT_OFFSET
+				 * and the 64 KiB stack lives in the shim's .bss, so an
+				 * overlap with [ba_pa, ba_pa+sizeof) would show here. */
+				log_hex("[shim] dt_pa=", dt_pa);
+				log_hex("[shim] ba_pa=", ba_pa);
+				log_hex("[shim] hw_addr=", (u64)(uintptr_t)&hw);
+				pstore_flush();
 				memset(ba, 0, sizeof(*ba));
 				ba->revision = 2;
 				ba->version = 2;
@@ -1022,9 +1064,13 @@ void shim_main(const void *dtb_ptr)
 				{
 					u64 entry = entry_pa + slide;
 					{
-						u64 mpidr;
+						u64 mpidr, midr;
 						__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
+						__asm__ volatile("mrs %0, midr_el1" : "=r"(midr));
 						fb_band(850, 0xFF00FFFFU);
+						log_hex("[shim] mpidr=", mpidr);
+						log_hex("[shim] midr=", midr);
+						pstore_flush();
 						/* y=1020 encodes the boot-core cluster from MPIDR Aff1:
 						 * big/A73 (Aff1=0) -> 0xFF00FF00 (green word,
 						 * direct-branch path below); small/A53
@@ -1083,8 +1129,14 @@ void shim_main(const void *dtb_ptr)
 							fb_band(1190, 0xFFFFFFFFU);
 							log_line("[shim] A53 boot core: PSCI CPU_ON A73");
 							pstore_flush();
-							(void)smc_call(PSCI_VERSION_fn, 0, 0, 0);
-							(void)smc_call(PSCI_CPU_ON_fn, boot_mpidr, a73_pc, ba_pa);
+							u64 psci_ver, psci_on;
+							psci_ver = smc_call(PSCI_VERSION_fn, 0, 0, 0);
+							log_hex("[shim] psci version=", psci_ver);
+							psci_on = smc_call(PSCI_CPU_ON_fn, boot_mpidr, a73_pc, ba_pa);
+							/* 0 SUCCESS, -1 NOT_SUPPORTED, -2 INVALID_PARAMS,
+							 * -3 DENIED, -4 ALREADY_ON, -5 ON_PENDING, -6 INTERNAL */
+							log_hex("[shim] psci cpu_on=", psci_on);
+							pstore_flush();
 							for (int i = 0; i < 100 && a73_alive != 0xA73ULL; i++)
 								delay_ms(5);
 							if (a73_alive != 0xA73ULL) {
