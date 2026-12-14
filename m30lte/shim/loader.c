@@ -250,6 +250,39 @@ static void pstore_flush(void)
 	__asm__ volatile("dsb sy" ::: "memory");
 }
 
+/* Append one marker (8-byte tag + 64-bit value) to the live pmsg record
+ * at both zone offsets, then write the lines back to DRAM. Used by the
+ * boot core to publish XNU's loader_checkpoint crumbs after handoff. */
+static void pmsg_append(u32 tag0, u32 tag1, u64 value)
+{
+	unsigned long slot_v = PSTORE_SLOT_PA;
+	__asm__ volatile("" : "+r"(slot_v));
+	volatile u32 *hdr = (volatile u32 *)(uintptr_t)slot_v;
+	u32 size = hdr[2];
+	volatile u32 *p, *h2, *p2;
+
+	if (size < 12U || size > PSTORE_SLOT_SIZE - 16U)
+		return;
+	p = (volatile u32 *)(uintptr_t)(slot_v + size);
+	p[0] = tag0;
+	p[1] = tag1;
+	p[2] = (u32)value;
+	p[3] = (u32)(value >> 32);
+	hdr[2] = size + 16U;
+	h2 = (volatile u32 *)(uintptr_t)(slot_v - 0x4000UL);
+	p2 = (volatile u32 *)(uintptr_t)(slot_v - 0x4000UL + size);
+	p2[0] = tag0;
+	p2[1] = tag1;
+	p2[2] = (u32)value;
+	p2[3] = (u32)(value >> 32);
+	h2[2] = size + 16U;
+	__asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+	__asm__ volatile("dc cvac, %0" :: "r"(hdr) : "memory");
+	__asm__ volatile("dc cvac, %0" :: "r"(p2) : "memory");
+	__asm__ volatile("dc cvac, %0" :: "r"(h2) : "memory");
+	__asm__ volatile("dsb sy" ::: "memory");
+}
+
 /* --- framebuffer stage bands (visible progress trace) ------------------
  * DECON is in manual-trigger mode: fb writes are invisible until the
  * 0x14860070 trigger (0x1281) is written + dsb. Each shim stage paints one
@@ -1271,8 +1304,40 @@ void shim_main(const void *dtb_ptr)
 								return;
 							}
 							fb_band(1190, 0xFFFFD700U);
-							log_line("[shim] A73 alive, CPU_OFF boot core");
+							log_line("[shim] A73 alive, watching XNU crumbs");
 							pstore_flush();
+							/* XNU writes loader_live.crumb at every
+							 * loader_checkpoint and cleans it to PoC.
+							 * Watch it from this core and append each
+							 * new value to pmsg, so the device shows
+							 * how far XNU gets (no observer needed). */
+							if (g_live_pa) {
+								volatile u64 *crumb = (volatile u64 *)(uintptr_t)(g_live_pa + 96);
+								u64 m3 = *(volatile u64 *)(uintptr_t)(g_live_pa + 104);
+								u64 m4 = *(volatile u64 *)(uintptr_t)(g_live_pa + 120);
+								if (m3 == 0x334556494c554e58ULL &&
+								    m4 == 0x344556494c554e58ULL) {
+									u64 last = ~0ULL;
+									int i;
+									for (i = 0; i < 6000; i++) {
+										u64 c;
+										__asm__ volatile("dc civac, %0" :: "r"(crumb) : "memory");
+										__asm__ volatile("dsb sy" ::: "memory");
+										c = *crumb;
+										if (c != last && c != ~0ULL) {
+											last = c;
+											/* tag "M30CRB" */
+											pmsg_append(0x4330334dU, 0x00004252U, c);
+										}
+										if (c >= 64)
+											break;
+										delay_ms(10);
+									}
+								} else {
+									log_line("[shim] live layout mismatch, no crumb watch");
+									pstore_flush();
+								}
+							}
 							(void)smc_call(PSCI_CPU_OFF_fn, 0, 0, 0);
 							for (;;) { __asm__ volatile("wfe"); }
 						}
