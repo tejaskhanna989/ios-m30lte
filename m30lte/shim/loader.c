@@ -1383,7 +1383,7 @@ void shim_main(const void *dtb_ptr)
 										 * checkpoint the crumb line can be reused
 										 * and read as garbage, which must not stop
 										 * the watch (later checkpoints overwrite it). */
-										if (c >= 1 && c <= 255 && c != last) {
+										if (c >= 1 && c <= 0xFFFF && c != last) {
 											last = c;
 											pmsg_append(0x4330334dU, 0x00004252U, c); /* "M30CRB" */
 										}
@@ -1391,7 +1391,7 @@ void shim_main(const void *dtb_ptr)
 											last_hb = h;
 											pmsg_append(0x4830334dU, 0x00005442U, h); /* "M30HBT" */
 										}
-										if (c >= 64 && c <= 255)
+										if (c == 64)
 											break;
 										delay_ms(10);
 									}

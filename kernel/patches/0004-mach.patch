@@ -456,6 +456,32 @@ diff --git a/osfmk/kern/startup.c b/osfmk/kern/startup.c
  #endif
  #endif
  
+@@ -462,6 +462,9 @@ kernel_startup_initialize_upto(startup_subsystem_id_t upto)
+ {
+ 	struct startup_entry *cur = startup_entry_cur;
+ 
++	extern void loader_checkpoint(uint64_t n);
++	loader_checkpoint(70);   /* hakios: in kernel_startup_bootstrap's startup loop */
++
+ 	assert(startup_phase < upto);
+ 
+ 	while (cur < startup_entries_end && cur->subsystem <= upto) {
+@@ -479,9 +482,15 @@ kernel_startup_initialize_upto(startup_subsystem_id_t upto)
+ 		startup_phase = cur->subsystem - 1;
+ 		kernel_startup_log(cur->subsystem);
+ 		cur->func(cur->arg);
++		if (upto == STARTUP_SUB_LOCKS) {
++			loader_checkpoint(1000 + (uint64_t)(cur - startup_entries));
++		}
+ 		startup_entry_cur = ++cur;
+ 	}
+ 	kernel_startup_log(upto);
++	if (upto == STARTUP_SUB_LOCKS) {
++		loader_checkpoint(71);
++	}
+ 
+ 	if ((startup_debug & STARTUP_DEBUG_VERBOSE) &&
+ 	    upto >= STARTUP_SUB_KPRINTF) {
 @@ -834,6 +835,9 @@ kernel_bootstrap_thread(void)
  	kernel_bootstrap_log("vnguard_policy_init");
  	vnguard_policy_init();
