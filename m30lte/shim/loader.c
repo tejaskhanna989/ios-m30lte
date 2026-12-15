@@ -1384,10 +1384,12 @@ void shim_main(const void *dtb_ptr)
 									 * pointer that is really in the kernel's virtual
 									 * window; otherwise log_pa would be garbage and the
 									 * cache maintenance below would fault. */
-									if (*logp >= KERNEL_VIRT_BASE &&
-									    *logp < KERNEL_VIRT_BASE + win_size &&
-									    *lenp >= KERNEL_VIRT_BASE &&
-									    *lenp < KERNEL_VIRT_BASE + win_size) {
+									if (*logp >= 0xfffffff000000000ULL &&
+									    *lenp >= 0xfffffff000000000ULL &&
+									    *logp + slide >= phys_base &&
+									    *logp + slide < phys_base + 0x100000000ULL &&
+									    *lenp + slide >= phys_base &&
+									    *lenp + slide < phys_base + 0x100000000ULL) {
 										log_pa = *logp + slide;
 										len_pa = *lenp + slide;
 									}
@@ -1419,15 +1421,23 @@ void shim_main(const void *dtb_ptr)
 											__asm__ volatile("dc civac, %0" :: "r"(logp) : "memory");
 											__asm__ volatile("dc civac, %0" :: "r"(lenp) : "memory");
 											__asm__ volatile("dsb sy" ::: "memory");
-											if (*logp >= KERNEL_VIRT_BASE &&
-											    *logp < KERNEL_VIRT_BASE + win_size &&
-											    *lenp >= KERNEL_VIRT_BASE &&
-											    *lenp < KERNEL_VIRT_BASE + win_size) {
+											if (*logp >= 0xfffffff000000000ULL &&
+											    *lenp >= 0xfffffff000000000ULL &&
+											    *logp + slide >= phys_base &&
+											    *logp + slide < phys_base + 0x100000000ULL &&
+											    *lenp + slide >= phys_base &&
+											    *lenp + slide < phys_base + 0x100000000ULL) {
 												log_pa = *logp + slide;
 												len_pa = *lenp + slide;
 											}
 										}
 										delay_ms(10);
+									}
+									if (!log_pa) {
+										/* Nothing usable: report what the fields held. */
+										pmsg_append(0x4c30334dU, 0x00005347U, /* "M30LGS" */
+										    ((*logp) & 0xffff) | (((*lenp) & 0xffff) << 16) |
+										    ((u64)(*logp ? 1 : 0) << 32) | ((u64)(*lenp ? 1 : 0) << 33));
 									}
 									/* Dump the tail of XNU's console log as "M30LOG"
 									 * records (8 text bytes each) so the kernel's own
@@ -1446,8 +1456,9 @@ void shim_main(const void *dtb_ptr)
 											volatile u64 *rap = (volatile u64 *)(uintptr_t)(g_live_pa + 32);
 											__asm__ volatile("dc civac, %0" :: "r"(rap) : "memory");
 											__asm__ volatile("dsb sy" ::: "memory");
-											if (*rap >= KERNEL_VIRT_BASE &&
-											    *rap < KERNEL_VIRT_BASE + win_size) {
+											if (*rap >= 0xfffffff000000000ULL &&
+											    *rap + slide >= phys_base &&
+											    *rap + slide < phys_base + 0x100000000ULL) {
 												u64 ra_pa = *rap + slide;
 												__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)ra_pa) : "memory");
 												__asm__ volatile("dsb sy" ::: "memory");
