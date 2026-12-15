@@ -307,6 +307,9 @@ static void pmsg_append(u32 tag0, u32 tag1, u64 value)
 static unsigned long hw_fb_ready;
 static void fb_band(unsigned y, u32 word)
 {
+	/* Bands are off: the screen carries the live text trail instead. */
+	(void)y; (void)word;
+	return;
 	if (!hw_fb_ready) return;
 	volatile u32 *fb = (volatile u32 *)(uintptr_t)hw_fb_ready;
 	u32 *row = (u32 *)((unsigned char *)fb + (unsigned long)y * 4320UL);
@@ -1411,10 +1414,17 @@ void shim_main(const void *dtb_ptr)
 										if (((c >= 1 && c <= 0xFFFF) || (c >> 56) == 0xC0) && c != last) {
 											last = c;
 											pmsg_append(0x4330334dU, 0x00004252U, c); /* "M30CRB" */
+											if ((c >> 56) == 0xC0) {
+												fb_text_hex(0, "ESR", (c >> 24) & 0x3FFFFFFFULL);
+												fb_text_hex(1, "FAR", (c & 0xFFFFFFULL) << 12);
+											} else {
+												fb_text_hex(0, "CRB", c);
+											}
 										}
 										if (h != last_hb && (last_hb == ~0ULL || h != ~0ULL)) {
 											last_hb = h;
 											pmsg_append(0x4830334dU, 0x00005442U, h); /* "M30HBT" */
+											fb_text_hex(2, "HBT", h);
 										}
 										if (c == 64)
 											break;
