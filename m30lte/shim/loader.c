@@ -1433,6 +1433,33 @@ void shim_main(const void *dtb_ptr)
 										}
 										delay_ms(10);
 									}
+									/* Did loader_live move or get reused?  Scan the
+									 * kernel's RAM window for the magic and report each
+									 * copy with its page, crumb and heartbeat. */
+									{
+										u64 a, hits = 0;
+										for (a = phys_base; a < phys_base + 0x8000000ULL && hits < 4; a += 8) {
+											volatile u64 *q = (volatile u64 *)(uintptr_t)a;
+											u64 cr, hh;
+											if (q[0] != 0x214556494c554e58ULL)
+												continue;
+											__asm__ volatile("dc civac, %0" :: "r"(q) : "memory");
+											__asm__ volatile("dc civac, %0" :: "r"(q + 12) : "memory");
+											__asm__ volatile("dc civac, %0" :: "r"(q + 1) : "memory");
+											__asm__ volatile("dsb sy" ::: "memory");
+											cr = q[12];
+											hh = q[1];
+											pmsg_append(0x4330334dU, 0x00004e41U, /* "M30CAN" */
+											    (((a - phys_base) >> 12) & 0xffff) |
+											    ((cr & 0xffff) << 16) |
+											    ((hh & 0xffff) << 32) |
+											    (hits << 48));
+											hits++;
+										}
+										pmsg_append(0x4330334dU, 0x00004843U, /* "M30CHC" */
+										    hits | ((g_live_pa ? 1ULL : 0ULL) << 8) |
+										    (((u64)(*crumb) & 0xffff) << 16));
+									}
 									if (!log_pa) {
 										/* Nothing usable: report what the fields held. */
 										pmsg_append(0x4c30334dU, 0x00005347U, /* "M30LGS" */
