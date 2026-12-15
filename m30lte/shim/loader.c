@@ -1380,7 +1380,14 @@ void shim_main(const void *dtb_ptr)
 									__asm__ volatile("dc civac, %0" :: "r"(logp) : "memory");
 									__asm__ volatile("dc civac, %0" :: "r"(lenp) : "memory");
 									__asm__ volatile("dsb sy" ::: "memory");
-									if (*logp && *lenp) {
+									/* The fields can already be stale, so only accept a
+									 * pointer that is really in the kernel's virtual
+									 * window; otherwise log_pa would be garbage and the
+									 * cache maintenance below would fault. */
+									if (*logp >= KERNEL_VIRT_BASE &&
+									    *logp < KERNEL_VIRT_BASE + win_size &&
+									    *lenp >= KERNEL_VIRT_BASE &&
+									    *lenp < KERNEL_VIRT_BASE + win_size) {
 										log_pa = *logp - slide;
 										len_pa = *lenp - slide;
 									}
@@ -1417,16 +1424,21 @@ void shim_main(const void *dtb_ptr)
 										__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)len_pa) : "memory");
 										__asm__ volatile("dsb sy" ::: "memory");
 										len = *(volatile u32 *)(uintptr_t)len_pa;
+										if (len > 0x200000u)
+											len = 0;
 										ring = len > 0x40000u;
 										if (ring) {
 											volatile u64 *rap = (volatile u64 *)(uintptr_t)(g_live_pa + 32);
 											__asm__ volatile("dc civac, %0" :: "r"(rap) : "memory");
 											__asm__ volatile("dsb sy" ::: "memory");
-											if (*rap) {
+											if (*rap >= KERNEL_VIRT_BASE &&
+											    *rap < KERNEL_VIRT_BASE + win_size) {
 												u64 ra_pa = *rap - slide;
 												__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)ra_pa) : "memory");
 												__asm__ volatile("dsb sy" ::: "memory");
 												ring_at = *(volatile u32 *)(uintptr_t)ra_pa;
+												if (ring_at >= 0x100000u)
+													ring_at = 0;
 											}
 										}
 										total = ring ? 0x100000u : len;
