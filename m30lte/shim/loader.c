@@ -1370,8 +1370,20 @@ void shim_main(const void *dtb_ptr)
 								if (m3 == 0x334556494c554e58ULL &&
 								    m4 == 0x344556494c554e58ULL) {
 									volatile u64 *hb = (volatile u64 *)(uintptr_t)(g_live_pa + 8);
+									/* XNU's console log, to read it back too: loader_live.log and
+									 * .log_len are kernel VAs, so translate with the same slide. */
+									volatile u64 *logp = (volatile u64 *)(uintptr_t)(g_live_pa + 16);
+									volatile u64 *lenp = (volatile u64 *)(uintptr_t)(g_live_pa + 24);
+									u64 log_pa = 0, len_pa = 0;
 									u64 last = ~0ULL, last_hb = ~0ULL;
 									int i;
+									__asm__ volatile("dc civac, %0" :: "r"(logp) : "memory");
+									__asm__ volatile("dc civac, %0" :: "r"(lenp) : "memory");
+									__asm__ volatile("dsb sy" ::: "memory");
+									if (*logp && *lenp) {
+										log_pa = *logp - slide;
+										len_pa = *lenp - slide;
+									}
 									for (i = 0; i < 6000; i++) {
 										u64 c, h;
 										__asm__ volatile("dc civac, %0" :: "r"(crumb) : "memory");
@@ -1394,6 +1406,56 @@ void shim_main(const void *dtb_ptr)
 										if (c == 64)
 											break;
 										delay_ms(10);
+									}
+									/* Dump the tail of XNU's console log as "M30LOG"
+									 * records (8 text bytes each) so the kernel's own
+									 * messages, not just the crumb, come back. */
+									if (log_pa && len_pa) {
+										u32 len, ring_at = 0, total, end, n, base;
+										int ring, j, wb = 0;
+										u64 word = 0;
+										__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)len_pa) : "memory");
+										__asm__ volatile("dsb sy" ::: "memory");
+										len = *(volatile u32 *)(uintptr_t)len_pa;
+										ring = len > 0x40000u;
+										if (ring) {
+											volatile u64 *rap = (volatile u64 *)(uintptr_t)(g_live_pa + 32);
+											__asm__ volatile("dc civac, %0" :: "r"(rap) : "memory");
+											__asm__ volatile("dsb sy" ::: "memory");
+											if (*rap) {
+												u64 ra_pa = *rap - slide;
+												__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)ra_pa) : "memory");
+												__asm__ volatile("dsb sy" ::: "memory");
+												ring_at = *(volatile u32 *)(uintptr_t)ra_pa;
+											}
+										}
+										total = ring ? 0x100000u : len;
+										end = ring ? ring_at : len;
+										base = ring ? 0x40000u : 0;
+										n = end < 2048u ? end : 2048u;
+										if (n) {
+											if (ring) {
+												u32 a;
+												for (a = 0; a < total; a += 64)
+													__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)(log_pa + base + a)) : "memory");
+											} else {
+												u64 a, s = (u64)(end - n) & ~63ULL;
+												for (a = s; a < end; a += 64)
+													__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)(log_pa + a)) : "memory");
+											}
+											__asm__ volatile("dsb sy" ::: "memory");
+											for (j = 0; j < (int)n; j++) {
+												u32 idx = ring ? (end + total - n + (u32)j) % total : end - n + (u32)j;
+												word |= (u64)(*(volatile unsigned char *)(uintptr_t)(log_pa + base + idx)) << (8 * wb);
+												if (++wb == 8) {
+													pmsg_append(0x4c30334dU, 0x0000474fU, word); /* "M30LOG" */
+													word = 0;
+													wb = 0;
+												}
+											}
+											if (wb)
+												pmsg_append(0x4c30334dU, 0x0000474fU, word);
+										}
 									}
 								} else {
 									log_line("[shim] live layout mismatch, no crumb watch");
