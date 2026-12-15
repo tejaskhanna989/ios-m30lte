@@ -1388,8 +1388,8 @@ void shim_main(const void *dtb_ptr)
 									    *logp < KERNEL_VIRT_BASE + win_size &&
 									    *lenp >= KERNEL_VIRT_BASE &&
 									    *lenp < KERNEL_VIRT_BASE + win_size) {
-										log_pa = *logp - slide;
-										len_pa = *lenp - slide;
+										log_pa = *logp + slide;
+										len_pa = *lenp + slide;
 									}
 									for (i = 0; i < 6000; i++) {
 										u64 c, h;
@@ -1433,7 +1433,7 @@ void shim_main(const void *dtb_ptr)
 											__asm__ volatile("dsb sy" ::: "memory");
 											if (*rap >= KERNEL_VIRT_BASE &&
 											    *rap < KERNEL_VIRT_BASE + win_size) {
-												u64 ra_pa = *rap - slide;
+												u64 ra_pa = *rap + slide;
 												__asm__ volatile("dc civac, %0" :: "r"((void *)(uintptr_t)ra_pa) : "memory");
 												__asm__ volatile("dsb sy" ::: "memory");
 												ring_at = *(volatile u32 *)(uintptr_t)ra_pa;
