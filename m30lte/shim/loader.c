@@ -1088,7 +1088,10 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(slot_pa + 32) = hw_fb_ready;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 40) = 4320;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 72) = SHIM_DECON_BASE;
-				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = (u64)(uintptr_t)g_trace;
+				/* trace page disabled: enabling it broke the QEMU boot
+				 * (XNU stopped before its first checkpoint) - see the
+				 * report.  slot[10] stays 0 so loader_trace does nothing. */
+				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = 0;
 				__asm__ volatile("dsb sy" ::: "memory");
 			}
 		}
