@@ -675,20 +675,22 @@ loader_checkpoint(uint64_t n)
 	uintptr_t end, a, start;
 
 	loader_live.crumb = n;
-	/* m30lte observer: publish crumb to PoC so a non-coherent watching
-	 * core (loader A53 observer, caches off) sees progress, not stale RAM. */
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.crumb) : "memory");
+	/* m30lte observer: publish to PoC for a non-coherent watching core
+	 * (loader A53 observer).  Clean AND invalidate, not just clean: a clean
+	 * line left in this core's cache can be evicted later with an older
+	 * value and overwrite the newer one in RAM (the trail showed exactly
+	 * that: a checkpoint went back to an earlier number). */
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_live.crumb) : "memory");
 	/* Same for the log's pointers and its most recent text: the watcher
-	 * cannot translate the pointers or read the tail otherwise (the lines
-	 * are dirty in this core's cache and never cleaned on the normal path). */
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.log) : "memory");
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.log_len) : "memory");
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_log_len) : "memory");
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_log_ring_at) : "memory");
+	 * cannot translate the pointers or read the tail otherwise. */
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_live.log) : "memory");
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_live.log_len) : "memory");
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_log_len) : "memory");
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_log_ring_at) : "memory");
 	end = (uintptr_t)loader_log + loader_log_len;
 	start = end > 1024 ? end - 1024 : (uintptr_t)loader_log;
 	for (a = start & ~(uintptr_t)63; a < end; a += 64) {
-		__asm__ volatile ("dc cvac, %0" :: "r"((void *)a) : "memory");
+		__asm__ volatile ("dc civac, %0" :: "r"((void *)a) : "memory");
 	}
 	__asm__ volatile ("dsb sy" ::: "memory");
 	if (loader_stub_slot[2] == n) {
@@ -989,7 +991,7 @@ hakios_sleep_alive(bool feed)
 	if (feed) {
 		hv_wdt_feed();
 		loader_live.heartbeat++;
-		__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.heartbeat) : "memory");
+		__asm__ volatile ("dc civac, %0" :: "r"(&loader_live.heartbeat) : "memory");
 		__asm__ volatile ("dsb sy" ::: "memory");
 	}
 	return loader_live.stop != 0;
@@ -1007,7 +1009,7 @@ hv_wdt_pet(__unused thread_call_param_t p0, __unused thread_call_param_t p1)
 	} else {
 		memory_short();
 	}
-	__asm__ volatile ("dc cvac, %0" :: "r"(&loader_live.heartbeat) : "memory");
+	__asm__ volatile ("dc civac, %0" :: "r"(&loader_live.heartbeat) : "memory");
 	__asm__ volatile ("dsb sy" ::: "memory");
 #if HAS_STD_PAC
 	if (loader_live.heartbeat == 1) {
