@@ -692,7 +692,11 @@ loader_trace(uint64_t n)
 		return;
 	}
 	trace_busy = true;
-	base = (volatile uint64_t *)(uintptr_t)trace_page;
+	/* The bootstrap 1:1 (TTBR0) alias is torn down when XNU's pmap takes
+	 * over - writing through it was a translation fault at FAR 0x80086080.
+	 * Use the kernel's (TTBR1) alias instead: virt = phys - slot[3], the
+	 * same offset static_kvtophys() uses. */
+	base = (volatile uint64_t *)(uintptr_t)(trace_page - loader_stub_slot[3]);
 	seq = base[0] + 1;
 	e = base + 8 + (seq & 31) * 4;
 	mpidr = __builtin_arm_rsr64("MPIDR_EL1") & 0xffffff;
