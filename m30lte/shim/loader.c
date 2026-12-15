@@ -60,6 +60,7 @@ extern unsigned char stub_stack_top[];
 extern unsigned char stub_text_lo[];
 extern unsigned char stub_text_hi[];
 extern unsigned char stub_fb_base[];
+extern unsigned char stub_pstore[];
 __attribute__((used)) u64 observer_alive;
 __attribute__((aligned(16))) unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
@@ -1069,6 +1070,7 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_lo - base)) = vm_lo + slide;
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_text_hi - base)) = vm_hi + slide;
 				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_fb_base - base)) = SHIM_FB_BASE;
+				*(volatile u64 *)(uintptr_t)(stub_pa + ((unsigned long)(uintptr_t)stub_pstore - base)) = PSTORE_SLOT_PA;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 8) = stub_pa;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 16) = 0;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 24) = slide;

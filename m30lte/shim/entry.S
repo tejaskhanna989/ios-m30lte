@@ -469,6 +469,79 @@ __return_stub_start:
 	adr	x9, stub_stack_top
 	ldr	x10, [x9]
 	mov	sp, x10
+	/* Persist the kernel log handed over in x2 (PA) / x3 (len) at
+	 * pstore+0x2000, leaving the live pmsg record intact: marker, length
+	 * and text, mirrored in the second ramoops record, then the record
+	 * size is raised to cover it. */
+	adr	x9, stub_pstore
+	ldr	x9, [x9]
+	cbz	x9, 30f
+	cbz	x3, 30f
+	mov	x16, #0x1f00
+	cmp	x3, x16
+	csel	x16, x3, x16, lo		/* x16 = n */
+	add	x10, x9, #0x2000		/* main data */
+	sub	x11, x10, #0x4000		/* mirror data */
+	mov	w12, #0x334d
+	movk	w12, #0x304b, lsl #16		/* "M30K" */
+	mov	w13, #0x524c			/* "LR" */
+	str	w12, [x10]
+	str	w13, [x10, #4]
+	str	w16, [x10, #8]
+	str	w12, [x11]
+	str	w13, [x11, #4]
+	str	w16, [x11, #8]
+	mov	x14, #0
+31:	ldrb	w17, [x2, x14]
+	strb	w17, [x10, x14]
+	strb	w17, [x11, x14]
+	add	x14, x14, #1
+	cmp	x14, x16
+	b.lo	31b
+	/* header: signature (if absent) and size >= 0x200c + n */
+	mov	w12, #0x4244
+	movk	w12, #0x4347, lsl #16		/* "DBGC" */
+	mov	w15, w16
+	add	w15, w15, #0x2000
+	add	w15, w15, #0xc
+	ldr	w13, [x9]
+	cmp	w13, w12
+	b.eq	32f
+	str	w12, [x9]
+	str	wzr, [x9, #4]
+32:	ldr	w13, [x9, #8]
+	cmp	w13, w15
+	csel	w13, w15, w13, lo
+	str	w13, [x9, #8]
+	sub	x17, x9, #0x4000
+	ldr	w13, [x17]
+	cmp	w13, w12
+	b.eq	33f
+	str	w12, [x17]
+	str	wzr, [x17, #4]
+33:	ldr	w13, [x17, #8]
+	cmp	w13, w15
+	csel	w13, w15, w13, lo
+	str	w13, [x17, #8]
+	/* clean headers and text of both records */
+	dc	cvac, x9
+	dc	cvac, x17
+	add	x14, x10, x16
+	add	x14, x14, #12
+	mov	x13, x10
+34:	dc	cvac, x13
+	add	x13, x13, #64
+	cmp	x13, x14
+	b.lo	34b
+	add	x14, x11, x16
+	add	x14, x14, #12
+	mov	x13, x11
+35:	dc	cvac, x13
+	add	x13, x13, #64
+	cmp	x13, x14
+	b.lo	35b
+	dsb	sy
+30:
 	/* ELR region band (y2180) */
 	adr	x9, stub_text_lo
 	ldr	x10, [x9]
@@ -552,6 +625,9 @@ stub_text_hi:
 	.quad	0
 	.globl	stub_fb_base
 stub_fb_base:
+	.quad	0
+	.globl	stub_pstore
+stub_pstore:
 	.quad	0
 	.globl	__return_stub_end
 __return_stub_end:
