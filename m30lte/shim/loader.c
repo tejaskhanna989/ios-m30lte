@@ -66,7 +66,7 @@ __attribute__((aligned(16))) unsigned char observer_stack[16384]; /* asm-referen
 static u64 g_live_pa;
 /* Coherent trace ring written by XNU through the 1:1 bootstrap mapping and
  * read here at the same physical address (never reused by the kernel). */
-__attribute__((aligned(4096))) static volatile u8 g_trace[4096];
+__attribute__((aligned(64))) static volatile u8 g_trace[2048];
 
 #define PSCI_VERSION_fn 0x84000000UL
 #define PSCI_CPU_ON_fn  0xC4000003UL
@@ -1551,7 +1551,7 @@ void shim_main(const void *dtb_ptr)
 										if (head > 0 && head <= (1ULL << 40)) {
 											first = head > 31 ? head - 31 : 1;
 											for (sq = first; sq <= head; sq++) {
-												volatile u64 *e = tp + 8 + (sq & 31) * 8;
+												volatile u64 *e = tp + 8 + (sq & 31) * 4;
 												__asm__ volatile("dc civac, %0" :: "r"(e) : "memory");
 												__asm__ volatile("dc civac, %0" :: "r"(e + 3) : "memory");
 												__asm__ volatile("dsb sy" ::: "memory");

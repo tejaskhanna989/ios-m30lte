@@ -694,14 +694,14 @@ loader_trace(uint64_t n)
 	trace_busy = true;
 	base = (volatile uint64_t *)(uintptr_t)trace_page;
 	seq = base[0] + 1;
-	e = base + 8 + (seq & 31) * 8;
+	e = base + 8 + (seq & 31) * 4;
 	mpidr = __builtin_arm_rsr64("MPIDR_EL1") & 0xffffff;
 	e[0] = seq;
 	e[1] = n;
 	e[2] = mpidr;
 	e[3] = ~seq;
 	base[0] = seq;
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < 4; i++) {
 		__asm__ volatile ("dc civac, %0" :: "r"((void *)(e + i)) : "memory");
 	}
 	__asm__ volatile ("dc civac, %0" :: "r"((void *)base) : "memory");
