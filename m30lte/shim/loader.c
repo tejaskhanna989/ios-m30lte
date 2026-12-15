@@ -1412,6 +1412,21 @@ void shim_main(const void *dtb_ptr)
 										}
 										if (c == 64)
 											break;
+										/* The pointers are cleaned by the kernel at
+										 * its checkpoints: retry until they are
+										 * readable, then keep them. */
+										if (!log_pa && (i % 100) == 99) {
+											__asm__ volatile("dc civac, %0" :: "r"(logp) : "memory");
+											__asm__ volatile("dc civac, %0" :: "r"(lenp) : "memory");
+											__asm__ volatile("dsb sy" ::: "memory");
+											if (*logp >= KERNEL_VIRT_BASE &&
+											    *logp < KERNEL_VIRT_BASE + win_size &&
+											    *lenp >= KERNEL_VIRT_BASE &&
+											    *lenp < KERNEL_VIRT_BASE + win_size) {
+												log_pa = *logp + slide;
+												len_pa = *lenp + slide;
+											}
+										}
 										delay_ms(10);
 									}
 									/* Dump the tail of XNU's console log as "M30LOG"
