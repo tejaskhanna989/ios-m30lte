@@ -1406,7 +1406,9 @@ void shim_main(const void *dtb_ptr)
 										 * checkpoint the crumb line can be reused
 										 * and read as garbage, which must not stop
 										 * the watch (later checkpoints overwrite it). */
-										if (c >= 1 && c <= 0xFFFF && c != last) {
+										/* Checkpoints, and the packed exception marker
+										 * ESR<<24|FAR page with a 0xC0 top byte. */
+										if (((c >= 1 && c <= 0xFFFF) || (c >> 56) == 0xC0) && c != last) {
 											last = c;
 											pmsg_append(0x4330334dU, 0x00004252U, c); /* "M30CRB" */
 										}

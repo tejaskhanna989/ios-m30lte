@@ -1616,11 +1616,11 @@ diff --git a/osfmk/arm64/sleh.c b/osfmk/arm64/sleh.c
  #endif
  	bool is_user = PSR64_IS_USER(get_saved_state_cpsr(state));
  
-+	/* hakios: make a kernel exception visible on the m30lte crumb channel */
++	/* hakios: make a kernel exception visible on the m30lte crumb channel,
++	 * one marker so that sampling cannot lose the ESR or the FAR. */
 +	extern void loader_checkpoint(uint64_t n);
-+	loader_checkpoint(0xE000 | (((esr >> 26) & 0x3f) << 6) | (esr & 0x3f));
-+	loader_checkpoint(0xF000 | (((uint64_t)far >> 12) & 0xfff));
-+	loader_checkpoint(0xD000 | (((uint64_t)get_saved_state_pc(state) >> 2) & 0xfff));
++	loader_checkpoint(0xC000000000000000ULL |
++	    ((uint64_t)(esr & 0x3FFFFFFF) << 24) | (((uint64_t)far >> 12) & 0xFFFFFF));
 +
 +	if (is_user && class != ESR_EC_SVC_64) {
 +		/* hakios: the first user-mode faults, on one line each, before they become signals */
