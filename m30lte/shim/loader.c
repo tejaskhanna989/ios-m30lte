@@ -64,9 +64,7 @@ extern unsigned char stub_pstore[];
 __attribute__((used)) u64 observer_alive;
 __attribute__((aligned(16))) unsigned char observer_stack[16384]; /* asm-referenced, like shim_kernel_stack */
 static u64 g_live_pa;
-/* Coherent trace ring written by XNU through the 1:1 bootstrap mapping and
- * read here at the same physical address (never reused by the kernel). */
-__attribute__((aligned(64))) static volatile u8 g_trace[2048];
+static u64 g_trace_va;
 
 #define PSCI_VERSION_fn 0x84000000UL
 #define PSCI_CPU_ON_fn  0xC4000003UL
@@ -1025,7 +1023,13 @@ void shim_main(const void *dtb_ptr)
 	if (!g_live_pa)
 		g_live_pa = find_loader_live_pa(kernel, kernel_size, slide);
 	log_hex("[shim] live_pa=", g_live_pa);
-	log_hex("[shim] trace_pa=", (u64)(uintptr_t)g_trace);
+	{
+		/* The ring goes in loader_log's unused tail (max log_len is 0x140000 of
+		 * 0x180000), so the kernel writes it through a VA it already owns. */
+		u64 lp = find_kernel_symbol_pa(kernel, kernel_size, "_loader_log", slide);
+		if (lp) g_trace_va = (lp - slide) + 0x17F000ULL;
+	}
+	log_hex("[shim] trace_va=", g_trace_va);
 	{
 		u64 rd_pa, rd_size, dt_pa, ba_pa2;
 		const struct mach_header_64 *mh = (const struct mach_header_64 *)kernel;
@@ -1088,9 +1092,8 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(slot_pa + 32) = hw_fb_ready;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 40) = 4320;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 72) = SHIM_DECON_BASE;
-				/* trace page: XNU reaches it through the persistent
-				 * kernel (TTBR1) alias, not the bootstrap 1:1 one. */
-				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = (u64)(uintptr_t)g_trace;
+				/* trace ring VA inside loader_log's unused tail. */
+				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = g_trace_va;
 				__asm__ volatile("dsb sy" ::: "memory");
 			}
 		}
@@ -1545,7 +1548,7 @@ void shim_main(const void *dtb_ptr)
 									}
 									/* Coherent trace ring: the last records XNU wrote to the dedicated page. */
 									{ 
-										volatile u64 *tp = (volatile u64 *)(uintptr_t)g_trace;
+										volatile u64 *tp = (volatile u64 *)(uintptr_t)(g_trace_va ? g_trace_va + slide : 0);
 										u64 head, sq, first;
 										__asm__ volatile("dc civac, %0" :: "r"(tp) : "memory");
 										__asm__ volatile("dsb sy" ::: "memory");
