@@ -1027,7 +1027,16 @@ void shim_main(const void *dtb_ptr)
 		/* The ring goes in loader_log's unused tail (max log_len is 0x140000 of
 		 * 0x180000), so the kernel writes it through a VA it already owns. */
 		u64 lp = find_kernel_symbol_pa(kernel, kernel_size, "_loader_log", slide);
-		if (lp) g_trace_va = (lp - slide) + 0x17F000ULL;
+		if (lp) {
+			g_trace_va = (lp - slide) + 0x17F000ULL;
+		} else if (g_live_pa) {
+			/* no symtab entry: take the log VA from loader_live itself */
+			volatile u64 *lvp = (volatile u64 *)(uintptr_t)(g_live_pa + 16);
+			__asm__ volatile("dc civac, %0" :: "r"(lvp) : "memory");
+			__asm__ volatile("dsb sy" ::: "memory");
+			if (*lvp >= KERNEL_VIRT_BASE && *lvp < KERNEL_VIRT_BASE + win_size)
+				g_trace_va = *lvp + 0x17F000ULL;
+		}
 	}
 	log_hex("[shim] trace_va=", g_trace_va);
 	{
