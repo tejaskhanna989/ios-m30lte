@@ -379,7 +379,7 @@ loader_log_linearize(void)
  * scratch words the start.s progress painter uses to save x0-x2, and the
  * DE-CON trigger to kick after painting }. See start.s.
  */
-extern uint64_t loader_stub_slot[10];
+extern uint64_t loader_stub_slot[11];
 
 /*
  * For a loader that watches from another processor core while the kernel runs (it starts the
@@ -669,11 +669,52 @@ loader_return(void)
 }
 
 /* Bring-up aid: stop here if the loader asked for checkpoint n. */
+/*
+ * Coherent trace ring, at the physical page the loader put in
+ * loader_stub_slot[10] and mapped 1:1 by the bootstrap V=P tables.  Unlike
+ * loader_live it is not kernel data and nothing else reuses it:
+ *   [0] head (sequence), then 32 records of 64 bytes:
+ *   { sequence, value, MPIDR, ~sequence } - the last is the commit marker.
+ */
+static uint64_t trace_page;
+static bool     trace_busy;
+
+static void
+loader_trace(uint64_t n)
+{
+	volatile uint64_t *base, *e;
+	uint64_t seq, mpidr;
+
+	if (!trace_page) {
+		trace_page = loader_stub_slot[10];
+	}
+	if (!trace_page || trace_busy) {
+		return;
+	}
+	trace_busy = true;
+	base = (volatile uint64_t *)(uintptr_t)trace_page;
+	seq = base[0] + 1;
+	e = base + 8 + (seq & 31) * 8;
+	mpidr = __builtin_arm_rsr64("MPIDR_EL1") & 0xffffff;
+	e[0] = seq;
+	e[1] = n;
+	e[2] = mpidr;
+	e[3] = ~seq;
+	base[0] = seq;
+	for (int i = 0; i < 8; i++) {
+		__asm__ volatile ("dc civac, %0" :: "r"((void *)(e + i)) : "memory");
+	}
+	__asm__ volatile ("dc civac, %0" :: "r"((void *)base) : "memory");
+	__asm__ volatile ("dsb sy" ::: "memory");
+	trace_busy = false;
+}
+
 void
 loader_checkpoint(uint64_t n)
 {
 	uintptr_t end, a, start;
 
+	loader_trace(n);
 	loader_live.crumb = n;
 	/* m30lte observer: publish to PoC for a non-coherent watching core
 	 * (loader A53 observer).  Clean AND invalidate, not just clean: a clean

@@ -1741,7 +1741,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
  #else
  	and		x0, x15, #0xFF						// CPU number is in MPIDR Affinity Level 0
  #endif
-@@ -243,40 +267,181 @@ LEXT(_start)
+@@ -243,40 +267,182 @@ LEXT(_start)
  	.global	EXT(LowExceptionVectorBase)
  LEXT(LowExceptionVectorBase)
  	/* EL1 SP 0 */
@@ -1849,6 +1849,7 @@ diff --git a/osfmk/arm64/start.s b/osfmk/arm64/start.s
 +	.quad	0						// progress painter's saved x1
 +	.quad	0						// progress painter's saved x2
 +	.quad	0						// progress bar: DE-CON trigger PA (0 = none)
++	.quad	0						// coherent trace page PA (0 = none)
 +
 +#if defined(GENERIC_PSCI_SMP)
 +/*
