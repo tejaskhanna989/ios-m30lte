@@ -1101,8 +1101,10 @@ void shim_main(const void *dtb_ptr)
 				*(volatile u64 *)(uintptr_t)(slot_pa + 32) = hw_fb_ready;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 40) = 4320;
 				*(volatile u64 *)(uintptr_t)(slot_pa + 72) = SHIM_DECON_BASE;
-				/* trace ring VA inside loader_log's unused tail. */
-				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = g_trace_va;
+				/* Trace ring disabled: the assumed loader_log tail holds other
+				 * live kernel data (see the 2026-12-16 memory dump), so writing
+				 * there is unsafe until an explicit pmap mapping exists. */
+				*(volatile u64 *)(uintptr_t)(slot_pa + 80) = 0;
 				__asm__ volatile("dsb sy" ::: "memory");
 			}
 		}
