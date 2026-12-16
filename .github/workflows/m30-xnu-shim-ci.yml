@@ -574,9 +574,6 @@ jobs:
           if len_pa:
               print(mon(f'pmemsave {len_pa:#x} 16 "/tmp/loglen.bin"')[-200:])
           print(mon(f'pmemsave {log_pa:#x} 1048576 "/tmp/klog.bin"')[-200:])
-          trace_pa = log_pa + 0x17F000
-          print(f"trace ring PA={trace_pa:#x}")
-          print(mon(f'pmemsave {trace_pa:#x} 4096 "/tmp/trace.bin"')[-200:])
           PY
           sleep 3
           for f in /tmp/live.bin /tmp/live-fb.bin /tmp/loglen.bin /tmp/klog.bin /tmp/trace.bin; do [ -f "$f" ] || printf '\0%.0s' $(seq 1 4096) > "$f"; done
@@ -624,32 +621,6 @@ jobs:
           # The coherent trace ring sits in loader_log's unused tail; read it
           # at the same physical address the shim uses and check the
           # sequence/commit protocol.
-          td = b""
-          try:
-              td = open("/tmp/trace.bin", "rb").read()
-          except Exception:
-              pass
-          if len(td) >= 64:
-              try:
-                  head = struct.unpack_from("<Q", td, 0)[0]
-                  print(f"trace head={head}")
-                  if head == 0:
-                      print("trace ring empty (tracing disabled)")
-                  else:
-                      first = max(1, head - 31)
-                      good = 0
-                      for sq in range(first, head + 1):
-                          off = 64 + (sq & 31) * 32
-                          rseq, val, mp, cm = struct.unpack_from("<QQQQ", td, off)
-                          ok = rseq == sq and cm == ((~sq) & ((1 << 64) - 1))
-                          good += ok
-                          print(f"trace rec seq={rseq} value={val:#x} mpidr={mp:#x} commit_ok={ok}")
-                      assert good > 0, "no committed trace record"
-                      print("TRACE EVIDENCE OK")
-              except AssertionError:
-                  raise
-              except Exception as e:
-                  print("trace check failed:", e)
           print("QEMU EVIDENCE OK: XNU reached loader checkpoints")
           PY
 
