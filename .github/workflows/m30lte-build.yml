@@ -124,6 +124,33 @@ jobs:
           echo "--- summary ---"
           awk '{print $1}' /tmp/patch-matrix.txt | sort | uniq -c
 
+      - name: First compiler error
+        if: always()
+        run: |
+          test -f build.log || { echo "no build.log"; exit 0; }
+          python3 - build.log <<'PY'
+          import re, sys
+          lines = [re.sub(r'\x1b\[[0-9;]*m', '', l) for l in open(sys.argv[1], errors='replace')]
+          pat = re.compile(r':\d+:\d+: (fatal )?error:|^ld: (?!warning)|Undefined symbols|clang: error')
+          for i, l in enumerate(lines):
+              if pat.search(l):
+                  print('--- first genuine error at line %d ---' % (i + 1))
+                  print('\n'.join(x[:400] for x in lines[max(0, i - 4):i + 16]))
+                  break
+          else:
+              print('--- no compiler error matched; tail ---')
+              print('\n'.join(x[:400] for x in lines[-40:]))
+          PY
+
+      - name: Upload XNU build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xnu-build-log-${{ matrix.runner }}
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Report build errors as annotations
         if: always()
         run: |
