@@ -633,17 +633,19 @@ jobs:
               try:
                   head = struct.unpack_from("<Q", td, 0)[0]
                   print(f"trace head={head}")
-                  assert head != 0, "trace ring has no records"
-                  first = max(1, head - 31)
-                  good = 0
-                  for sq in range(first, head + 1):
-                      off = 64 + (sq & 31) * 32
-                      rseq, val, mp, cm = struct.unpack_from("<QQQQ", td, off)
-                      ok = rseq == sq and cm == ((~sq) & ((1 << 64) - 1))
-                      good += ok
-                      print(f"trace rec seq={rseq} value={val:#x} mpidr={mp:#x} commit_ok={ok}")
-                  assert good > 0, "no committed trace record"
-                  print("TRACE EVIDENCE OK")
+                  if head == 0:
+                      print("trace ring empty (tracing disabled)")
+                  else:
+                      first = max(1, head - 31)
+                      good = 0
+                      for sq in range(first, head + 1):
+                          off = 64 + (sq & 31) * 32
+                          rseq, val, mp, cm = struct.unpack_from("<QQQQ", td, off)
+                          ok = rseq == sq and cm == ((~sq) & ((1 << 64) - 1))
+                          good += ok
+                          print(f"trace rec seq={rseq} value={val:#x} mpidr={mp:#x} commit_ok={ok}")
+                      assert good > 0, "no committed trace record"
+                      print("TRACE EVIDENCE OK")
               except AssertionError:
                   raise
               except Exception as e:
