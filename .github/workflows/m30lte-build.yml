@@ -101,6 +101,29 @@ jobs:
           set -o pipefail
           bash build.sh 2>&1 | tee ../build.log
 
+      - name: Patch audit matrix
+        if: always()
+        run: |
+          set +e
+          : > /tmp/patch-matrix.txt
+          if [ -d dxb/xnu ]; then
+            cd dxb/xnu
+            for PATCH in ../patches/*.patch; do
+              NAME=$(basename "$PATCH")
+              if ERR=$(git apply --check "$PATCH" 2>&1); then
+                echo "SKIPPED $NAME :: $ERR" | tee -a /tmp/patch-matrix.txt
+              elif git apply --reverse --check "$PATCH" >/dev/null 2>&1; then
+                echo "APPLIED $NAME" | tee -a /tmp/patch-matrix.txt
+              else
+                echo "UNKNOWN $NAME" | tee -a /tmp/patch-matrix.txt
+              fi
+            done
+          else
+            echo "no dxb/xnu tree" | tee /tmp/patch-matrix.txt
+          fi
+          echo "--- summary ---"
+          awk '{print $1}' /tmp/patch-matrix.txt | sort | uniq -c
+
       - name: Report build errors as annotations
         if: always()
         run: |
