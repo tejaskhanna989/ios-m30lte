@@ -18,9 +18,15 @@ on:
       - 'uboot-m30lte/tests/test_m30_bootimg.py'
       - 'uboot-m30lte/tests/test_samsung_segment.py'
   workflow_dispatch:
+    inputs:
+      kernel_run_id:
+        description: 'Reuse the kernelcache from this run id (skips the macOS build)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: m30-xnu-shim-${{ github.ref }}
@@ -176,7 +182,7 @@ jobs:
     name: Build HakiOS kernel (xnu-12377, plain arm64)
     # kernel/build.sh needs an iPhoneOS SDK: Xcode on macOS provides it
     # (the Linux path requires a theos SDK that is not redistributable in CI).
-    runs-on: macos-15
+    runs-on: ${{ inputs.kernel_run_id && 'ubuntu-24.04' || 'macos-15' }}
     timeout-minutes: 90
     env:
       JOBS: '4'
@@ -193,7 +199,24 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Reuse a previous kernelcache
+        if: ${{ inputs.kernel_run_id }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          name=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.kernel_run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name | startswith("m30-xnu-kernelcache-")) | .name' | head -1)
+          test -n "$name"
+          mkdir -p "$XNU_SRC/BUILD/obj"
+          rm -rf /tmp/kc-reuse && mkdir -p /tmp/kc-reuse
+          gh run download "${{ inputs.kernel_run_id }}" -R "${{ github.repository }}" -n "$name" -D /tmp/kc-reuse
+          cp /tmp/kc-reuse/mach.development.bcm2837 "$XNU_SRC/BUILD/obj/mach.development.bcm2837"
+          ls -l "$XNU_SRC/BUILD/obj/mach.development.bcm2837"
+
       - name: Install build tools
+        if: ${{ !inputs.kernel_run_id }}
         shell: bash
         run: |
           set -euo pipefail
@@ -203,6 +226,7 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-path
 
       - name: Diagnose board discovery
+        if: ${{ !inputs.kernel_run_id }}
         shell: bash
         run: |
           set +e
@@ -220,6 +244,7 @@ jobs:
           PY
 
       - name: Build kernel (kernel/build.sh)
+        if: ${{ !inputs.kernel_run_id }}
         shell: bash
         run: |
           set +e
