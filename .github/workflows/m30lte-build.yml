@@ -48,6 +48,8 @@ jobs:
           git -C dxb checkout -q FETCH_HEAD
           cp xnu/patches-minimal/*.patch xnu/patches-minimal/*.sh dxb/patches/ 2>/dev/null || true
           python3 tools/patch_build_sh.py dxb/build.sh "$MACHINE_CONFIG"
+          python3 tools/patch_build_sh_ios.py dxb/build.sh
+          echo "XNU_TARGET=iphoneos -> SDKROOT=iphoneos (XNU_TARGET_OS_IOS)"
           ls dxb/patches
 
       - name: Deps
@@ -143,8 +145,11 @@ jobs:
         if: always()
         run: |
           test -f build.log || exit 0
-          kernel="dxb/fakeroot/System/Library/Kernels/kernel.$(echo "$KERNEL_CONFIG" | tr A-Z a-z).$(echo "$MACHINE_CONFIG" | tr A-Z a-z)"
-          if [ -f "$kernel" ]; then echo "kernel built: $kernel"; exit 0; fi
+          kc=$(echo "$KERNEL_CONFIG" | tr A-Z a-z)
+          mc=$(echo "$MACHINE_CONFIG" | tr A-Z a-z)
+          for kernel in "dxb/fakeroot/System/Library/Kernels/kernel.${kc}.${mc}" "dxb/fakeroot/mach.${kc}.${mc}"; do
+            if [ -f "$kernel" ]; then echo "kernel built: $kernel"; exit 0; fi
+          done
           python3 - build.log <<'PY'
           import re, sys
           lines = open(sys.argv[1], errors='replace').read().splitlines()
@@ -189,8 +194,9 @@ jobs:
         run: |
           mkdir -p out
           cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
+          cp dxb/fakeroot/mach.* out/ 2>/dev/null || true
           ls -la out
-          (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
+          (cd out && shasum -a 256 kernel.* mach.* > SHA256SUMS 2>/dev/null) || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -203,6 +209,7 @@ jobs:
         if: env.MACHINE_CONFIG == 'A5XELTE' || env.MACHINE_CONFIG == 'HEROLTE' || env.MACHINE_CONFIG == 'M20LTE' || env.MACHINE_CONFIG == 'M30LTE'
         run: |
           kernel="out/kernel.$(echo "$KERNEL_CONFIG" | tr A-Z a-z).$(echo "$MACHINE_CONFIG" | tr A-Z a-z)"
+          [ -f "$kernel" ] || kernel="out/mach.$(echo "$KERNEL_CONFIG" | tr A-Z a-z).$(echo "$MACHINE_CONFIG" | tr A-Z a-z)"
           test -f "$kernel"
           xcrun llvm-objdump -d --no-show-raw-insn "$kernel" > lse-scan.txt || {
             echo "::error title=LSE check::llvm-objdump failed on $kernel"; exit 1; }
