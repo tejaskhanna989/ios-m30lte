@@ -4505,3 +4505,98 @@ SPTM for M30LTE, so those files are NOT built, while non-SPTM consumers
 undefined, the evidence-backed fix is to define the SPTM-only globals in a
 non-SPTM translation unit compiled for M30LTE (real definitions, not no-op
 stubs), not to blame the macOS KDK. Verify from the actual link log first.
+
+## Physical boot test evidence archive (2026-12-17) — relocated to new-main
+
+All three pstore captures are archived under `validation/physical-boot-test/`:
+
+| Capture | pmsg SHA-256 | Bytes | Records | Panic | LS DIAG samples | "absent mobileactivationd" |
+|---|---|---|---|---|---|---|
+| 20261217-diag | b1de528713205ad401d9c2401e82d008f3152f67c12ab3c75991ccacdda515e0 | 16372 | 161 | 0 | 2 (budget 2) | 2/2 |
+| 20261217-bootcand | 597ea2e8af052939f80f2fa680f562da8ef6bcf7f0f4536eb798afb7a63e7dd1 | 16372 | 199 | 1 | 0 | 0/0 |
+| 20261217-logoonly | caac695abab47dbc335162cf0f9441eb6780609259b432f5f1917114efb32da9 | 16372 | 167 | 0 | 6 | 6/6 |
+
+Notes:
+- 20261217-bootcand contains the launchd kill record
+  (`unexpected SIGKILL of launchd (CS_KILLED), reason -- namespace 9 code 0xe`,
+  i.e. EXEC/EXEC_EXIT_REASON_WRONG_PLATFORM); the launchd WRONG_PLATFORM kill
+  was fixed by the iOS-target kernel change (commit cc76b24a / CI run 50031525404).
+- 20261217-diag and 20261217-logoonly contain no panic (launchd survived there).
+  In every diag sample, mobileactivationd is reported absent (its plist
+  declares no RunAtLoad/KeepAlive; it is launched on demand).
+- IRT (symbolication) counters grow monotonically over each capture window
+  (20261217-logoonly: csblk 1975 -> 3565, csvok 23094 -> 34203;
+  20261217-diag: csblk 2004 -> 3716, csvok 23090 -> 35396), i.e. diagnostic
+  IRT activity continued, but that does not by itself show lsd/database
+  progress.
+
+### Symbolication of the SMP traces (method + results)
+
+Method: dyld-cache dylibs were extracted from the 20H392 IPSW (image set:
+libsystem_kernel, libsystem_c, libdispatch, libxpc, Foundation, CoreServices,
+CoreServicesInternal, BackBoardServices, libsystem_pthread, libdyld, plus
+SpringBoard/UIKitCore/etc.). Trace VAs were unslid by subtracting the kernel
+slide 0x18ac8000 (per `SMP ... slide 0x18ac8000` records); each unslid
+address was matched to the owning image by __text range containment, then to
+the nearest preceding symbol. (The frame mapping was derived from the
+20261217-diag capture; the logoonly/bootcand trace text is truncated/polluted
+and yielded no additional resolvable frames.)
+
+Resolved frames (condensed, by image):
+
+- CoreServices: `-[_LSInstallProgressService performJournalRecovery]`,
+  `___43+[_LSInstallProgressService beginListening]_block_invoke`,
+  `-[_LSInstallProgressService restoreInactiveInstalls]`,
+  `__LSServerMain`, `__LSCreateRegistrationData`, `__LSFindOrRegisterBundleNode`,
+  `_XCFBundleCopyFolderURL`, `_registerApplicationWithDictionary`,
+  `-[LSDatabaseRebuildContext registerItems]:`,
+  `-[LSDatabaseBlockingFetchClient getServerStoreBlockingWithCompletionHandler:]`,
+  `___LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_THE_DATABASE_TO_FINISH_SEEDING`,
+  `__LSServer_LSRegisterICLItem`, `____LSServer_LSEnumerateAndRegisterAllBundles_block_invoke_2.768`,
+  `___registerSingleMIDict_block_invoke`, `__ZL24_LSRegisterDirectoryNode...`,
+  `__ZL21_LSRegisterBundleNode...`, `__ZL23LSDispatchRegistration...`,
+  `__LSServerCreateBundleDataAndRegister...`
+- Foundation: `-[NSXPCConnection _sendInvocation:... or _sendSelector:withProxy:...]`,
+  `-[NSXPCConnection _decodeAndInvokeMessageWithEvent:... or _sendSelector:withProxy:...]`,
+  `___NSXPCCONNECTION_IS_WAITING_FOR_A_SYNCHRONOUS_REPLY__`,
+  `___NSXPCDistantObjectSimpleMessageSend1`, `_message_handler`,
+  `__NSReadBytesFromFileWithExtendedAttributes`, `__NSReadFromFileDescriptorWithProgress`,
+  `-[NSData(NSData) initWithContentsOfFile:options:maxLength:error:]`
+- libxpc: `_xpc_connection_send_message_with_reply_sync`,
+  `__xpc_connection_call_event_handler`, `__xpc_connection_mach_event`
+- libdispatch: `__dispatch_event_loop_wait_for_ownership$VARIANT$mp`,
+  `___DISPATCH_WAIT_FOR_QUEUE__`, `__dispatch_sync_f_slow`,
+  `__dispatch_once_callout`, `__dispatch_client_callout(_4)`,
+  `__dispatch_group_wait_slow`, `__dlock_wait`, `__dispatch_lane_*`,
+  `__dispatch_mach_send_and_wait_for_reply`, `_dispatch_mach_send_with_result_and_wait_for_reply$VARIANT$mp`, `__dispatch_workloop_worker_thread`
+- BackBoardServices: `__BKSDisplayGetMainScreenInfo`, `__BKSDisplayServicesGetMainScreenInfo`,
+  `_BKSDisplayServicesStart`, `-[BKSSystemShellService initWithConfigurator:]`,
+  `-[BKSSystemShellService _activateServerConnectionWithIdleSleepInterval:]`
+- kernel/libsystem_kernel/libsystem_pthread: mach_msg trap/overwrites, `___workq_kernreturn`, `_kevent_id`, `___ulock_wait`, `__pthread_wqthread`, `_start_wqthread`, `_read`
+
+Unresolved unslid addresses (owning images not extracted): 0x1a2677a4c,
+0x1a2677db8, 0x1a2677d8c, 0x1a269c190 (VA 0x1bb13fa4c, 0x1bb13fdb8,
+0x1bb13fd8c, 0x1bb164190), 0x1a7b4b36c, 0x1a7b4fdd4, 0x1a7b46d00
+(VA 0x1c061336c, 0x1c0617dd4, 0x1c060ed00), plus a further set in the
+unslid 0x1b11dc5ec–0x1be9916ec ranges.
+
+### Interpretation (evidence only, not a lockscreen claim)
+
+- lsd main thread: `-[_LSInstallProgressService performJournalRecovery]` ->
+  `beginListening` block, then dispatch waits; lsd also shows bundle
+  registration / DB rebuild frames and a client blocked at
+  `___LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_THE_DATABASE_TO_FINISH_SEEDING`
+  / `-[LSDatabaseBlockingFetchClient getServerStoreBlockingWithCompletionHandler:]`.
+  I.e. lsd was still in the middle of the LaunchServices database rebuild/seeding
+  during the captured window.
+- SpringBoard main thread: dispatch waits + BackBoardServices shell service
+  activation frames + Foundation NSXPCConnection synchronous sends (no reply
+  observed).
+- mobileactivationd absent in every diag sample.
+- Screen observed Apple logo only at ~15 min in the latest (logo-only)
+  capture; the v68 lockscreen did not appear in the observed window.
+
+Conclusion: these captures show lsd still rebuilding the LaunchServices
+database and SpringBoard/lsd waiting for each other (DB seeding and shell
+service connection), not a kernel/patch code defect. A lockscreen claim is not
+supported by these captures.
