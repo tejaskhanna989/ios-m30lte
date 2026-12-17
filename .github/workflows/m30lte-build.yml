@@ -46,22 +46,8 @@ jobs:
           git init -q dxb
           git -C dxb fetch -q --depth 1 "$DXB_REPO" "$DXB_SHA"
           git -C dxb checkout -q FETCH_HEAD
-          cp xnu/patches/*.patch xnu/patches/*.sh dxb/patches/ 2>/dev/null || true
-          python3 - dxb/build.sh "$MACHINE_CONFIG" <<'PY'
-          import sys
-          from pathlib import Path
-          path, config = Path(sys.argv[1]), sys.argv[2]
-          old = 'ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"'
-          if config in ('A5XELTE', 'HEROLTE', 'M20LTE', 'M30LTE'):
-              new = ('ARCHS="arm64" VALID_ARCHS="arm64" OTHER_CFLAGS="-mkernel -nostdinc '
-                     '-Wno-packed -mcpu=cortex-a53 -march=armv8-a+crypto"')
-          else:
-              new = 'ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"'
-          text = path.read_text()
-          assert text.count(old) == 1, 'darwin-xnu-build firehose line changed'
-          path.write_text(text.replace(old, new))
-          print('firehose:', new)
-          PY
+          cp xnu/patches-minimal/*.patch xnu/patches-minimal/*.sh dxb/patches/ 2>/dev/null || true
+          python3 tools/patch_build_sh.py dxb/build.sh "$MACHINE_CONFIG"
           ls dxb/patches
 
       - name: Deps
@@ -105,24 +91,24 @@ jobs:
         if: always()
         run: |
           set +e
-          : > /tmp/patch-matrix.txt
+          : > patch-matrix.txt
           if [ -d dxb/xnu ]; then
             cd dxb/xnu
             for PATCH in ../patches/*.patch; do
               NAME=$(basename "$PATCH")
               if ERR=$(git apply --check "$PATCH" 2>&1); then
-                echo "SKIPPED $NAME :: $ERR" | tee -a /tmp/patch-matrix.txt
+                echo "SKIPPED $NAME :: $ERR" | tee -a ../../patch-matrix.txt
               elif git apply --reverse --check "$PATCH" >/dev/null 2>&1; then
-                echo "APPLIED $NAME" | tee -a /tmp/patch-matrix.txt
+                echo "APPLIED $NAME" | tee -a ../../patch-matrix.txt
               else
-                echo "UNKNOWN $NAME" | tee -a /tmp/patch-matrix.txt
+                echo "UNKNOWN $NAME" | tee -a ../../patch-matrix.txt
               fi
             done
           else
-            echo "no dxb/xnu tree" | tee /tmp/patch-matrix.txt
+            echo "no dxb/xnu tree" | tee patch-matrix.txt
           fi
           echo "--- summary ---"
-          awk '{print $1}' /tmp/patch-matrix.txt | sort | uniq -c
+          awk '{print $1}' patch-matrix.txt | sort | uniq -c
 
       - name: First compiler error
         if: always()
@@ -147,7 +133,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xnu-build-log-${{ matrix.runner }}
-          path: build.log
+          path: |
+            build.log
+            patch-matrix.txt
           if-no-files-found: warn
           retention-days: 7
 
