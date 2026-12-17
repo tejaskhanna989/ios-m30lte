@@ -68,9 +68,7 @@ def extract_frames(decoded: str) -> list[dict[str, str | int]]:
     return frames
 
 
-def symbolicate(
-    frames: list[dict], ipsw: str, cache: str, symbol_cache: str
-) -> list[dict]:
+def symbolicate(frames: list[dict], ipsw: str, cache: str) -> list[dict]:
     """Resolve each unique unslid address with ipsw dyld a2s."""
     results: dict[int, dict[str, str | int]] = {}
     for address in sorted({int(frame["unslid"]) for frame in frames}):
@@ -80,8 +78,6 @@ def symbolicate(
                 "dyld",
                 "a2s",
                 "--image",
-                "--cache",
-                symbol_cache,
                 cache,
                 hex(address),
             ],
@@ -106,9 +102,6 @@ def main() -> int:
     parser.add_argument("decoded", type=Path)
     parser.add_argument("--ipsw", required=True, help="path to pinned ipsw CLI")
     parser.add_argument("--cache", required=True, help="20H392 arm64 dyld cache base")
-    parser.add_argument(
-        "--symbol-cache", required=True, help="persistent ipsw a2s cache file"
-    )
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
@@ -119,9 +112,7 @@ def main() -> int:
         "source": str(args.decoded),
         "cache": str(args.cache),
         "address_count": len({int(frame["unslid"]) for frame in frames}),
-        "frames": symbolicate(
-            frames, args.ipsw, args.cache, args.symbol_cache
-        ),
+        "frames": symbolicate(frames, args.ipsw, args.cache),
     }
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(f"frames={len(frames)} unique_unslid={result['address_count']}")

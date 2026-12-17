@@ -77,10 +77,9 @@ jobs:
             sudo python3 tools/symbolicate_smp.py \
               "validation/physical-boot-test/$capture/decoded.txt" \
               --ipsw "$WORK/ipsw" --cache "$CACHE" \
-              --symbol-cache "$WORK/a2s-cache.json" \
               --output "$WORK/results/$capture.json"
           done
-          sudo chown -R "$(id -u):$(id -g)" "$WORK/results" "$WORK/a2s-cache.json"
+          sudo chown -R "$(id -u):$(id -g)" "$WORK/results"
           python3 - "$WORK/results" <<'PY'
           import json, pathlib, sys
           for path in sorted(pathlib.Path(sys.argv[1]).glob('*.json')):

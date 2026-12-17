@@ -4668,3 +4668,13 @@ change will restore the lockscreen.
   lockscreen claim is made. Physical follow-up requires the device to be
   returned to TWRP/ADB for the bounded read retry and later authorized boot
   test after a concrete fix exists.
+- Symbolication-run follow-up: run `50119767195` passed verified IPSW download,
+  APFS mount/cache inventory, and ipsw installation, but remained in the
+  symbolication step. The active job log endpoint was unavailable while the
+  job was running. Source inspection of ipsw v3.1.763 showed that passing
+  `--cache` invokes `OpenOrCreateA2SCache`, which parses all public/private
+  symbols and Objective-C metadata before the requested lookups. To avoid
+  that unrelated full-cache indexing cost for a finite set of captured
+  addresses, the run was cancelled and the workflow changed to ipsw's direct
+  per-address lookup path (`dyld a2s --image DSC ADDRESS`, without `--cache`).
+  This is a symbolication-workflow optimization only, not an iOS runtime fix.
