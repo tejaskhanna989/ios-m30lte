@@ -4567,3 +4567,20 @@ stubs), not to blame the macOS KDK. Verify from the actual link log first.
   -> "BOOT upload successful", rc=0. BOOT only; no other partition written.
 - User explicitly instructed: do NOT read back; accept as successful write.
   No readback verification performed. No boot/lockscreen claim made.
+
+### Pstore pulled after f7af0026 BOOT flash (2026-12-17)
+- Device in TWRP; `/sys/fs/pstore/pmsg-ramoops-0` pulled read-only:
+  16,372 B, SHA-256 `597ea2e8af052939f80f2fa680f562da8ef6bcf7f0f4536eb798afb7a63e7dd1`;
+  decoded 199 records (ring wrapped, clean=False). Archived under
+  `validation/physical-boot-test/20261217-bootcand/`.
+- Sequence: exact v68 boot args; eMMC GPT USERDATA found;
+  `hfs: mounted iOSRoot on device b(1,0)` (journal replay done);
+  root not authenticated (error 25), continuing unsealed (0105);
+  launchd load attempted (`/usr/appleinternal/sbin/launchd.development`,
+  `/sbin/launchd`); M30 CS diag 16K block ready.
+- Then PANIC: `unexpected SIGKILL of launchd (CS_KILLED) ... namespace 9
+  code 0xe` (caller 0xfffffff007ae21cc), panicked task pid 1 (init).
+  No SpringBoard/backboardd records in the captured window.
+  M30 IRT final state=4, csblk=499 csfail=3 csvok=8570.
+- Observation only: the new kernel boots, mounts root, starts launchd,
+  then panics when launchd is CS-killed. No lockscreen claim.

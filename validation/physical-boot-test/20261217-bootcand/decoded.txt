@@ -1,0 +1,204 @@
+# M30LTE pstore pmsg decode
+# input_sha256=597ea2e8af052939f80f2fa680f562da8ef6bcf7f0f4536eb798afb7a63e7dd1
+# input_bytes=16372 records=199 consumed=16372 clean=False
+[000] @0x000010 len=134 XNU: com.apple.xpc.launchd|1969-12-31 16:00:08.369601 (boot) <Notice>: Early boot complete. Continuing system boot.
+[001] @0x000096 len=137 XNU: [System Event] [542843589] [INFO] [Subsystem: launchd] [Event: boot] Early boot complete. Continuing system boot.
+[002] @0x00011f len=210 XNU: M30 IRT status: state=4 off=0x0 err=0 replay=4 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+[003] @0x0001f1 len=210 XNU: M30 IRT status: state=4 off=0x0 err=0 replay=4 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+[004] @0x0002c3 len= 99 XNU: M30 FB: v=600 sw=0 pr=0 copied=0 skip=0 last=0 dirty=0 power=0 cl=0 ticks=2
+[005] @0x000326 len= 60 XNU: A5XELTE KEYS: key=0 down=1 gpio=0x20
+[006] @0x000362 len= 60 XNU: SWEET HID: key 0x30 down (0 clients)
+[007] @0x00039e len= 60 XNU: A5XELTE KEYS: key=2 down=1 gpio=0x20
+[008] @0x0003da len= 60 XNU: SWEET HID: key 0xea down (0 clients)
+[009] @0x000416 len=237 XNU: M30 IRT final: state=4 off=0x0 err=0 sym=0x0 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 fb=0x0 hb=0 xctest=0 xctchunk=0 csblk=498 csfail=3 csvok=8529 cfa=0 cfi=3 cfp=0
+[010] @0x000503 len=237 XNU: M30 IRT final: state=4 off=0x0 err=0 sym=0x0 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 fb=0x0 hb=0 xctest=0 xctchunk=0 csblk=499 csfail=3 csvok=8570 cfa=0 cfi=3 cfp=0
+[011] @0x0005f0 len=100 XNU: M30 FB: v=1200 sw=0 pr=0 copied=0 skip=0 last=0 dirty=0 power=0 cl=0 ticks=2
+[012] @0x000654 len=105 XNU: Darwin Kernel Version 22.6.0: Mon Aug 14 05:06:07 UTC 2023; runner:xnu-8796.141.3
+[013] @0x0006bd len= 71 XNU: pmap_startup() init/release time: 3657 microsec
+[014] @0x000704 len= 70 XNU: pmap_startup() delayed init/release of 0 pages
+[015] @0x00074a len=115 XNU: vm_page_bootstrap: 64245 free pages, 10507 wired pages, (up to 0 of which are delayed free)
+[016] @0x0007bd len= 81 XNU: VM boostrap: 73 maps, 153 entries and 128 holes available
+[017] @0x00080e len= 60 XNU: Maximum number of VM swap files: 100
+[018] @0x00084a len= 95 XNU: zone_meta               : 0xfffffff022800000 - 0xfffffff028906000 (97M)
+[019] @0x0008a9 len= 95 XNU: mb                      : 0xfffffff028906000 - 0xfffffff02c906000 (64M)
+[020] @0x000908 len= 95 XNU: gIOKitPageableFixed1    : 0xfffffff02c906000 - 0xfffffff032906000 (96M)
+[021] @0x000967 len= 95 XNU: zones                   : 0xfffffff032906000 - 0xfffffff632906000 (24G)
+[022] @0x0009c6 len= 95 XNU: bsd_pageable            : 0xfffffff632906000 - 0xfffffff634a48000 (33M)
+[023] @0x000a25 len= 95 XNU: gIOKitPageableFixed2    : 0xfffffff634a48000 - 0xfffffff63aa48000 (96M)
+[024] @0x000a84 len= 96 XNU: bufferhdr               : 0xfffffff63aa48000 - 0xfffffff63ab05000 (756K)
+[025] @0x000ae4 len= 95 XNU: gIOKitPageableFixed0    : 0xfffffff63ab05000 - 0xfffffff640b05000 (96M)
+[026] @0x000b43 len= 95 XNU: gIOKitPageableFixed3    : 0xfffffff640b05000 - 0xfffffff646b05000 (96M)
+[027] @0x000ba2 len= 94 XNU: ipc_kernel_copy_map     : 0xfffffff646b05000 - 0xfffffff647305000 (8M)
+[028] @0x000c00 len= 94 XNU: io_submap               : 0xfffffff647305000 - 0xfffffff647b05000 (8M)
+[029] @0x000c5e len= 95 XNU: kmem_data_range         : 0xfffffff647b05000 - 0xfffffff9abd6d000 (13G)
+[030] @0x000cbd len= 97 XNU: kmem_ptr_range          : 0xfffffff9abd6d000 - 0xfffffffacfd0d000 (4671M)
+[031] @0x000d1e len= 95 XNU: ipc_kernel_map          : 0xfffffffacfd0d000 - 0xfffffffad3d0d000 (64M)
+[032] @0x000d7d len= 96 XNU: kmem_sprayqtn_range     : 0xfffffffad3d0d000 - 0xfffffffadbc95000 (127M)
+[033] @0x000ddd len= 96 XNU: kmem_ptr_range_meta     : 0xfffffffadbc95000 - 0xfffffffadbd70000 (876K)
+[034] @0x000e3d len= 97 XNU: compressor              : 0xfffffffadbd70000 - 0xfffffffbffdfc000 (4672M)
+[035] @0x000e9e len= 60 XNU: kmem_large_ranges[1]    : 0 - 0 (0B)
+[036] @0x000eda len= 60 XNU: kmem_large_ranges[2]    : 0 - 0 (0B)
+[037] @0x000f16 len= 60 XNU: kmem_large_ranges[3]    : 0 - 0 (0B)
+[038] @0x000f52 len= 96 XNU: kmem_large_ranges[4]    : 0xfffffffad4cfe000 - 0xfffffffadbc95000 (111M)
+[039] @0x000fb2 len= 95 XNU: kmem_large_ranges[5]    : 0xfffffff6b4352000 - 0xfffffff9abd6d000 (11G)
+[040] @0x001011 len= 49 XNU: "vm_compressor_mode" is 4
+[041] @0x001042 len=100 XNU: zone_init: pgzalloc  0xfffffff032906000:0xfffffff032985000 (508K) [63 slots]
+[042] @0x0010a6 len= 90 XNU: zone_init: map VM    0xfffffff032985000:0xfffffff118fd8000 (3686M)
+[043] @0x001100 len= 90 XNU: zone_init: map RO    0xfffffff118fd8000:0xfffffff165c9e000 (1228M)
+[044] @0x00115a len= 90 XNU: zone_init: map GEN0  0xfffffff165c9e000:0xfffffff24c2f1000 (3686M)
+[045] @0x0011b4 len= 90 XNU: zone_init: map GEN1  0xfffffff24c2f1000:0xfffffff332944000 (3686M)
+[046] @0x00120e len= 90 XNU: zone_init: map GEN2  0xfffffff332944000:0xfffffff418f97000 (3686M)
+[047] @0x001268 len= 90 XNU: zone_init: map GEN3  0xfffffff418f97000:0xfffffff4ff5eb000 (3686M)
+[048] @0x0012c2 len= 90 XNU: zone_init: map DATA  0xfffffff4ff5eb000:0xfffffff632906000 (4915M)
+[049] @0x00131c len= 88 XNU: zone_init: metadata  0xfffffff022810000:0xfffffff028810000 (96M)
+[050] @0x001374 len= 89 XNU: zone_init: metabits  0xfffffff028810000:0xfffffff0288f6000 (920K)
+[051] @0x0013cd len= 53 XNU: zone_init: extra     0:0 (0B)
+[052] @0x001402 len= 82 XNU: VM bootstrap done: 61 maps, 112 entries and 117 holes left
+[053] @0x001454 len=102 XNU: Log queues configured: slot count: 8, per-slot size: 32768, total size: 262144
+[054] @0x0014ba len= 86 XNU: OSLog stream configured: stream: 8192 bytes, cache: 2112 bytes
+[055] @0x001510 len= 52 XNU: OSLog stream verification: 0
+[056] @0x001544 len= 66 XNU: Firehose configured: 16 chunks, 8 io pages
+[057] @0x001586 len= 65 XNU: Long logs support configured: size: 16384
+[058] @0x0015c7 len= 64 XNU: standard timeslicing quantum is 10000 us
+[059] @0x001607 len= 62 XNU: standard background quantum is 2500 us
+[060] @0x001645 len= 70 XNU: mig_table_max_displ = 54 mach_kobj_count = 374
+[061] @0x00168b len= 51 XNU: kdp_core zlib memory 0x7000
+[062] @0x0016be len=132 XNU: Serial requested, consistent debug disabled or debug boot arg not present, configuring debugging over serial
+[063] @0x001742 len= 50 XNU: iBoot version: m30lte-shim
+[064] @0x001774 len= 41 XNU: "name" not a kext
+[065] @0x00179d len= 49 XNU: "AAPL,phandle" not a kext
+[066] @0x0017ce len= 84 XNU: SWEET AMFI: built-in interface registered (XML entitlements)
+[067] @0x001822 len= 59 XNU: calling mpo_policy_init for vnguard
+[068] @0x00185d len= 78 XNU: Security policy loaded: Guarded vnode policy (vnguard)
+[069] @0x0018ab len= 62 XNU: calling mpo_policy_init for SWEET AMFI
+[070] @0x0018e9 len= 97 XNU: Security policy loaded: SWEET built-in Mobile File Integrity (SWEET AMFI)
+[071] @0x00194a len= 73 XNU: SWEET AMFI: platform binary policy registered (0)
+[072] @0x001993 len= 59 XNU: calling mpo_policy_init for Sandbox
+[073] @0x0019ce len= 91 XNU: Security policy loaded: SWEET permissive sandbox stand-in (Sandbox)
+[074] @0x001a29 len= 71 XNU: SWEET Sandbox: permissive policy registered (0)
+[075] @0x001a70 len= 83 XNU: SWEET: trust caches unavailable (Image4/AMFI not installed)
+[076] @0x001ac3 len= 90 XNU: keepsyms boot arg specified; keeping linkedit segment for symbols.
+[077] @0x001b1d len= 45 XNU: No POST boot-arg set.
+[078] @0x001b4a len= 66 XNU: Copyright (c) 1982, 1986, 1989, 1991, 1993
+[079] @0x001b8c len= 90 XNU: 	The Regents of the University of California. All rights reserved.
+[080] @0x001be6 len= 62 XNU: MAC Framework successfully initialized
+[081] @0x001c24 len= 84 XNU: using 1305 buffer headers and 1305 cluster IO buffer headers
+[082] @0x001c78 len= 61 XNU: M30 BSD: IOKitInitializeTime returned
+[083] @0x001cb5 len= 77 XNU: IOResources: not registry member at registerService()
+[084] @0x001d02 len= 83 XNU: ktriage_register_subsystem_strings: set subsystem 8 strings
+[085] @0x001d55 len= 49 XNU: M30 BSD: vfsinit returned
+[086] @0x001d86 len= 59 XNU: SWEET HFS: hfs-627.100.6 registered
+[087] @0x001dc1 len= 53 XNU: M30 BSD: sweet_hfs registered
+[088] @0x001df6 len= 70 XNU: mcache: 1 CPU(s), 64 bytes CPU cache line size
+[089] @0x001e3c len= 43 XNU: waitForSystemMapper
+[090] @0x001e67 len=106 XNU: Backtrace 0xfffffff007723118 0xfffffff007a919f0 0xfffffff007432860 0x0 0x0 0x0 0x0
+[091] @0x001ed1 len=118 XNU:          can't perform kext scan: no kext summaryA5XELTE: starting device-tree platform expert
+[092] @0x001f47 len= 75 XNU: mbinit: done [64 MB total pool size, (42/21) split]
+[093] @0x001f92 len=113 XNU: dlil_init: Waiting for all the create dlil kernel threads to get scheduled at least once.
+[094] @0x002003 len=117 XNU: dlil_init: All the created dlil kernel threads have been scheduled at least once. Proceeding.
+[095] @0x002078 len= 53 XNU: M30 BSD: calling bsd_autoconf
+[096] @0x0020ad len= 77 XNU: IOResources: not registry member at registerService()
+[097] @0x0020fa len= 54 XNU: M30 BSD: bsd_autoconf returned
+[098] @0x002130 len=129 XNU: ifnet_attach: All kernel threads created for interface lo0 have been scheduled at least once. Proceeding.
+[099] @0x0021b1 len=127 XNU: ifnet_attach: Waiting for all kernel threads created for interface gif0 to get scheduled at least once.
+[100] @0x002230 len=130 XNU: ifnet_attach: All kernel threads created for interface gif0 have been scheduled at least once. Proceeding.
+[101] @0x0022b2 len=174 XNU: skip attaching fsw to lo0 using legacy TX modelifnet_attach: Waiting for all kernel threads created for interface stf0 to get scheduled at least once.
+[102] @0x002360 len=130 XNU: ifnet_attach: All kernel threads created for interface stf0 have been scheduled at least once. Proceeding.
+[103] @0x0023e2 len= 55 XNU: M30 ROOT: IOFindBSDRoot entered
+[104] @0x002419 len= 83 XNU: SWEET AKS: AppleKeyStore registered (no passcode, unlocked)
+[105] @0x00246c len= 89 XNU: SWEET WDT: IOWatchdog registered (accepts check-ins, never fires)
+[106] @0x0024c5 len= 81 XNU: SWEET AMFI: AppleMobileFileIntegrity IOService registered
+[107] @0x002516 len= 64 XNU: SWEET SURF: IOCoreSurfaceRoot registered
+[108] @0x002556 len= 70 XNU: SWEET HID: buttons registered (test every 0 s)
+[109] @0x00259c len= 51 XNU: SWEET HID: touch registered
+[110] @0x0025cf len= 59 XNU: A5XELTE: platform expert registered
+[111] @0x00260a len=122 XNU: SWEET FB: AppleCLCD 1080x2340 stride 4320 at 0xec000000, default surface 1, presented as 1080x2340
+[112] @0x002684 len= 84 XNU: A5XELTE FB: requested 30 Hz, effective 30 Hz, copy timing on
+[113] @0x0026d8 len= 80 XNU: M30 ROOT: waitForMatchingService(IOBSD) returned service
+[114] @0x002728 len= 81 XNU: M30 ROOT: A5XELTE keys/emmc stage (rdBootVar='emmcroot0')
+[115] @0x002779 len= 80 XNU: M30LTE KEYS: GPA1 con=0 dat=0xe0 pud=0x11111 (read only)
+[116] @0x0027c9 len= 81 XNU: A5XELTE eMMC: host ctrl=10 status=8906 clk=1 hcon=8e42541
+[117] @0x00281a len= 92 XNU: A5XELTE eMMC: GPT USERDATA first=10729472 sectors=111403008 writable
+[118] @0x002876 len= 86 XNU: M30 ROOT: A5XELTE keys/emmc stage done (rdBootVar='emmcroot0')
+[119] @0x0028cc len= 92 XNU: A5XELTE eMMC: GPT USERDATA first=10729472 sectors=111403008 writable
+[120] @0x002928 len= 81 XNU: A5XELTE eMMC: /dev/emmcroot0 ready, GPT USERDATA writable
+[121] @0x002979 len= 61 XNU: BSD root: emmcroot0, major 1, minor 0
+[122] @0x0029b6 len= 97 XNU: jnl: b(1, 0): replay_journal: from: 1131008 to: 1263104 (joffset 0xa2000)
+[123] @0x002a17 len= 58 XNU: jnl: b(1, 0): journal replay done.
+[124] @0x002a51 len= 62 XNU: hfs: mounted iOSRoot on device b(1, 0)
+[125] @0x002a8f len= 97 XNU: A5XELTE: root volume is not authenticated (error 25); continuing unsealed
+[126] @0x002af0 len= 47 XNU: VM Swap Subsystem is ON
+[127] @0x002b1f len= 45 XNU: No POST boot-arg set.
+[128] @0x002b4c len=105 XNU: load_init_program: attempting to load /usr/appleinternal/sbin/launchd.development
+[129] @0x002bb5 len= 75 XNU: load_init_program: attempting to load /sbin/launchd
+[130] @0x002c00 len= 66 XNU: M30 CS diag 1: 16K block ready off=0x14000
+[131] @0x002c42 len= 76 XNU: M30 CS diag 2: validated=0xf tainted=0x0 off=0x14000
+[132] @0x002c8e len=131 XNU: M30 IRT diag 0: enter state=0 vp=0xfffffff24c586cd0 pager=0xfffffff4ff339d80 mo=0x14000 kaddr[0:4]=e0010034
+[133] @0x002d11 len=158 XNU: panic(cpu 0 caller 0xfffffff007ae21cc): unexpected SIGKILL of launchd (CS_KILLED) with reason -- namespace 9 code 0xe description none
+[134] @0x002daf len= 47 XNU: Debugger message: panic
+[135] @0x002dde len= 35 XNU: Device: D22
+[136] @0x002e01 len= 50 XNU: Hardware Model: iPhone10,3
+[137] @0x002e33 len= 46 XNU: ECID: 5357454554000001
+[138] @0x002e61 len=169 XNU: Boot args: debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1
+[139] @0x002f0a len= 38 XNU: Memory ID: 0x0
+[140] @0x002f30 len= 52 XNU: OS release type: Not set yet
+[141] @0x002f64 len= 47 XNU: OS version: Not set yet
+[142] @0x002f93 len=121 XNU: Kernel version: Darwin Kernel Version 22.6.0: Mon Aug 14 05:06:07 UTC 2023; runner:xnu-8796.141.3
+[143] @0x00300c len= 73 XNU: Kernel UUID: 460306EF-E6A6-31D8-8AEE-41ECE36D09DE
+[144] @0x003055 len= 79 XNU: Boot session UUID: B728C9CC-17D9-45E9-9A64-EF4C8E31AB00
+[145] @0x0030a4 len= 50 XNU: iBoot version: m30lte-shim
+[146] @0x0030d6 len= 40 XNU: secure boot?: NO
+[147] @0x0030fe len= 42 XNU: roots installed: 0
+[148] @0x003128 len= 44 XNU: Paniclog version: 14
+[149] @0x003154 len= 61 XNU: Kernel text base:  0xfffffff007004000
+[150] @0x003191 len= 52 XNU: mach_absolute_time: 0xfaebbf
+[151] @0x0031c5 len= 57 XNU: Epoch Time:        sec       usec
+[152] @0x0031fe len= 57 XNU:   Boot    : 0x00000000 0x0000f42a
+[153] @0x003237 len= 57 XNU:   Sleep   : 0x00000000 0x00000000
+[154] @0x003270 len= 57 XNU:   Wake    : 0x00000000 0x00000000
+[155] @0x0032a9 len= 57 XNU:   Calendar: 0x00000000 0x000403c5
+[156] @0x0032e2 len= 34 XNU: Zone info:
+[157] @0x003304 len= 75 XNU:   Zone map: 0xfffffff032906000 - 0xfffffff632906000
+[158] @0x00334f len= 75 XNU:   . PGZ   : 0xfffffff032906000 - 0xfffffff032985000
+[159] @0x00339a len= 75 XNU:   . VM    : 0xfffffff032985000 - 0xfffffff118fd8000
+[160] @0x0033e5 len= 75 XNU:   . RO    : 0xfffffff118fd8000 - 0xfffffff165c9e000
+[161] @0x003430 len= 75 XNU:   . GEN0  : 0xfffffff165c9e000 - 0xfffffff24c2f1000
+[162] @0x00347b len= 75 XNU:   . GEN1  : 0xfffffff24c2f1000 - 0xfffffff332944000
+[163] @0x0034c6 len= 75 XNU:   . GEN2  : 0xfffffff332944000 - 0xfffffff418f97000
+[164] @0x003511 len= 75 XNU:   . GEN3  : 0xfffffff418f97000 - 0xfffffff4ff5eb000
+[165] @0x00355c len= 75 XNU:   . DATA  : 0xfffffff4ff5eb000 - 0xfffffff632906000
+[166] @0x0035a7 len= 75 XNU:   Metadata: 0xfffffff022810000 - 0xfffffff028810000
+[167] @0x0035f2 len= 75 XNU:   Bitmaps : 0xfffffff028810000 - 0xfffffff0288f4000
+[168] @0x00363d len= 41 XNU:   Extra   : 0 - 0
+[169] @0x003666 len=109 XNU: TPIDRx_ELy = {1: 0xfffffff4ff387c10  0: 0x0000000000000000  0ro: 0x0000000000000000 }
+[170] @0x0036d3 len= 94 XNU: CORE 0 is the one that panicked. Check the full backtrace for details.
+[171] @0x003731 len=139 XNU: Compressor Info: 0% of compressed pages limit (OK) and 0% of segments limit (OK) with 0 swapfiles and OK swap space
+[172] @0x0037bc len= 89 XNU: Panicked task 0xfffffff418ff5020: 0 pages, 1 threads: pid 1: init
+[173] @0x003815 len=100 XNU: Panicked thread: 0xfffffff4ff387c10, backtrace: 0xfffffffad3e4b3b0, tid: 170
+[174] @0x003879 len= 74 XNU: 		  lr: 0xfffffff0072aad38  fp: 0xfffffffad3e4b430
+[175] @0x0038c3 len= 74 XNU: 		  lr: 0xfffffff00743ea60  fp: 0xfffffffad3e4b450
+[176] @0x00390d len= 74 XNU: 		  lr: 0xfffffff00742edd0  fp: 0xfffffffad3e4b4a0
+[177] @0x003957 len= 74 XNU: 		  lr: 0xfffffff00742de08  fp: 0xfffffffad3e4b570
+[178] @0x0039a1 len= 74 XNU: 		  lr: 0xfffffff00742d5a4  fp: 0xfffffffad3e4b580
+[179] @0x0039eb len= 74 XNU: 		  lr: 0xfffffff0072aa2b8  fp: 0xfffffffad3e4b930
+[180] @0x003a35 len= 74 XNU: 		  lr: 0xfffffff0072ab45c  fp: 0xfffffffad3e4b9b0
+[181] @0x003a7f len= 74 XNU: 		  lr: 0xfffffff007a87024  fp: 0xfffffffad3e4b9d0
+[182] @0x003ac9 len= 74 XNU: 		  lr: 0xfffffff007ae21cc  fp: 0xfffffffad3e4ba30
+[183] @0x003b13 len= 74 XNU: 		  lr: 0xfffffff0077c8c04  fp: 0xfffffffad3e4bae0
+[184] @0x003b5d len= 74 XNU: 		  lr: 0xfffffff0077a78a4  fp: 0xfffffffad3e4bbc0
+[185] @0x003ba7 len= 74 XNU: 		  lr: 0xfffffff0077a844c  fp: 0xfffffffad3e4bc30
+[186] @0x003bf1 len= 74 XNU: 		  lr: 0xfffffff0077a8918  fp: 0xfffffffad3e4bcd0
+[187] @0x003c3b len= 74 XNU: 		  lr: 0xfffffff0077a8740  fp: 0xfffffffad3e4be00
+[188] @0x003c85 len= 74 XNU: 		  lr: 0xfffffff007723c00  fp: 0xfffffffad3e4be40
+[189] @0x003ccf len= 74 XNU: 		  lr: 0xfffffff0077c9e00  fp: 0xfffffffad3e4be80
+[190] @0x003d19 len= 74 XNU: 		  lr: 0xfffffff00729d7ac  fp: 0xfffffffad3e4bee0
+[191] @0x003d63 len= 74 XNU: 		  lr: 0xfffffff00742d9c0  fp: 0xfffffffad3e4bef0
+[192] @0x003dad len= 74 XNU: 		  lr: 0xfffffff00742d7fc  fp: 0xfffffffad3e4bf20
+[193] @0x003df7 len= 74 XNU: 		  lr: 0xfffffff007432860  fp: 0x0000000000000000
+[194] @0x003e41 len= 91 XNU: ** Stackshot Succeeded ** Bytes Traced 5911 (Uncompressed 17120) **
+[195] @0x003e9c len= 46 XNU: Original panic string:
+[196] @0x003eca len=158 XNU: panic(cpu 0 caller 0xfffffff007ae21cc): unexpected SIGKILL of launchd (CS_KILLED) with reason -- namespace 9 code 0xe description none
+[197] @0x003f68 len= 59 XNU: handshake structure not initialized
+[198] @0x003fa3 len= 81 XNU: Please go to https://panic.apple.com to report this panic
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x32
+# WARNING: framing was not fully valid; output may be incomplete
