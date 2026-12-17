@@ -10,7 +10,10 @@ on:
         default: "50031525404"
       expected_kernel_sha256:
         description: expected SHA256 of kernel.development.m30lte
-        default: "a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44"
+        default: "74aa6be1da3aafd1efb81e6319653d71d096e4ba808ee394d694ef270f04a71c"
+      payload_suffix:
+        description: extra payload boot args appended to the v68 cmdline
+        default: " m30sblockdiag=1 m30samplebudget=2"
 env:
   KERNEL_RUN_ID: ${{ inputs.kernel_run_id || '50031525404' }}
   EXPECTED_KERNEL_SHA256: ${{ inputs.expected_kernel_sha256 || '74aa6be1da3aafd1efb81e6319653d71d096e4ba808ee394d694ef270f04a71c' }}
@@ -19,6 +22,7 @@ env:
   EXPECTED_SHIM_ELF_SHA256: a3fd265382b2229e6b785a882d599e3f597ddc9a77874fe3a00f20bd422c51ea
   EXPECTED_ADT_SHA256: 2dc36c056e62a563bc5b2262c296d8731e1d8ad9e804d388054c156cec7bd577
   PAYLOAD_CMDLINE: "debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1"
+  PAYLOAD_SUFFIX: ${{ inputs.payload_suffix || ' m30sblockdiag=1 m30samplebudget=2' }}
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -63,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packaging/v68
-          python3 mkpayload.py "$GITHUB_WORKSPACE/kernel.development.m30lte" inputs/m30lte-corrected.adt "$GITHUB_WORKSPACE/xnu-payload.bin" --cmdline "$PAYLOAD_CMDLINE" | tee "$GITHUB_WORKSPACE/mkpayload.log"
+          python3 mkpayload.py "$GITHUB_WORKSPACE/kernel.development.m30lte" inputs/m30lte-corrected.adt "$GITHUB_WORKSPACE/xnu-payload.bin" --cmdline "$PAYLOAD_CMDLINE$PAYLOAD_SUFFIX" | tee "$GITHUB_WORKSPACE/mkpayload.log"
           PAYLOAD_SHA=$(sha256sum "$GITHUB_WORKSPACE/xnu-payload.bin" | cut -d' ' -f1)
           echo "payload sha256: $PAYLOAD_SHA"
           python3 package_boot_images.py \
