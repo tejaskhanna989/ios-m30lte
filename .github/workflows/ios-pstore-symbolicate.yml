@@ -1,0 +1,99 @@
+name: Symbolicate archived M30 SMP traces with iOS 20H392
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pstore-symbolicate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  symbolicate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      IPSW_URL: https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
+      IPSW_SHA: ece1194f7e233e9109c5790a8d23a4564a10a254e15ec5b09978a343265568fb
+      WORK: /home/runner/work/ios-symbolicate
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check disk and install APFS tools
+        run: |
+          df -h /
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fuse3 libfuse3-dev cmake pkg-config \
+            zlib1g-dev libbz2-dev libzstd-dev libssl-dev curl unzip
+          git clone --recurse-submodules https://github.com/sgan81/apfs-fuse.git "$RUNNER_TEMP/apfs-fuse"
+          cmake -S "$RUNNER_TEMP/apfs-fuse" -B "$RUNNER_TEMP/apfs-fuse/build" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_CXX_FLAGS="-include cstdint"
+          cmake --build "$RUNNER_TEMP/apfs-fuse/build" -j4
+          sudo install -m 0755 "$RUNNER_TEMP/apfs-fuse/build/apfs-fuse" /usr/local/bin/apfs-fuse
+          command -v apfs-fuse
+
+      - name: Download and verify exact iPhone10 20H392 IPSW
+        run: |
+          mkdir -p "$WORK"
+          curl -fL --retry 3 --retry-delay 5 -o "$WORK/20H392.ipsw" "$IPSW_URL"
+          echo "$IPSW_SHA  $WORK/20H392.ipsw" | sha256sum -c -
+          stat -c 'verified_ipsw_bytes=%s' "$WORK/20H392.ipsw"
+          unzip -p "$WORK/20H392.ipsw" 087-86593-047.dmg > "$WORK/SystemOS.dmg"
+          test "$(stat -c %s "$WORK/SystemOS.dmg")" = 2743074816
+
+      - name: Mount SystemOS read-only and inspect dyld image table
+        run: |
+          mkdir -p "$WORK/mnt"
+          sudo apfs-fuse "$WORK/SystemOS.dmg" "$WORK/mnt"
+          CACHE=$(find "$WORK/mnt" -path '*/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64' -type f -print -quit)
+          test -n "$CACHE"
+          echo "CACHE=$CACHE" >> "$GITHUB_ENV"
+          find "$(dirname "$CACHE")" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort > "$WORK/cache-files.txt"
+          cat "$WORK/cache-files.txt"
+          test "$(grep -c '^dyld_shared_cache_arm64\\.[0-9][0-9] ' "$WORK/cache-files.txt")" -gt 30
+
+      - name: Install pinned ipsw CLI
+        run: |
+          curl -fL --retry 3 -o "$WORK/ipsw.tar.gz" \
+            https://github.com/blacktop/ipsw/releases/download/v3.1.763/ipsw_3.1.763_linux_x86_64.tar.gz
+          tar -xzf "$WORK/ipsw.tar.gz" -C "$WORK" ipsw
+          "$WORK/ipsw" version
+
+      - name: Test slide-aware parser and symbolicate archived captures
+        run: |
+          python3 tools/test_symbolicate_smp.py
+          mkdir -p "$WORK/results"
+          for capture in 20261217-diag 20261217-logoonly; do
+            python3 tools/symbolicate_smp.py \
+              "validation/physical-boot-test/$capture/decoded.txt" \
+              --ipsw "$WORK/ipsw" --cache "$CACHE" \
+              --symbol-cache "$WORK/a2s-cache.json" \
+              --output "$WORK/results/$capture.json"
+          done
+          python3 - "$WORK/results" <<'PY'
+          import json, pathlib, sys
+          for path in sorted(pathlib.Path(sys.argv[1]).glob('*.json')):
+              data = json.loads(path.read_text())
+              print(path.name, 'frames=', len(data['frames']),
+                    'unique_unslid=', data['address_count'])
+              for frame in data['frames']:
+                  if frame['frame'] in ('pc', 'lr'):
+                      print(' ', frame['process'], frame['frame'],
+                            frame['symbolication']['stdout'])
+          PY
+
+      - name: Upload symbolication evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-20H392-smp-symbolication
+          path: |
+            ${{ env.WORK }}/cache-files.txt
+            ${{ env.WORK }}/results/*.json
+          if-no-files-found: error
+
+      - name: Unmount read-only cache
+        if: always()
+        run: sudo umount "$WORK/mnt" 2>/dev/null || true

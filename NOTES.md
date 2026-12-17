@@ -4634,3 +4634,37 @@ captures. Also, the separately documented 2026-12-02 test restored the exact
 accepted v68 BOOT and byte-exact original USERDATA, then observed logo-only
 across two boots; that is direct evidence against assuming a USERDATA-only
 change will restore the lockscreen.
+
+## 2026-12-17 — slide-aware SMP symbolication + current USERDATA read attempt
+
+- Starting HEAD on `new-main`: `4b517c06`. The physical device was initially
+  visible in TWRP and identity matched `SM-M305F` / `m30lte` /
+  `320081735bb166a3`; BOOT resolves to p12 and USERDATA to p28
+  (`57038340096` bytes). Heimdall Download Mode was not active.
+- Read-only pstore pull SHA was `caac695abab47dbc335162cf0f9441eb6780609259b432f5f1917114efb32da9`,
+  byte-identical to the archived 20261217-logoonly capture; this did not add
+  fresh boot evidence.
+- Read-only HFSX `info` verified current USERDATA signature `HX`, HFSX version
+  5, block size 4096, and 5,242,880 volume blocks. The shared-cache `.symbols`
+  hardlink resolves to a 592,101,376-byte file. A targeted catalog scan then
+  hit a short ADB read (32 MiB requested, 13,479,936 bytes returned); the
+  device disconnected before the bounded-read retry. This is a transport
+  failure, not evidence of HFSX corruption. No partition was written.
+- Corrected a symbolication assumption: the decoded per-process SMP headers
+  carry different shared-region slides (`0x18ac8000` in 20261217-diag and
+  `0x49914000` in 20261217-logoonly). `tools/symbolicate_smp.py` now associates
+  each thread trace with its process header and rebases PC/LR/BT addresses by
+  that capture's slide rather than a fixed value. Regression test passes on
+  both archived captures: diag 105 frames / 73 unique rebased addresses;
+  logoonly 110 frames / 80 unique rebased addresses.
+- Added `.github/workflows/ios-pstore-symbolicate.yml` to mount the exact
+  verified 20H392 SystemOS APFS image on a GitHub runner, inspect the split
+  dyld-cache inventory, and run `ipsw dyld a2s --image` only on captured,
+  slide-corrected SMP addresses. This is targeted metadata/symbol lookup, not
+  recursive image extraction. Workflow is pending first CI execution.
+- No LaunchServices/HFSX fix is yet justified: the traces still need the
+  missing owners and exact function symbols before an operation can be
+  attributed. No BOOT/USERDATA image was built, no flash was attempted, and no
+  lockscreen claim is made. Physical follow-up requires the device to be
+  returned to TWRP/ADB for the bounded read retry and later authorized boot
+  test after a concrete fix exists.
