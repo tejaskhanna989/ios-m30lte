@@ -4683,3 +4683,23 @@ change will restore the lockscreen.
   LaunchServices registration and shell-service activation. This avoids
   symbolizing incidental threads in the first diagnostic pass; it is an
   analysis optimization only, not an iOS runtime fix.
+- Run `50123650292` completed GREEN on `48cacd9f`; artifact
+  `ios-20H392-smp-symbolication` (artifact ID `17149327456`) was retrieved and
+  symbolicated the lsd/SpringBoard primary stacks with each capture's own
+  slide. In 20261217-diag, lsd t0 is blocked in a synchronous XPC request from
+  `-[ISIconManager _init]` / `+[ISIconManager sharedInstance]`; SpringBoard t0
+  is blocked through `BKSSystemShellService` and
+  `-[FBSystemShell _initWithOptions:]` in `FrontBoard`. The second lsd t0
+  sample is waiting in LaunchServices journal recovery via
+  `-[_LSInstallProgressService performJournalRecovery]` / dispatch sync. In
+  20261217-logoonly, lsd t0 is inside IconServices `-[ISDefaults init]` with
+  unresolved MobileGestalt local symbols, waiting on a semaphore. These
+  primary stacks point to an IconServices/MobileGestalt initialization stall
+  and an independent unanswered shell-service XPC path, but do not yet prove
+  the first causative defect.
+- The pstore's later `lsd t2`/`t3`/`t4` stacks are separately sampled and
+  include the bundle-registration path; they were omitted by the initial
+  t0-only filter. The next targeted symbolication pass therefore restores all
+  sampled lsd threads while retaining only SpringBoard t0, so those LS frames
+  can be resolved. No runtime fix is justified until that pass locates the
+  first failing call and its owner.

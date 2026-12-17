@@ -69,12 +69,12 @@ def extract_frames(decoded: str) -> list[dict[str, str | int]]:
 
 
 def critical_frames(frames: list[dict[str, str | int]]) -> list[dict[str, str | int]]:
-    """Keep the primary sampled lsd and SpringBoard thread stacks."""
+    """Keep every sampled lsd thread and SpringBoard's primary thread."""
     return [
         frame
         for frame in frames
-        if frame["thread"] == 0
-        and frame["process"] in {"lsd", "SpringBoard"}
+        if frame["process"] == "lsd"
+        or (frame["process"] == "SpringBoard" and frame["thread"] == 0)
     ]
 
 
@@ -116,7 +116,7 @@ def main() -> int:
     parser.add_argument(
         "--critical-threads",
         action="store_true",
-        help="limit lookups to t0 stacks for lsd and SpringBoard",
+        help="include all lsd threads and SpringBoard t0",
     )
     args = parser.parse_args()
 

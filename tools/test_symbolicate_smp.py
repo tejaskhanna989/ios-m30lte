@@ -42,13 +42,14 @@ def main() -> None:
         selected = critical_frames(capture_frames)
         assert selected, f"{capture}: no lsd/SpringBoard t0 frames"
         assert all(
-            frame["thread"] == 0
-            and frame["process"] in {"lsd", "SpringBoard"}
+            frame["process"] == "lsd"
+            or (frame["process"] == "SpringBoard" and frame["thread"] == 0)
             for frame in selected
         )
         print(
-            f"PASS: {capture} parses {len(capture_frames)} frames and selects "
-            f"{len(selected)} critical frames with slide {expected_slide:#x}"
+            f"PASS: {capture} parses {len(capture_frames)} frames and keeps "
+            f"{len(selected)} lsd/SpringBoard diagnostic frames with slide "
+            f"{expected_slide:#x}"
         )
 
 
