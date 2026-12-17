@@ -7,13 +7,13 @@ on:
     inputs:
       kernel_run_id:
         description: CI run that produced kernel.development.m30lte
-        default: "50013507818"
+        default: "50031525404"
       expected_kernel_sha256:
         description: expected SHA256 of kernel.development.m30lte
         default: "a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44"
 env:
-  KERNEL_RUN_ID: ${{ inputs.kernel_run_id || '50013507818' }}
-  EXPECTED_KERNEL_SHA256: ${{ inputs.expected_kernel_sha256 || 'a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44' }}
+  KERNEL_RUN_ID: ${{ inputs.kernel_run_id || '50031525404' }}
+  EXPECTED_KERNEL_SHA256: ${{ inputs.expected_kernel_sha256 || '74aa6be1da3aafd1efb81e6319653d71d096e4ba808ee394d694ef270f04a71c' }}
   V68_COMMIT: 7c583deb0923edede19a9d2fe64b5f67f84f948a
   EXPECTED_SHIM_IMAGE_SHA256: 2d7aea8036feac3b8b2dd64e08e788ae3e660300f00d9ce53686be423e1ce2ff
   EXPECTED_SHIM_ELF_SHA256: a3fd265382b2229e6b785a882d599e3f597ddc9a77874fe3a00f20bd422c51ea
@@ -35,8 +35,12 @@ jobs:
       - name: Verify kernel and restore exact v68 packaging inputs
         run: |
           set -euo pipefail
-          KERNEL="$PWD/kernel-artifact/kernel.development.m30lte"
-          test -f "$KERNEL"
+          KERNEL=""
+          for c in kernel-artifact/mach.*.m30lte kernel-artifact/kernel.*.m30lte; do
+            [ -f "$c" ] && KERNEL="$PWD/$c" && break
+          done
+          echo "kernel artifact file: $KERNEL"
+          test -n "$KERNEL" && test -f "$KERNEL"
           echo "${{ env.EXPECTED_KERNEL_SHA256 }}  $KERNEL" | sha256sum -c -
           mkdir -p packaging/v68/build packaging/v68/inputs out
           git fetch -q --depth 1 origin "$V68_COMMIT" || git fetch -q origin "$V68_COMMIT"
