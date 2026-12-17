@@ -4593,19 +4593,24 @@ Dependency chain (from the resolved lsd/SpringBoard frames):
   `__LSFindOrRegisterBundleNode`, `__LSServerCreateBundleDataAndRegister...`).
 - lsd's main thread was in `-[_LSInstallProgressService performJournalRecovery]`
   -> `beginListening` block, then dispatch waits; bundle registration frames
-  appear on other lsd threads. I.e. the DB seeding never completed because
-  the bundle registration step never finished (its frames are dispatch waits;
-  the filesystem enumeration frames are among the unresolved ones).
+  appear on other lsd threads. The trace establishes that journal recovery,
+  registration, and DB-seeding waits were active; it does not establish why
+  registration failed to complete.
 - SpringBoard's main thread was in dispatch waits plus BackBoardServices
   shell service activation frames (`-[BKSSystemShellService initWithConfigurator:]`,
   `-[BKSSystemShellService _activateServerConnectionWithIdleSleepInterval:]`)
   and Foundation NSXPCConnection synchronous sends (no reply observed).
   The lockscreen requires that shell service connection to be established.
 
-Unresolved frames (owning images not extracted) are the filesystem-enumeration
-frames needed to close the bundle registration -> DB seeding step; they are the
-likely I/O hang point, but the captures do not show progress past the frames
-resolved above.
+Unresolved frames (owning images not extracted) must not be classified as
+filesystem-enumeration frames based only on their position in a registration
+stack. In the captured lsd stacks, resolved frames show CoreServices bundle
+registration and LaunchServices seeding waits, plus Mach/XPC/dispatch waits.
+There is no sampled HFSX/VFS kernel frame, `readdir`/`getattr`/xattr syscall,
+filesystem error, or lsd file-read frame that identifies a specific blocking
+filesystem operation. Foundation file-read frames elsewhere in the combined
+trace set are not proof that lsd's registration path is blocked in a read.
+The exact I/O operation and root cause therefore remain undetermined.
 
 Open items: the dyld-cache images owning the unresolved unslid addresses could
 not be identified. The SystemOS DMG could not be mounted (apfs-fuse not
@@ -4621,7 +4626,11 @@ libsystem_dnssd, libsystem_m, libsystem_symptoms) via
 39 dylib images extracted (list in /home/tejas/ipsw-work/extracted/ and
 .../ex3/); /tmp usage 1.8 G of 3.9 G (2.1 G free).
 
-Conclusion: these captures show lsd still rebuilding the LaunchServices
-database (blocked on bundle registration / DB seeding) and SpringBoard
-blocked on the shell service connection, not a kernel/patch code defect.
-A lockscreen claim is not supported by these captures.
+Conclusion: these captures show LaunchServices journal recovery, bundle
+registration, and DB-seeding waits, while SpringBoard is waiting through its
+shell-service/XPC path. They do not identify an HFSX/VFS incompatibility or
+prove a kernel/patch defect. A lockscreen claim is not supported by these
+captures. Also, the separately documented 2026-12-02 test restored the exact
+accepted v68 BOOT and byte-exact original USERDATA, then observed logo-only
+across two boots; that is direct evidence against assuming a USERDATA-only
+change will restore the lockscreen.
