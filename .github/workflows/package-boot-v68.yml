@@ -1,0 +1,92 @@
+name: Package M30LTE BOOT (v68 format)
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_run_id:
+        description: CI run that produced kernel.development.m30lte
+        default: "50013507818"
+      expected_kernel_sha256:
+        description: expected SHA256 of kernel.development.m30lte
+        default: "a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44"
+env:
+  V68_COMMIT: 7c583deb0923edede19a9d2fe64b5f67f84f948a
+  EXPECTED_SHIM_IMAGE_SHA256: 2d7aea8036feac3b8b2dd64e08e788ae3e660300f00d9ce53686be423e1ce2ff
+  EXPECTED_SHIM_ELF_SHA256: a3fd265382b2229e6b785a882d599e3f597ddc9a77874fe3a00f20bd422c51ea
+  EXPECTED_ADT_SHA256: 2dc36c056e62a563bc5b2262c296d8731e1d8ad9e804d388054c156cec7bd577
+  PAYLOAD_CMDLINE: "debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1"
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download validated kernel artifact (no XNU rebuild)
+        uses: actions/download-artifact@v4
+        with:
+          name: xnu-kernel-macos-15-intel
+          run-id: ${{ inputs.kernel_run_id }}
+          github-token: ${{ github.token }}
+          path: kernel-artifact
+      - name: Verify kernel and restore exact v68 packaging inputs
+        run: |
+          set -euo pipefail
+          KERNEL="$PWD/kernel-artifact/kernel.development.m30lte"
+          test -f "$KERNEL"
+          echo "${{ inputs.expected_kernel_sha256 }}  $KERNEL" | sha256sum -c -
+          mkdir -p packaging/v68/build packaging/v68/inputs out
+          B="validation/ios-candidate-v68-out"
+          for f in package_boot_images.py validate_boot_images.py mkpayload.py adt.py; do
+            git show "$V68_COMMIT:$B/$f" > "packaging/v68/$f"
+          done
+          git show "$V68_COMMIT:$B/build/shim_fixed.Image" > packaging/v68/build/shim_fixed.Image
+          git show "$V68_COMMIT:$B/build/shim_fixed.elf" > packaging/v68/build/shim_fixed.elf
+          git show "$V68_COMMIT:$B/inputs/m30lte-corrected.adt" > packaging/v68/inputs/m30lte-corrected.adt
+          echo "$EXPECTED_SHIM_IMAGE_SHA256  packaging/v68/build/shim_fixed.Image" | sha256sum -c -
+          echo "$EXPECTED_SHIM_ELF_SHA256  packaging/v68/build/shim_fixed.elf" | sha256sum -c -
+          echo "$EXPECTED_ADT_SHA256  packaging/v68/inputs/m30lte-corrected.adt" | sha256sum -c -
+          cp "$KERNEL" kernel.development.m30lte
+      - name: Install mkbootimg
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mkbootimg
+          mkbootimg --help >/dev/null 2>&1 || mkbootimg --version
+      - name: Build payload and package BOOT (v68 layout, kernel-only change)
+        run: |
+          set -euo pipefail
+          cd packaging/v68
+          python3 mkpayload.py "$GITHUB_WORKSPACE/kernel.development.m30lte" inputs/m30lte-corrected.adt "$GITHUB_WORKSPACE/xnu-payload.bin" --cmdline "$PAYLOAD_CMDLINE" | tee "$GITHUB_WORKSPACE/mkpayload.log"
+          PAYLOAD_SHA=$(sha256sum "$GITHUB_WORKSPACE/xnu-payload.bin" | cut -d' ' -f1)
+          echo "payload sha256: $PAYLOAD_SHA"
+          python3 package_boot_images.py \
+            --shim-image build/shim_fixed.Image \
+            --shim-elf build/shim_fixed.elf \
+            --payload "$GITHUB_WORKSPACE/xnu-payload.bin" \
+            --kernel "$GITHUB_WORKSPACE/kernel.development.m30lte" \
+            --adt inputs/m30lte-corrected.adt \
+            --expected-kernel-sha256 "${{ inputs.expected_kernel_sha256 }}" \
+            --expected-payload-sha256 "$PAYLOAD_SHA" \
+            --expected-shim-image-sha256 "$EXPECTED_SHIM_IMAGE_SHA256" \
+            --expected-shim-elf-sha256 "$EXPECTED_SHIM_ELF_SHA256" \
+            --project-root "$GITHUB_WORKSPACE" \
+            --out-dir "$GITHUB_WORKSPACE/out" | tee "$GITHUB_WORKSPACE/package.log"
+          python3 validate_boot_images.py \
+            --out-dir "$GITHUB_WORKSPACE/out" \
+            --shim-image build/shim_fixed.Image \
+            --shim-elf build/shim_fixed.elf \
+            --payload "$GITHUB_WORKSPACE/xnu-payload.bin" \
+            --kernel "$GITHUB_WORKSPACE/kernel.development.m30lte" \
+            --adt inputs/m30lte-corrected.adt \
+            --expected-kernel-sha256 "${{ inputs.expected_kernel_sha256 }}" \
+            --expected-payload-sha256 "$PAYLOAD_SHA" \
+            --project-root "$GITHUB_WORKSPACE" | tee "$GITHUB_WORKSPACE/validate.log"
+          cd "$GITHUB_WORKSPACE/out"
+          sha256sum ios-boot.img shim-boot.img combined.bin > SHA256SUMS
+          cat SHA256SUMS
+          cp ../mkpayload.log ../package.log ../validate.log ../manifest.json . 2>/dev/null || true
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m30lte-boot-v68format-${{ inputs.kernel_run_id }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
