@@ -4557,3 +4557,13 @@ stubs), not to blame the macOS KDK. Verify from the actual link log first.
   `debug=0xc serial=3 keepsyms=1`; ramdisk/second/dtb empty (ADT in payload).
 - NOT flashed. Awaiting explicit BOOT-flash authorization + fresh device
   identity/SHA/size/capacity gate. USERDATA untouched (not v68 HFSX root).
+
+### BOOT flash of candidate f7af0026... performed (2026-12-17)
+- Pre-flash gates PASS (m30lte/M305F identity in TWRP, artifact size+SHA
+  exact, BOOT=mmcblk0p12 33,554,432 B). First attempt stopped before any
+  write when the device dropped off USB exiting Download Mode.
+- On user instruction, flashed directly on redetection:
+  `heimdall flash --no-reboot --BOOT /tmp/opencode/bootcand-ci/ios-boot.img`
+  -> "BOOT upload successful", rc=0. BOOT only; no other partition written.
+- User explicitly instructed: do NOT read back; accept as successful write.
+  No readback verification performed. No boot/lockscreen claim made.
