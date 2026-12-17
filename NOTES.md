@@ -4505,3 +4505,31 @@ SPTM for M30LTE, so those files are NOT built, while non-SPTM consumers
 undefined, the evidence-backed fix is to define the SPTM-only globals in a
 non-SPTM translation unit compiled for M30LTE (real definitions, not no-op
 stubs), not to blame the macOS KDK. Verify from the actual link log first.
+
+### GREEN BUILD via full patches-minimal series (2026-12-17, run 50013507818)
+- Root cause of the long patch-chain failures: `m30lte-build.yml` copied the
+  pruned 38-patch `xnu/patches/` series (gap 0026-0081, missing creators
+  0028 `sweet_ufs.c` + SWEET IOKit block and 0054 `sweet_sample.c`). The
+  validated series is `xnu/patches-minimal/` (167 patches), as `xnu.yml`
+  already used. Commit `3fb1db03` on `scratch/trace-recovery-min` switches
+  `m30lte-build.yml` to patches-minimal + `tools/patch_build_sh.py`
+  strict-critical policy (0085, 0096-m30lte, 0400, 0402, 0403, 9998b/c/e).
+- Local reconstruction on pristine `xnu-8796.141.3`
+  (apple-oss-distributions commit `1b191cb58250d0705d8a51287127505aa4bc0789`,
+  tree `5c0fc728332a322c2fb8fde61dfc6152a34c9ad6`): 163/167 applied locally;
+  tree after 0104 `2d3742ce53d132ce62495e112854248d63394b36`; after 0124
+  (0400 insertion point) `0676fd986666f8205a366a679c4dd2dbcffcc0e2`, where
+  minimal 0400 applies clean and M30LTE is registered.
+- CI run 50013507818 SUCCESS (1h5m32s, macos-15-intel). In CI the staged
+  HFS (`0026-stage-hfs.sh`) makes 0031/0041/0401 apply too; the only
+  project patch skipped is 9999d (targets project-root `tools/mkadt.py`,
+  already applied directly there, `tools/mkadt.py:150`). No
+  `Unsupported CURRENT_MACHINE_CONFIG` error.
+- Kernel artifact: `kernel.development.m30lte`, 16,504,840 bytes,
+  SHA-256 `a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44`
+  (matches artifact SHA256SUMS). Mach-O 64-bit arm64.
+- Caveat: the `patch-matrix.txt` reverse-check step reports many UNKNOWN on
+  the built tree (later patches touch the same hunks) - `build.log`
+  Applying/Skipping lines are the authoritative patch record.
+- No merge to new-main, no flash, no partition access. 0442b/0455/0456/0457
+  preserved (they are part of patches-minimal and applied in this run).
