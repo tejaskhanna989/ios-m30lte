@@ -76,7 +76,7 @@ jobs:
           for capture in 20261217-diag 20261217-logoonly; do
             sudo python3 tools/symbolicate_smp.py \
               "validation/physical-boot-test/$capture/decoded.txt" \
-              --ipsw "$WORK/ipsw" --cache "$CACHE" \
+              --ipsw "$WORK/ipsw" --cache "$CACHE" --critical-threads \
               --output "$WORK/results/$capture.json"
           done
           sudo chown -R "$(id -u):$(id -g)" "$WORK/results"

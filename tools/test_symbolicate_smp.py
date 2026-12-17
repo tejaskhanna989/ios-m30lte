@@ -2,7 +2,7 @@
 """Regression checks for per-process SMP slide parsing."""
 from pathlib import Path
 
-from symbolicate_smp import extract_frames
+from symbolicate_smp import critical_frames, extract_frames
 
 
 def main() -> None:
@@ -39,9 +39,16 @@ def main() -> None:
         slides = {int(frame["slide"]) for frame in capture_frames}
         assert slides == {expected_slide}, (capture, slides)
         assert capture_frames, f"{capture}: no SMP frames parsed"
+        selected = critical_frames(capture_frames)
+        assert selected, f"{capture}: no lsd/SpringBoard t0 frames"
+        assert all(
+            frame["thread"] == 0
+            and frame["process"] in {"lsd", "SpringBoard"}
+            for frame in selected
+        )
         print(
-            f"PASS: {capture} rebases {len(capture_frames)} frames "
-            f"with slide {expected_slide:#x}"
+            f"PASS: {capture} parses {len(capture_frames)} frames and selects "
+            f"{len(selected)} critical frames with slide {expected_slide:#x}"
         )
 
 

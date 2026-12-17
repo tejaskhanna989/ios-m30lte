@@ -4677,4 +4677,9 @@ change will restore the lockscreen.
   that unrelated full-cache indexing cost for a finite set of captured
   addresses, the run was cancelled and the workflow changed to ipsw's direct
   per-address lookup path (`dyld a2s --image DSC ADDRESS`, without `--cache`).
-  This is a symbolication-workflow optimization only, not an iOS runtime fix.
+  The direct lookup run still spent several minutes in symbolication without
+  live logs/artifact, so it was cancelled and narrowed to the primary `t0`
+  stacks for `lsd` and SpringBoard, the two sampled chains directly tied to
+  LaunchServices registration and shell-service activation. This avoids
+  symbolizing incidental threads in the first diagnostic pass; it is an
+  analysis optimization only, not an iOS runtime fix.

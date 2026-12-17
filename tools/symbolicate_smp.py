@@ -68,6 +68,16 @@ def extract_frames(decoded: str) -> list[dict[str, str | int]]:
     return frames
 
 
+def critical_frames(frames: list[dict[str, str | int]]) -> list[dict[str, str | int]]:
+    """Keep the primary sampled lsd and SpringBoard thread stacks."""
+    return [
+        frame
+        for frame in frames
+        if frame["thread"] == 0
+        and frame["process"] in {"lsd", "SpringBoard"}
+    ]
+
+
 def symbolicate(frames: list[dict], ipsw: str, cache: str) -> list[dict]:
     """Resolve each unique unslid address with ipsw dyld a2s."""
     results: dict[int, dict[str, str | int]] = {}
@@ -103,11 +113,18 @@ def main() -> int:
     parser.add_argument("--ipsw", required=True, help="path to pinned ipsw CLI")
     parser.add_argument("--cache", required=True, help="20H392 arm64 dyld cache base")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--critical-threads",
+        action="store_true",
+        help="limit lookups to t0 stacks for lsd and SpringBoard",
+    )
     args = parser.parse_args()
 
     frames = extract_frames(args.decoded.read_text(errors="replace"))
+    if args.critical_threads:
+        frames = critical_frames(frames)
     if not frames:
-        parser.error("no SMP code frames with process slides found")
+        parser.error("no matching SMP code frames with process slides found")
     result = {
         "source": str(args.decoded),
         "cache": str(args.cache),
@@ -115,7 +132,10 @@ def main() -> int:
         "frames": symbolicate(frames, args.ipsw, args.cache),
     }
     args.output.write_text(json.dumps(result, indent=2) + "\n")
-    print(f"frames={len(frames)} unique_unslid={result['address_count']}")
+    print(
+        f"frames={len(frames)} unique_unslid={result['address_count']} "
+        f"critical_threads={args.critical_threads}"
+    )
     print(f"output={args.output}")
     return 0
 
