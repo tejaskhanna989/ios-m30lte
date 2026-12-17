@@ -4617,8 +4617,9 @@ libsystem_kernel_cache) were tried via `ipsw dyld extract iPhone10_20H392.ipsw
 dylibs missing from the earlier extraction set were added (libcompiler_rt,
 libcorecrypto, libmacho, libSystem.B, libsystem_collections, libsystem_darwin,
 libsystem_dnssd, libsystem_m, libsystem_symptoms) via
-`ipsw dyld extract iPhone10_20H392.ipsw <name>`; the unresolved unslid
-addresses still do not fall within any extracted image's __text range.
+`ipsw dyld extract iPhone10_20H392.ipsw <name>`. Current extraction inventory:
+39 dylib images extracted (list in /home/tejas/ipsw-work/extracted/ and
+.../ex3/); /tmp usage 1.8 G of 3.9 G (2.1 G free).
 
 Conclusion: these captures show lsd still rebuilding the LaunchServices
 database (blocked on bundle registration / DB seeding) and SpringBoard
