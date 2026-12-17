@@ -1,5 +1,8 @@
 name: Package M30LTE BOOT (v68 format)
 on:
+  push:
+    branches: [scratch/trace-recovery-min]
+    paths: [.github/workflows/package-boot-v68.yml]
   workflow_dispatch:
     inputs:
       kernel_run_id:
@@ -9,6 +12,8 @@ on:
         description: expected SHA256 of kernel.development.m30lte
         default: "a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44"
 env:
+  KERNEL_RUN_ID: ${{ inputs.kernel_run_id || '50013507818' }}
+  EXPECTED_KERNEL_SHA256: ${{ inputs.expected_kernel_sha256 || 'a9755b2d5763af2cb9ce6b184404b30f1c171ff90128bd8cc279e67f607b0a44' }}
   V68_COMMIT: 7c583deb0923edede19a9d2fe64b5f67f84f948a
   EXPECTED_SHIM_IMAGE_SHA256: 2d7aea8036feac3b8b2dd64e08e788ae3e660300f00d9ce53686be423e1ce2ff
   EXPECTED_SHIM_ELF_SHA256: a3fd265382b2229e6b785a882d599e3f597ddc9a77874fe3a00f20bd422c51ea
@@ -24,7 +29,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xnu-kernel-macos-15-intel
-          run-id: ${{ inputs.kernel_run_id }}
+          run-id: ${{ env.KERNEL_RUN_ID }}
           github-token: ${{ github.token }}
           path: kernel-artifact
       - name: Verify kernel and restore exact v68 packaging inputs
@@ -32,7 +37,7 @@ jobs:
           set -euo pipefail
           KERNEL="$PWD/kernel-artifact/kernel.development.m30lte"
           test -f "$KERNEL"
-          echo "${{ inputs.expected_kernel_sha256 }}  $KERNEL" | sha256sum -c -
+          echo "${{ env.EXPECTED_KERNEL_SHA256 }}  $KERNEL" | sha256sum -c -
           mkdir -p packaging/v68/build packaging/v68/inputs out
           B="validation/ios-candidate-v68-out"
           for f in package_boot_images.py validate_boot_images.py mkpayload.py adt.py; do
@@ -62,7 +67,7 @@ jobs:
             --payload "$GITHUB_WORKSPACE/xnu-payload.bin" \
             --kernel "$GITHUB_WORKSPACE/kernel.development.m30lte" \
             --adt inputs/m30lte-corrected.adt \
-            --expected-kernel-sha256 "${{ inputs.expected_kernel_sha256 }}" \
+            --expected-kernel-sha256 "${{ env.EXPECTED_KERNEL_SHA256 }}" \
             --expected-payload-sha256 "$PAYLOAD_SHA" \
             --expected-shim-image-sha256 "$EXPECTED_SHIM_IMAGE_SHA256" \
             --expected-shim-elf-sha256 "$EXPECTED_SHIM_ELF_SHA256" \
@@ -75,7 +80,7 @@ jobs:
             --payload "$GITHUB_WORKSPACE/xnu-payload.bin" \
             --kernel "$GITHUB_WORKSPACE/kernel.development.m30lte" \
             --adt inputs/m30lte-corrected.adt \
-            --expected-kernel-sha256 "${{ inputs.expected_kernel_sha256 }}" \
+            --expected-kernel-sha256 "${{ env.EXPECTED_KERNEL_SHA256 }}" \
             --expected-payload-sha256 "$PAYLOAD_SHA" \
             --project-root "$GITHUB_WORKSPACE" | tee "$GITHUB_WORKSPACE/validate.log"
           cd "$GITHUB_WORKSPACE/out"
@@ -86,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m30lte-boot-v68format-${{ inputs.kernel_run_id }}
+          name: m30lte-boot-v68format-${{ env.KERNEL_RUN_ID }}
           path: out/
           if-no-files-found: warn
           retention-days: 30
