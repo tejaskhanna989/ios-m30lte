@@ -4613,7 +4613,12 @@ available in this environment) and the split DSC could not be reassembled for
 the ipsw tool. Candidate image names (libsystem_csu, libsystem_kernel_task,
 libsystem_rls, libsystem_memory, libsystem_proc, libsystem_vnode,
 libsystem_kernel_cache) were tried via `ipsw dyld extract iPhone10_20H392.ipsw
-<name>`; none exist in the 20H392 cache.
+<name>`; none exist in the 20H392 cache. As a partial step, the dependency
+dylibs missing from the earlier extraction set were added (libcompiler_rt,
+libcorecrypto, libmacho, libSystem.B, libsystem_collections, libsystem_darwin,
+libsystem_dnssd, libsystem_m, libsystem_symptoms) via
+`ipsw dyld extract iPhone10_20H392.ipsw <name>`; the unresolved unslid
+addresses still do not fall within any extracted image's __text range.
 
 Conclusion: these captures show lsd still rebuilding the LaunchServices
 database (blocked on bundle registration / DB seeding) and SpringBoard
