@@ -55,7 +55,12 @@ jobs:
             sort > "$WORK/cache-files.txt"
           sudo chown "$(id -u):$(id -g)" "$WORK/cache-files.txt"
           cat "$WORK/cache-files.txt"
-          test "$(grep -c '^dyld_shared_cache_arm64\\.[0-9][0-9] ' "$WORK/cache-files.txt")" -gt 30
+          # The cache is split across ordinary numbered files and separately
+          # suffixed dylddata/dyldlinkedit files; count all entries instead of
+          # requiring every segment to have a bare numeric suffix.
+          grep -q '^dyld_shared_cache_arm64 ' "$WORK/cache-files.txt"
+          grep -q '^dyld_shared_cache_arm64\.symbols ' "$WORK/cache-files.txt"
+          test "$(wc -l < "$WORK/cache-files.txt")" -gt 40
 
       - name: Install pinned ipsw CLI
         run: |
