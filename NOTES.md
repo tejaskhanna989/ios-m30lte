@@ -4582,21 +4582,32 @@ unslid 0x1b11dc5ec–0x1be9916ec ranges.
 
 ### Interpretation (evidence only, not a lockscreen claim)
 
-- lsd main thread: `-[_LSInstallProgressService performJournalRecovery]` ->
-  `beginListening` block, then dispatch waits; lsd also shows bundle
-  registration / DB rebuild frames and a client blocked at
-  `___LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_THE_DATABASE_TO_FINISH_SEEDING`
-  / `-[LSDatabaseBlockingFetchClient getServerStoreBlockingWithCompletionHandler:]`.
-  I.e. lsd was still in the middle of the LaunchServices database rebuild/seeding
-  during the captured window.
-- SpringBoard main thread: dispatch waits + BackBoardServices shell service
-  activation frames + Foundation NSXPCConnection synchronous sends (no reply
-  observed).
-- mobileactivationd absent in every diag sample.
-- Screen observed Apple logo only at ~15 min in the latest (logo-only)
-  capture; the v68 lockscreen did not appear in the observed window.
+Dependency chain (from the resolved lsd/SpringBoard frames):
+
+- lsd's `-[_LSInstallProgressService restoreInactiveInstalls]` and
+  `-[LSDatabaseBlockingFetchClient getServerStoreBlockingWithCompletionHandler:]`
+  are waiting for the LaunchServices database to finish seeding
+  (`___LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_THE_DATABASE_TO_FINISH_SEEDING__`).
+- The seeded database is built from the bundle registration results
+  (`__LSCreateRegistrationData`, `-[LSDatabaseRebuildContext registerItems]:`,
+  `__LSFindOrRegisterBundleNode`, `__LSServerCreateBundleDataAndRegister...`).
+- lsd's main thread was in `-[_LSInstallProgressService performJournalRecovery]`
+  -> `beginListening` block, then dispatch waits; bundle registration frames
+  appear on other lsd threads. I.e. the DB seeding never completed because
+  the bundle registration step never finished (its frames are dispatch waits;
+  the filesystem enumeration frames are among the unresolved ones).
+- SpringBoard's main thread was in dispatch waits plus BackBoardServices
+  shell service activation frames (`-[BKSSystemShellService initWithConfigurator:]`,
+  `-[BKSSystemShellService _activateServerConnectionWithIdleSleepInterval:]`)
+  and Foundation NSXPCConnection synchronous sends (no reply observed).
+  The lockscreen requires that shell service connection to be established.
+
+Unresolved frames (owning images not extracted) are the filesystem-enumeration
+frames needed to close the bundle registration -> DB seeding step; they are the
+likely I/O hang point, but the captures do not show progress past the frames
+resolved above.
 
 Conclusion: these captures show lsd still rebuilding the LaunchServices
-database and SpringBoard/lsd waiting for each other (DB seeding and shell
-service connection), not a kernel/patch code defect. A lockscreen claim is not
-supported by these captures.
+database (blocked on bundle registration / DB seeding) and SpringBoard
+blocked on the shell service connection, not a kernel/patch code defect.
+A lockscreen claim is not supported by these captures.
