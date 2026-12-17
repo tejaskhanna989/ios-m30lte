@@ -4607,6 +4607,14 @@ frames needed to close the bundle registration -> DB seeding step; they are the
 likely I/O hang point, but the captures do not show progress past the frames
 resolved above.
 
+Open items: the dyld-cache images owning the unresolved unslid addresses could
+not be identified. The SystemOS DMG could not be mounted (apfs-fuse not
+available in this environment) and the split DSC could not be reassembled for
+the ipsw tool. Candidate image names (libsystem_csu, libsystem_kernel_task,
+libsystem_rls, libsystem_memory, libsystem_proc, libsystem_vnode,
+libsystem_kernel_cache) were tried via `ipsw dyld extract iPhone10_20H392.ipsw
+<name>`; none exist in the 20H392 cache.
+
 Conclusion: these captures show lsd still rebuilding the LaunchServices
 database (blocked on bundle registration / DB seeding) and SpringBoard
 blocked on the shell service connection, not a kernel/patch code defect.
