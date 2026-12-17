@@ -39,6 +39,7 @@ jobs:
           test -f "$KERNEL"
           echo "${{ env.EXPECTED_KERNEL_SHA256 }}  $KERNEL" | sha256sum -c -
           mkdir -p packaging/v68/build packaging/v68/inputs out
+          git fetch -q --depth 1 origin "$V68_COMMIT" || git fetch -q origin "$V68_COMMIT"
           B="validation/ios-candidate-v68-out"
           for f in package_boot_images.py validate_boot_images.py mkpayload.py adt.py; do
             git show "$V68_COMMIT:$B/$f" > "packaging/v68/$f"
