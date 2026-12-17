@@ -48,10 +48,12 @@ jobs:
         run: |
           mkdir -p "$WORK/mnt"
           sudo apfs-fuse "$WORK/SystemOS.dmg" "$WORK/mnt"
-          CACHE=$(find "$WORK/mnt" -path '*/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64' -type f -print -quit)
+          CACHE=$(sudo find "$WORK/mnt" -path '*/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64' -type f -print -quit)
           test -n "$CACHE"
           echo "CACHE=$CACHE" >> "$GITHUB_ENV"
-          find "$(dirname "$CACHE")" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort > "$WORK/cache-files.txt"
+          sudo find "$(dirname "$CACHE")" -maxdepth 1 -type f -printf '%f %s bytes\n' |
+            sort > "$WORK/cache-files.txt"
+          sudo chown "$(id -u):$(id -g)" "$WORK/cache-files.txt"
           cat "$WORK/cache-files.txt"
           test "$(grep -c '^dyld_shared_cache_arm64\\.[0-9][0-9] ' "$WORK/cache-files.txt")" -gt 30
 
@@ -67,12 +69,13 @@ jobs:
           python3 tools/test_symbolicate_smp.py
           mkdir -p "$WORK/results"
           for capture in 20261217-diag 20261217-logoonly; do
-            python3 tools/symbolicate_smp.py \
+            sudo python3 tools/symbolicate_smp.py \
               "validation/physical-boot-test/$capture/decoded.txt" \
               --ipsw "$WORK/ipsw" --cache "$CACHE" \
               --symbol-cache "$WORK/a2s-cache.json" \
               --output "$WORK/results/$capture.json"
           done
+          sudo chown -R "$(id -u):$(id -g)" "$WORK/results" "$WORK/a2s-cache.json"
           python3 - "$WORK/results" <<'PY'
           import json, pathlib, sys
           for path in sorted(pathlib.Path(sys.argv[1]).glob('*.json')):
