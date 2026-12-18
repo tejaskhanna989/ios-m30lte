@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..564a0d3
 --- /dev/null
 +++ b/bsd/dev/sweet_sample.c
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,98 @@
 +/*
 + * SWEET process sampler: where is a daemon stuck?
 + *
@@ -108,7 +108,9 @@ index 0000000..564a0d3
 +sweet_sample_start(void)
 +{
 +	thread_t thread;
-+	if (kernel_thread_start(sweet_sample_thread, NULL, &thread) == KERN_SUCCESS) {
++	kern_return_t kr = kernel_thread_start(sweet_sample_thread, NULL, &thread);
++	printf("SMP --- sampler thread start %d\n", kr);
++	if (kr == KERN_SUCCESS) {
 +		thread_deallocate(thread);
 +	}
 +}
