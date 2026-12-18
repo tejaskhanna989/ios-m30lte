@@ -4893,3 +4893,17 @@ change will restore the lockscreen.
 - m30-boot.yml gains append_cmdline for diagnostic boot args; pack_boot.py
   appends it to the v68 payload cmdline and the BOOT verification compares
   the exact prefix plus the declared suffix.
+- Symbolicated fast capture (CI 50342013862, 506 frames): SpringBoard t0 is
+  parked in `___ulock_wait` from `__os_unfair_lock_lock_slow` in
+  `_LSContextInitCommon` (`_LSContextInitWithOptions`) for samples 1-13 - it
+  waits for the LaunchServices context while lsd seeds the database. lsd
+  worker threads are not stuck: over the samples they move through
+  `MIBundle _validateWithError:`, MIContainer/persona XPC
+  (`__GetEligiblePersonaForBundle` -> UserManagement), `_LSCreateRegistrationData`
+  -> `_LSNodeIsInSearchPath`, and `_LSContainerFindOrRegisterWithNode`, while
+  other lsd threads wait on `___LAUNCH_SERVICES_CLIENTS_ARE_WAITING_FOR_THE_DATABASE_TO_FINISH_SEEDING__`
+  and `-[_LSInstallProgressService restoreInactiveInstalls]`.
+- Console output (and therefore samples 14+) stops around 7.5 min in the
+  same run. The sampler printed while holding task_lock, which can invert
+  against the console lock; commit 270c714 collects lines under the lock and
+  prints after dropping it. Whether that is the stop cause is not yet proven.
