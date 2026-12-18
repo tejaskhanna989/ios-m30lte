@@ -92,8 +92,8 @@ index 0000000..564a0d3
 +		return;
 +	}
 +	(void)tsleep(&chan, PZERO, "sweetsmp", 30 * hz);
-+	{ struct { unsigned int numer, denom; } tb; extern int mach_timebase_info(void *);
-+		if (mach_timebase_info(&tb) == 0) printf("SMP --- timebase %u/%u\n", tb.numer, tb.denom); }
++	{ struct { unsigned int numer, denom; } tb; extern int mach_timebase_info_trap(void *);
++		if (mach_timebase_info_trap(&tb) == 0) printf("SMP --- timebase %u/%u\n", tb.numer, tb.denom); }
 +	for (int i = 0; i < 10; i++) {
 +		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
 +		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
