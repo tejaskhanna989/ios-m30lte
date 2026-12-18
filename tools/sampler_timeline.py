@@ -22,7 +22,7 @@ import sys
 SAMPLE_RE = re.compile(r'SMP --- sample (\d+) ticks (0x[0-9a-f]+)')
 PROC_RE = re.compile(r'SMP (\S+)\[(\d+)\] slide (0x[0-9a-f]+) mh (0x[0-9a-f]+)')
 THREAD_RE = re.compile(
-    r'SMP (\S+) t(\d+) pc (0x[0-9a-f]+) lr (0x[0-9a-f]+) sp (0x[0-9a-f]+) bt((?: 0x[0-9a-f]+)*)')
+    r'SMP (\S+) t(\d+) pc (0x[0-9a-f]+) lr (0x[0-9a-f]+)(?: sp (0x[0-9a-f]+))? bt((?: 0x[0-9a-f]+)*)')
 
 # Leaf-kernel routine -> coarse state. The pc points just past the trap.
 WAIT_SYMBOLS = {

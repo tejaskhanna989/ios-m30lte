@@ -73,7 +73,7 @@ jobs:
         run: |
           python3 tools/test_symbolicate_smp.py
           mkdir -p "$WORK/results"
-          for capture in 20261217-diag 20261217-logoonly; do
+          for capture in 20261217-diag 20261217-logoonly 20261218-a5log-fast; do
             sudo python3 tools/symbolicate_smp.py \
               "validation/physical-boot-test/$capture/decoded.txt" \
               --ipsw "$WORK/ipsw" --cache "$CACHE" --critical-threads \
