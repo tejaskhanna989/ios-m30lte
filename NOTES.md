@@ -4736,3 +4736,12 @@ change will restore the lockscreen.
   included its output file in its own recursive input. The disassembly itself
   completed; the report was not uploaded. Excluding `summary.txt` fixes this
   report-generation error, not an iOS defect.
+- Run `50222373723` completed GREEN and uploaded artifact
+  `ios-20H392-icl-call-chain` (artifact ID `17193468591`). The extracted
+  `InstalledContentLibrary` scanner calls the bundle URL's `enumerator`, then
+  invokes the per-entry block; the sampled registration stack is in
+  `XCFBundleCopyFolderURL`, whose disassembly calls CoreFoundation text
+  addresses `0x186d86fb0`, `0x186d87184`, `0x186d87664`, and `0x186d8731c`.
+  This static call flow does not prove a directory or metadata syscall is
+  stuck. The next pass resolves only these four call targets against the same
+  20H392 cache to identify the exact called routines.

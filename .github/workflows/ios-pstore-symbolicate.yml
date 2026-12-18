@@ -90,7 +90,18 @@ jobs:
                   if frame['frame'] in ('pc', 'lr'):
                       print(' ', frame['process'], frame['frame'],
                             frame['symbolication']['stdout'])
-          PY
+           PY
+
+      - name: Resolve CoreFoundation call targets from XCFBundleCopyFolderURL
+        run: |
+          {
+            for address in 0x186d86fb0 0x186d87184 0x186d87664 0x186d8731c; do
+              echo "=== unslid $address"
+              sudo "$WORK/ipsw" dyld a2s --image "$CACHE" "$address"
+            done
+          } > "$WORK/results/icl-cf-call-targets.txt" 2>&1
+          sudo chown "$(id -u):$(id -g)" "$WORK/results/icl-cf-call-targets.txt"
+          cat "$WORK/results/icl-cf-call-targets.txt"
 
       - name: Upload symbolication evidence
         uses: actions/upload-artifact@v4
@@ -99,6 +110,7 @@ jobs:
           path: |
             ${{ env.WORK }}/cache-files.txt
             ${{ env.WORK }}/results/*.json
+            ${{ env.WORK }}/results/icl-cf-call-targets.txt
           if-no-files-found: error
 
       - name: Unmount read-only cache
