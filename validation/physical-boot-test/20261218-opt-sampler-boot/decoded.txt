@@ -1,0 +1,169 @@
+# M30LTE pstore pmsg decode
+# input_sha256=3cac057a92438c4149d1e98bdd50fdb9d2ddff7fd7c04f1710369b7145f4b7b5
+# input_bytes=16372 records=164 consumed=16372 clean=False
+[000] @0x000008 len=132 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=102[lsd] final status 0x22000000, allowing (remove VALID) page
+[001] @0x00008c len= 93 XNU: CRASH lsd[102] sig 6 code 0x0 sub 0x0 slide 0x2b2bc000 mh 0x100e4c000
+[002] @0x0000e9 len=109 XNU: CRASH lsd pc 0x1ed8d3198 lr 0x1fce625f8 sp 0x16efb3700 fp 0x16efb3720 far 0x16f555fe0
+[003] @0x000156 len=156 XNU: CRASH lsd bt 0x1b8f184b8 0x1acf512cc 0x1acf56258 0x1b8e54780 0x1b8e01830 0x1acf56088 0x1acedc320 0x1acf51684 0x1acfa864c 0x1cf8e0344
+[004] @0x0001f2 len= 62 XNU: CRASH lsd reason ns 2 code 0x6: (none)
+[005] @0x000230 len= 73 XNU: SWEET Sandbox: mediaserverd privilege 1015 denied
+[006] @0x000279 len=117 XNU: process mediaserverd[29] denied attempt to escape CPU monitor (missing required entitlement).
+[007] @0x0002ee len=135 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=35[healthd] final status 0x22000000, allowing (remove VALID) page
+[008] @0x000375 len=132 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=34[misd] final status 0x22000000, allowing (remove VALID) page
+[009] @0x0003f9 len=137 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=103[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[010] @0x000482 len=132 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=103[lsd] final status 0x22000000, allowing (remove VALID) page
+[011] @0x000506 len= 93 XNU: CRASH lsd[103] sig 6 code 0x0 sub 0x0 slide 0x2b2bc000 mh 0x10075c000
+[012] @0x000563 len=109 XNU: CRASH lsd pc 0x1ed8d3198 lr 0x1fce625f8 sp 0x16f6a3700 fp 0x16f6a3720 far 0x1bb67c270
+[013] @0x0005d0 len=156 XNU: CRASH lsd bt 0x1b8f184b8 0x1acf512cc 0x1acf56258 0x1b8e54780 0x1b8e01830 0x1acf56088 0x1acedc320 0x1acf51684 0x1acfa864c 0x1cf8e0344
+[014] @0x00066c len= 62 XNU: CRASH lsd reason ns 2 code 0x6: (none)
+[015] @0x0006aa len=136 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=99[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[016] @0x000732 len= 71 XNU: SWEET WDT: watchdogd sel 0 in 0/0 out 1/0 -> ok
+[017] @0x000779 len=144 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=96[ACCHWComponentAu] final status 0x22000000, allowing (remove VALID) page
+[018] @0x000809 len= 73 XNU: SWEET FB: backboardd sel 57 in 0/0 out 1/0 -> 0x0
+[019] @0x000852 len= 81 XNU: SWEET FB: MobileGestaltHelper sel 8 in 0/0 out 2/0 -> 0x0
+[020] @0x0008a3 len= 82 XNU: SWEET FB: MobileGestaltHelper sel 28 in 0/0 out 1/0 -> 0x0
+[021] @0x0008f5 len= 73 XNU: SWEET FB: backboardd sel 15 in 2/0 out 1/0 -> 0x0
+[022] @0x00093e len= 73 XNU: SWEET FB: backboardd sel 22 in 1/0 out 0/0 -> 0x0
+[023] @0x000987 len= 73 XNU: SWEET FB: backboardd sel 29 in 0/0 out 0/8 -> 0x0
+[024] @0x0009d0 len= 73 XNU: SWEET FB: backboardd sel 33 in 1/0 out 0/0 -> 0x0
+[025] @0x000a19 len=137 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=104[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[026] @0x000aa2 len= 76 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/1580 -> 0x0
+[027] @0x000aee len= 74 XNU: SWEET FB: backboardd sel 74 in 1/0 out 1/64 -> 0x0
+[028] @0x000b38 len=132 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=104[lsd] final status 0x22000000, allowing (remove VALID) page
+[029] @0x000bbc len= 93 XNU: CRASH lsd[104] sig 6 code 0x0 sub 0x0 slide 0x2b2bc000 mh 0x10028c000
+[030] @0x000c19 len=109 XNU: CRASH lsd pc 0x1ed8d3198 lr 0x1fce625f8 sp 0x16fb73700 fp 0x16fb73720 far 0x16f4c9fff
+[031] @0x000c86 len=156 XNU: CRASH lsd bt 0x1b8f184b8 0x1acf512cc 0x1acf56258 0x1b8e54780 0x1b8e01830 0x1acf56088 0x1acedc320 0x1acf51684 0x1acfa864c 0x1cf8e0344
+[032] @0x000d22 len= 62 XNU: CRASH lsd reason ns 2 code 0x6: (none)
+[033] @0x000d60 len=138 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=76[aggregated] final status 0x22000000, allowing (remove VALID) page
+[034] @0x000dea len=135 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=101[triald] final status 0x22000000, allowing (remove VALID) page
+[035] @0x000e71 len=136 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=31[routined] final status 0x22000000, allowing (remove VALID) page
+[036] @0x000ef9 len=144 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=80[peakpowermanager] final status 0x22000000, allowing (remove VALID) page
+[037] @0x000f89 len=137 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=105[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[038] @0x001012 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=12494 vh=1838 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=2183 csfail=6 csvok=23648 cfa=3 c
+[039] @0x00110f len=137 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=106[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+[040] @0x001198 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=12526 vh=1851 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=2189 csfail=6 csvok=23680 cfa=3 c
+[041] @0x001295 len=132 XNU: CODE SIGNING: cs_invalid_page(0x20cff8000): p=106[lsd] final status 0x22000000, allowing (remove VALID) page
+[042] @0x001319 len= 93 XNU: CRASH lsd[106] sig 6 code 0x0 sub 0x0 slide 0x2b2bc000 mh 0x100ef4000
+[043] @0x001376 len=109 XNU: CRASH lsd pc 0x1ed8d3198 lr 0x1fce625f8 sp 0x16ef0b700 fp 0x16ef0b720 far 0x1c7c4c2c0
+[044] @0x0013e3 len=156 XNU: CRASH lsd bt 0x1b8f184b8 0x1acf512cc 0x1acf56258 0x1b8e54780 0x1b8e01830 0x1acf56088 0x1acedc320 0x1acf51684 0x1acfa864c 0x1cf8e0344
+[045] @0x00147f len= 62 XNU: CRASH lsd reason ns 2 code 0x6: (none)
+[046] @0x0014bd len= 82 XNU: Process[106] crashed: lsd. Too many corpses being created.
+[047] @0x00150f len= 54 XNU: SWEET Sandbox: distnoted op 28
+[048] @0x001545 len= 81 XNU: SWEET AKS: ReportCrash sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[049] @0x001596 len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[050] @0x0015eb len= 81 XNU: SWEET AKS: ReportCrash sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[051] @0x00163c len= 79 XNU: SWEET AKS: coreduetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[052] @0x00168b len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[053] @0x0016de len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[054] @0x001733 len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[055] @0x001788 len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[056] @0x0017dd len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[057] @0x001832 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=14884 vh=2345 oh=0 pr=-5 fb=0x0 hb=0 xctest=1 xctchunk=0 csblk=2485 csfail=6 csvok=26038
+[058] @0x00192f len= 82 XNU: SWEET AKS: mediaserverd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[059] @0x001981 len= 82 XNU: SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[060] @0x0019d3 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[061] @0x001a26 len= 79 XNU: SWEET AKS: coreduetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[062] @0x001a75 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[063] @0x001ac8 len= 79 XNU: SWEET AKS: securityd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[064] @0x001b17 len= 80 XNU: SWEET AKS: securityd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+[065] @0x001b67 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[066] @0x001bb7 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[067] @0x001c07 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[068] @0x001c57 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=17907 vh=2650 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2894 csfail=6 csvok=29061 cfa=3 c
+[069] @0x001d54 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=17954 vh=2654 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2904 csfail=6 csvok=29108 cfa=3 c
+[070] @0x001e51 len= 82 XNU: SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[071] @0x001ea3 len= 86 XNU: SWEET AKS: mediaserverd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[072] @0x001ef9 len= 53 XNU: SWEET Sandbox: cfprefsd op 12
+[073] @0x001f2e len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[074] @0x001f81 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[075] @0x001fd4 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=19841 vh=2986 oh=0 pr=-5 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=3182 csfail=6 csvok=30995
+[076] @0x0020d1 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[077] @0x002124 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[078] @0x002177 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[079] @0x0021ca len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[080] @0x00221d len= 83 XNU: SWEET AKS: contextstored sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[081] @0x002270 len= 83 XNU: SWEET AKS: contextstored sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[082] @0x0022c3 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[083] @0x002316 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[084] @0x002369 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[085] @0x0023b9 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[086] @0x002409 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[087] @0x002459 len= 80 XNU: SWEET AKS: seserviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[088] @0x0024a9 len= 80 XNU: SWEET AKS: seserviced sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[089] @0x0024f9 len= 87 XNU: SWEET AKS: identityservicesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[090] @0x002550 len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[091] @0x0025ab len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[092] @0x002606 len= 87 XNU: SWEET AKS: identityservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[093] @0x00265d len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=23041 vh=3448 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3605 csfail=6 csvok=34195 cfa=3 c
+[094] @0x00275a len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=23045 vh=3449 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3607 csfail=6 csvok=34199 cfa=3 c
+[095] @0x002857 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[096] @0x0028b0 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[097] @0x002909 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[098] @0x002962 len= 60 XNU: SWEET Sandbox: iconservicesagen op 5
+[099] @0x00299e len= 73 XNU: SWEET AKS: lsd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[100] @0x0029e7 len= 73 XNU: SWEET AKS: lsd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[101] @0x002a30 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[102] @0x002a89 len= 86 XNU: M30 IRT: patched _internal_release_type off 0xa432d84 (0 -> 3)
+[103] @0x002adf len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[104] @0x002b38 len=253 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=23552 vh=3522 oh=1 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=3727 csfail=7 csvok=34992 cfa=4 cfi=3 
+[105] @0x002c35 len= 70 XNU: SWEET AMFI UC: lsd sel 6 in 1/20 out 0/0 -> ok
+[106] @0x002c7b len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[107] @0x002cd4 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[108] @0x002d2d len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[109] @0x002d86 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[110] @0x002ddf len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[111] @0x002e38 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[112] @0x002e91 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[113] @0x002eea len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[114] @0x002f43 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[115] @0x002f9c len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[116] @0x002ff5 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[117] @0x00304e len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[118] @0x0030a7 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[119] @0x003100 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[120] @0x003159 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[121] @0x0031b2 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[122] @0x00320b len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[123] @0x003264 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[124] @0x0032bd len= 82 XNU: SWEET AKS: mobileassetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[125] @0x00330f len= 82 XNU: SWEET AKS: mobileassetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[126] @0x003361 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[127] @0x0033ba len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[128] @0x003413 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[129] @0x00346c len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[130] @0x0034c5 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[131] @0x00351e len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[132] @0x003577 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[133] @0x0035d0 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[134] @0x003629 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[135] @0x003682 len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[136] @0x0036d1 len= 74 XNU: SWEET AKS: fmfd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[137] @0x00371b len= 74 XNU: SWEET AKS: fmfd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[138] @0x003765 len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[139] @0x0037b4 len=251 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=23552 vh=3522 oh=1 pr=-5 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=4100 csfail=9 csvok=37267 cfa=4 cfi=5 cfp=0)
+[140] @0x0038af len=251 XNU: M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=23552 vh=3522 oh=1 pr=-5 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=4108 csfail=9 csvok=37296 cfa=4 cfi=5 cfp=0)
+[141] @0x0039aa len= 44 XNU: SWEET FB: display on
+[142] @0x0039d6 len= 73 XNU: SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+[143] @0x003a1f len= 74 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+[144] @0x003a69 len= 72 XNU: SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+[145] @0x003ab1 len= 76 XNU: SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+[146] @0x003afd len= 76 XNU: SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+[147] @0x003b49 len= 73 XNU: SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+[148] @0x003b92 len= 73 XNU: SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+[149] @0x003bdb len= 53 XNU: SWEET SURF: backboardd sel 13
+[150] @0x003c10 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[151] @0x003c59 len=136 XNU: SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+[152] @0x003ce1 len= 52 XNU: SWEET SURF: backboardd sel 9
+[153] @0x003d15 len= 53 XNU: SWEET SURF: backboardd sel 27
+[154] @0x003d4a len= 52 XNU: SWEET SURF: backboardd sel 5
+[155] @0x003d7e len= 53 XNU: SWEET SURF: backboardd trap 2
+[156] @0x003db3 len= 53 XNU: SWEET SURF: backboardd trap 3
+[157] @0x003de8 len= 72 XNU: SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+[158] @0x003e30 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[159] @0x003e79 len= 75 XNU: SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+[160] @0x003ec4 len= 72 XNU: SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+[161] @0x003f0c len= 53 XNU: SWEET SURF: backboardd sel 34
+[162] @0x003f41 len= 74 XNU: SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+[163] @0x003f8b len=105 XNU: Darwin Kernel Version 22.6.0: Mon Aug 14 05:06:07 UTC 2023; runner:xnu-8796.141.3
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x44
+# WARNING: framing was not fully valid; output may be incomplete
