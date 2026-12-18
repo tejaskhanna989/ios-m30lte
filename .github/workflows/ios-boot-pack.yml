@@ -1,0 +1,141 @@
+name: Pack M30 BOOT from v68 baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_run_id:
+        description: Actions run ID that produced the kernel artifact
+        required: true
+      kernel_artifact:
+        description: Kernel artifact name
+        default: xnu-kernel-macos-15-intel
+      kernel_file:
+        description: Kernel file inside the artifact
+        default: mach.development.m30lte
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: m30-boot-pack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      V68_COMMIT: 7c583deb0923edede19a9d2fe64b5f67f84f948a
+      V68_BOOT_SHA256: 629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50
+      WORK: /tmp/m30-boot-pack
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore accepted v68 BOOT from git history and verify it
+        run: |
+          set -eu
+          mkdir -p "$WORK/v68"
+          git archive "$V68_COMMIT" validation/ios-candidate-v68-out |
+            tar -x -C "$WORK/v68"
+          BASE="$WORK/v68/validation/ios-candidate-v68-out"
+          echo "$V68_BOOT_SHA256  $BASE/ios-boot.img" | sha256sum -c -
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+
+      - name: Download the CI kernel artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.kernel_run_id }}
+          ARTIFACT: ${{ inputs.kernel_artifact }}
+        run: |
+          set -eu
+          mkdir -p "$WORK/kernel"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$ARTIFACT" --dir "$WORK/kernel"
+          K="$WORK/kernel/${{ inputs.kernel_file }}"
+          test -f "$K"
+          file "$K"
+          head -c 4 "$K" | od -An -tx1
+
+      - name: Self-test packer against v68 BOOT (must be byte-identical)
+        run: |
+          set -eu
+          python3 tools/pack_boot.py --baseline "$BASE/ios-boot.img" \
+            --kernel "$BASE/inputs/kernel.development.m30lte" --self-test
+
+      - name: Pack sampler BOOT (v68 shim/ADT/cmdline, new kernel)
+        run: |
+          set -eu
+          mkdir -p "$WORK/out"
+          python3 tools/pack_boot.py --baseline "$BASE/ios-boot.img" \
+            --kernel "$WORK/kernel/${{ inputs.kernel_file }}" \
+            --out "$WORK/out/ios-boot-sampler.img" 2>&1 | tee "$WORK/out/pack.log"
+
+      - name: Verify BOOT structure against v68 baseline
+        run: |
+          set -eu
+          python3 - "$BASE/ios-boot.img" "$WORK/out/ios-boot-sampler.img" <<'PY'
+          import struct, sys, hashlib
+          base, new = (open(p, 'rb').read() for p in sys.argv[1:3])
+          hb, hn = base[:2048], new[:2048]
+          fields = lambda h: dict(
+              kernel_size=struct.unpack_from('<I', h, 8)[0],
+              kernel_addr=struct.unpack_from('<I', h, 12)[0],
+              ramdisk_size=struct.unpack_from('<I', h, 16)[0],
+              second_size=struct.unpack_from('<I', h, 24)[0],
+              tags_addr=struct.unpack_from('<I', h, 32)[0],
+              page_size=struct.unpack_from('<I', h, 36)[0],
+              header_version=struct.unpack_from('<I', h, 40)[0],
+              os_version=struct.unpack_from('<I', h, 44)[0],
+              board=h[48:64], cmdline=h[64:576], id=h[576:608])
+          fb, fn = fields(hb), fields(hn)
+          assert hb[:8] == hn[:8] == b'ANDROID!'
+          for k in fb:
+              if k == 'kernel_size':
+                  continue
+              assert fb[k] == fn[k], f'header field {k} changed: {fb[k]!r} -> {fn[k]!r}'
+          kb, kn = base[2048:2048 + fb['kernel_size']], new[2048:2048 + fn['kernel_size']]
+          assert kb[:0x20000] == kn[:0x20000], 'shim slot changed'
+          assert kb[0x20000:0x48] == kn[0x20000:0x48], 'payload prefix changed'
+          assert kb[0x20000 + 0x48:0x20000 + 0x48 + 608] == kn[0x20000 + 0x48:0x20000 + 0x48 + 608], 'payload cmdline changed'
+          ab = struct.unpack_from('<QQ', kb, 0x20000 + 0x20)
+          an = struct.unpack_from('<QQ', kn, 0x20000 + 0x20)
+          assert kb[0x20000 + ab[0]:0x20000 + ab[0] + ab[1]] == kn[0x20000 + an[0]:0x20000 + an[0] + an[1]], 'embedded ADT changed'
+          assert len(new) <= 33554432, 'exceeds BOOT partition limit'
+          print('PASS: shim, ADT, payload cmdline, and all header fields except '
+                f'kernel_size ({fb["kernel_size"]} -> {fn["kernel_size"]}) are v68-identical')
+          print('image bytes', len(new), 'sha256', hashlib.sha256(new).hexdigest())
+          PY
+
+      - name: Write manifest
+        run: |
+          set -eu
+          python3 - "$BASE/ios-boot.img" "$WORK/out/ios-boot-sampler.img" \
+            "$WORK/kernel/${{ inputs.kernel_file }}" "${{ inputs.kernel_run_id }}" \
+            > "$WORK/out/manifest.json" <<'PY'
+          import hashlib, json, sys
+          base, new, kernel, run = sys.argv[1:5]
+          h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+          print(json.dumps({
+              'schema': 'm30lte-sampler-boot-v1',
+              'baseline': {'path': 'validation/ios-candidate-v68-out/ios-boot.img',
+                           'commit': '7c583deb', 'sha256': h(base)},
+              'kernel': {'source_run': run, 'sha256': h(kernel),
+                         'size_bytes': len(open(kernel, 'rb').read())},
+              'sampler_boot': {'path': 'ios-boot-sampler.img', 'sha256': h(new),
+                               'size_bytes': len(open(new, 'rb').read())},
+              'preserved': ['shim slot', 'embedded ADT', 'payload cmdline',
+                            'boot header fields except kernel_size'],
+              'authorized_write': 'BOOT (p12) only; v68 ios-boot.img is rollback',
+              'rollback_boot_sha256': '629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50',
+              'physical_test': 'not performed by CI; requires device in Download Mode',
+          }, indent=2))
+          PY
+          cat "$WORK/out/manifest.json"
+
+      - name: Upload sampler BOOT artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m30-sampler-boot
+          path: ${{ env.WORK }}/out/
+          if-no-files-found: error
