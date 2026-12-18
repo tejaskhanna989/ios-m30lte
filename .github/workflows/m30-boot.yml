@@ -255,7 +255,7 @@ jobs:
           PY
           cat "$WORK/out/provenance.json"
       - name: Seed kernel cache with the validated artifact
-        if: needs.plan.outputs.kernel_mode != 'cache' && steps.kernel-cache.outputs.cache-hit != 'true'
+        if: needs.plan.outputs.kernel_mode == 'build' && steps.kernel-cache.outputs.cache-hit != 'true'
         run: |
           set -eu
           mkdir -p "${{ runner.temp }}/kernel"
@@ -270,7 +270,7 @@ jobs:
                     open(path, 'w'), indent=2)
           PY
       - name: Save kernel cache
-        if: needs.plan.outputs.kernel_mode != 'cache' && steps.kernel-cache.outputs.cache-hit != 'true'
+        if: needs.plan.outputs.kernel_mode == 'build' && steps.kernel-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/kernel
