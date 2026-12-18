@@ -4810,3 +4810,37 @@ change will restore the lockscreen.
   cause). Patch hunk counts verified; symbolication tests PASS. Next:
   xnu.yml CI kernel build; physical sampler boot needs device present
   (adb/fastboot currently empty).
+
+## 2026-12-18 - 10-sample sampler kernel + v68-preserving BOOT (MAIN only)
+
+- Commits on `new-main`: `fc8e582`/`a80f532` (0054 sampler: 30 s then 60 s
+  x10, `mach_absolute_time` ticks per sample and process header,
+  `mach_timebase_info_trap` num/den, default `lsd,SpringBoard,backboardd`,
+  640-byte lines / 16 frames), `b706e17` (0055 aligned to the same sampler;
+  kernel-timebase symbol fix), `cdfe837`/`e430156` (tools/pack_boot.py +
+  ios-boot-pack.yml; full-history checkout), `a9fc51e` (tools/
+  sampler_timeline.py + tests).
+- Kernel CI `50240072732` GREEN on `b706e17`; artifact
+  `xnu-kernel-macos-15-intel` (ID `17204184815`): `mach.development.m30lte`
+  SHA-256 `ba563b258fdea2833889ae6071af0acfcaa98fe86912abb95704f2458365151d`
+  (16,168,312 B), SHA256SUMS OK. Disassembly confirms 30 s/60 s x10 loop,
+  tick printf, timebase trap, 640 B lines, 16-frame loop and the lsd
+  default string.
+- BOOT packaging CI `50251803545` GREEN on `e430156`; artifact
+  `m30-sampler-boot` (ID `17206492190`): `ios-boot-sampler.img` 16,314,368 B
+  SHA-256 `31057fb99750be0b33553e8b2778dad171dbc8929d278d4168a59597254bb9a5`
+  (identical to the local verification pack). It preserves the v68 shim
+  slot, embedded ADT, payload cmdline and every boot header field except
+  kernel_size; manifest in the artifact.
+- Rollback baseline restored from git history (`7c583deb`) and verified:
+  v68 BOOT SHA-256 `629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8c50`
+  (local copy /tmp/opencode/v68base/validation/ios-candidate-v68-out/).
+  `tools/pack_boot.py --self-test` reproduces that image byte-identically;
+  shim slot is 0x20000 and the v68 header id is stale (kept verbatim).
+- Physical test NOT performed: no device attached (adb/fastboot empty, no
+  Samsung USB device at 2026-12-18). No flash or boot claim.
+- NEXT when a device is connected: authorized BOOT p12 flash of
+  `ios-boot-sampler.img` (rollback = v68 image), boot, wait ~10 min, then
+  pull the 4 MiB persistent console log read-only (0047, tools/
+  sweet-log-pull.sh) and run `tools/sampler_timeline.py` on the ten samples
+  to decide slow-vs-loop-vs-stall before any runtime fix.
