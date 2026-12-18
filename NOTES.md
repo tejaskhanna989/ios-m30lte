@@ -4876,3 +4876,20 @@ change will restore the lockscreen.
 - Fixes found by this work: 0054/0055 context collision, xcodebuild CC
   format, empty CTF array under bash 3.2, budget symbol scope, BOOT
   verification slice including the payload header, 0440 superseded.
+
+## 2026-12-18 - Durable capture for the sampler (MAIN only)
+
+- The 16 KiB ramoops pmsg ring cannot hold ten samples: it is smaller than
+  the boot's own console burst (framebuffer/backboardd setup alone fills it),
+  so sampler lines from earlier in the boot are evicted before TWRP can read
+  them (observed twice, including with samples delayed to 10-19 min).
+- Measured: the HFS+ root volume is 20 GiB inside the 53 GiB USERDATA
+  partition (block size 4096, 5,242,880 blocks), leaving ~33 GiB of unused
+  tail. Patch 0110 now places its opt-in 4 MiB console log in that tail
+  (never SYSTEM), gated by a5log=1, with the overlap guard permitting only
+  that exact tail placement. tools/decode_sweet_log.py accepts both the
+  0047 SWEETLOG and 0110 A5XLOG1 headers; tools/sweet-log-pull.sh reads the
+  region read-only from TWRP.
+- m30-boot.yml gains append_cmdline for diagnostic boot args; pack_boot.py
+  appends it to the v68 payload cmdline and the BOOT verification compares
+  the exact prefix plus the declared suffix.
