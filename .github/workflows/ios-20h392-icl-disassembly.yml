@@ -73,7 +73,7 @@ jobs:
             done
           done
           grep -R -E 'MATCHED_SYMBOLS [1-9]|^[[:space:]]*(bl|blr)[[:space:]]' \
-            "$WORK/reports" > "$WORK/reports/summary.txt"
+            "$WORK/reports" --exclude=summary.txt > "$WORK/reports/summary.txt"
           cat "$WORK/reports/summary.txt"
 
       - name: Upload targeted call-chain evidence

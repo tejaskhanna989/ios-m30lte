@@ -4731,3 +4731,8 @@ change will restore the lockscreen.
   device class rather than product identifier for its `--device` selector.
   Retrying with the manifest class `D22AP` (iPhone10,3) is a selector-only
   correction; no broad image extraction occurred.
+- Retry `50221357193` passed verified download, exact two-image extraction, and
+  disassembly, then failed only while constructing `summary.txt` because grep
+  included its output file in its own recursive input. The disassembly itself
+  completed; the report was not uploaded. Excluding `summary.txt` fixes this
+  report-generation error, not an iOS defect.
