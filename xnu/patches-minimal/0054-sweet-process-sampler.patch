@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..564a0d3
 --- /dev/null
 +++ b/bsd/dev/sweet_sample.c
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,95 @@
 +/*
 + * SWEET process sampler: where is a daemon stuck?
 + *
@@ -91,6 +91,8 @@ index 0000000..564a0d3
 +	if (sweet_sample_names[0] == '-') {
 +		return;
 +	}
++	(void)PE_parse_boot_argn("m30smpbudget", &sweet_sample_budget, sizeof(sweet_sample_budget));
++	printf("SMP --- sampler start names=%s budget=%u\n", sweet_sample_names, sweet_sample_budget);
 +	(void)tsleep(&chan, PZERO, "sweetsmp", 30 * hz);
 +	{ struct { unsigned int numer, denom; } tb; extern int mach_timebase_info_trap(void *);
 +		if (mach_timebase_info_trap(&tb) == 0) printf("SMP --- timebase %u/%u\n", tb.numer, tb.denom); }
@@ -178,14 +180,23 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 index f1e4e6c..dc5e9bd 100644
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -971,6 +971,57 @@ sweet_crash_strings(const char *name)
+@@ -971,6 +971,94 @@ sweet_crash_strings(const char *name)
  	printf("STR done: %llu KiB scanned, %d strings\n", scanned >> 10, lines);
  	kfree_data(buf, 65536);
  }
 +/*
 + * SWEET process sampler (bsd/dev/sweet_sample.c): user pc/lr/sp and a frame
-+ * pointer backtrace of every thread of a task, from the saved user state.
++ * pointer backtrace of threads of a task, from the saved user state.
++ *
++ * The pmsg mirror drops records longer than 231 message bytes
++ * (m30_pmsg_emit: reclen > 255), so every line is capped at SMP_LINE_MAX
++ * and a per-process byte budget (boot-arg m30smpbudget, default 400)
++ * keeps ten samples inside the 16 KiB ramoops ring. Runnable threads are
++ * printed first with full backtraces; waiting threads get two frames.
 + */
++#define SMP_LINE_MAX 228
++static uint32_t sweet_sample_budget = 400;
++
 +void sweet_sample_task(const char *name, int pid, task_t task);
 +
 +void
@@ -193,7 +204,7 @@ index f1e4e6c..dc5e9bd 100644
 +{
 +	vm_map_t map = get_task_map(task);
 +	uint64_t slide = 0;
-+	int tn = 0;
++	int tn = 0, used = 0, skipped = 0, waits = 0;
 +	thread_t thread;
 +	extern uint64_t mach_absolute_time(void);
 +	vm_shared_region_t sr = vm_shared_region_get(task);
@@ -205,30 +216,58 @@ index f1e4e6c..dc5e9bd 100644
 +	printf("SMP %s[%d] slide 0x%llx mh 0x%llx ticks 0x%llx\n", name, pid, slide, task->mach_header_vm_address, mach_absolute_time());
 +
 +	task_lock(task);
-+	queue_iterate(&task->threads, thread, thread_t, task_threads) {
-+		arm_saved_state_t *ss = find_user_regs(thread);
-+		char line[640];
-+		int n;
-+		uint64_t fp;
++	for (int pass = 0; pass < 2; pass++) {
++		queue_iterate(&task->threads, thread, thread_t, task_threads) {
++			arm_saved_state_t *ss = find_user_regs(thread);
++			char line[SMP_LINE_MAX];
++			int n, cap, frames;
++			uint64_t fp;
++			bool waiting = (thread->state & TH_WAIT) != 0;
 +
-+		if (ss == NULL || !is_saved_state64(ss)) {
-+			continue;
-+		}
-+		fp = get_saved_state_fp(ss);
-+		n = snprintf(line, sizeof(line), "SMP %s t%d pc 0x%llx lr 0x%llx sp 0x%llx bt", name, tn++,
-+		    get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss));
-+		for (int i = 0; i < 16 && fp != 0 && (fp & 7) == 0 && n < (int)sizeof(line) - 20; i++) {
-+			uint64_t frame[2];
-+			if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS) {
-+				break;
++			if (ss == NULL || !is_saved_state64(ss)) {
++				continue;
 +			}
-+			n += snprintf(line + n, sizeof(line) - n, " 0x%llx", frame[1]);
-+			if (frame[0] <= fp) {
-+				break;
++			if (waiting) {
++				waits++;
 +			}
-+			fp = frame[0];
++			if ((pass == 0) == waiting) {
++				continue;   /* pass 0: runnable, pass 1: waiting */
++			}
++			if (used >= (int)sweet_sample_budget) {
++				skipped++;
++				continue;
++			}
++			cap = (int)sweet_sample_budget - used;
++			if (cap > SMP_LINE_MAX) {
++				cap = SMP_LINE_MAX;
++			}
++			fp = get_saved_state_fp(ss);
++			n = snprintf(line, cap, "SMP %s t%d pc 0x%llx lr 0x%llx bt", name, tn++,
++			    get_saved_state_pc(ss), get_saved_state_lr(ss));
++			frames = waiting ? 2 : 16;
++			for (int i = 0; i < frames && fp != 0 && (fp & 7) == 0 && n < cap - 20; i++) {
++				uint64_t frame[2];
++				if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS) {
++					break;
++				}
++				n += snprintf(line + n, cap - n, " 0x%llx", frame[1]);
++				if (frame[0] <= fp) {
++					break;
++				}
++				fp = frame[0];
++			}
++			if (n >= cap) {
++				n = cap - 1;
++			}
++			printf("%s\n", line);
++			used += n + 1;
 +		}
-+		printf("%s\n", line);
++	}
++	if (waits) {
++		printf("SMP %s waits %d\n", name, waits);
++	}
++	if (skipped) {
++		printf("SMP %s skipped %d over %u-byte budget\n", name, skipped, sweet_sample_budget);
 +	}
 +	task_unlock(task);
 +}
