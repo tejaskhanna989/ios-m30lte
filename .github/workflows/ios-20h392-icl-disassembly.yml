@@ -42,10 +42,10 @@ jobs:
           mkdir -p "$WORK/extracted"
           "$WORK/ipsw" dyld extract "$WORK/20H392.ipsw" \
             /System/Library/PrivateFrameworks/InstalledContentLibrary.framework/InstalledContentLibrary \
-            --device iPhone10,3 -o "$WORK/extracted"
+            --device D22AP -o "$WORK/extracted"
           "$WORK/ipsw" dyld extract "$WORK/20H392.ipsw" \
             /System/Library/Frameworks/CoreServices.framework/CoreServices \
-            --device iPhone10,3 -o "$WORK/extracted"
+            --device D22AP -o "$WORK/extracted"
           find "$WORK/extracted" -type f -printf '%p %s bytes\n' | sort
 
       - name: Disassemble only LaunchServices registration call chain

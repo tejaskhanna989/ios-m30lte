@@ -4726,3 +4726,8 @@ change will restore the lockscreen.
   proven owners for call-site inspection; it does not modify any device image.
   The next action is correlate the owner function bodies/call sites with the
   truncated stack before proposing a runtime change.
+- First owner-disassembly run `50221176817` verified/downloaded the IPSW and
+  installed tooling, then failed because `ipsw` requires the BuildManifest
+  device class rather than product identifier for its `--device` selector.
+  Retrying with the manifest class `D22AP` (iPhone10,3) is a selector-only
+  correction; no broad image extraction occurred.
