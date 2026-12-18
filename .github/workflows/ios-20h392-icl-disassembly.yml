@@ -80,5 +80,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ios-20H392-icl-call-chain
-          path: ${{ runner.temp }}/icl-inspect/reports/
+          path: ${{ env.WORK }}/reports/
           if-no-files-found: error
