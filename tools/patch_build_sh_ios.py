@@ -175,4 +175,12 @@ for old in ('make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=iph
     assert text.count(old) == 1, f'ccache anchor not unique: {old}'
     text = text.replace(old, old.replace('SDKROOT=iphoneos', 'CC="${CC}" CXX="${CXX}" SDKROOT=iphoneos'))
 print('ccache: masquerade CC/CXX for kernel and libkernel compiles')
+# --- bash 3.2 (runner default now that brew bash is not installed) ---
+# Under `set -u`, expanding an EMPTY array as "${arr[@]}" is fatal in bash 3.2.
+# The set-u-safe form expands to nothing when the array is empty.
+needle = '"${CTF_TOOL_OVERRIDES[@]}"'
+safe = '${CTF_TOOL_OVERRIDES[@]+"${CTF_TOOL_OVERRIDES[@]}"}'
+count = text.count(needle)
+text = text.replace(needle, safe)
+print(f'bash 3.2: made {count} CTF_TOOL_OVERRIDES expansions set -u safe')
 path.write_text(text)
