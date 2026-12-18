@@ -4844,3 +4844,35 @@ change will restore the lockscreen.
   pull the 4 MiB persistent console log read-only (0047, tools/
   sweet-log-pull.sh) and run `tools/sampler_timeline.py` on the ten samples
   to decide slow-vs-loop-vs-stall before any runtime fix.
+
+## 2026-12-18 - Build pipeline optimization measured (MAIN only)
+
+- Pipeline: m30-boot.yml (plan by content hash -> kernel only if needed ->
+  pack), xnu.yml now workflow_call, kernel cache keyed by
+  tools/kernel_inputs_hash.py (dxb SHA, all patches, build tools, config,
+  toolchain id). Cached kernel manifests are rejected on input-hash,
+  kernel-SHA or toolchain drift (tested for all three).
+- Deps root cause: Homebrew has no bottles for this macOS/Intel runner
+  configuration, so every brew install compiled from source (38m06s in
+  50240072732, ending in a libunistring download failure in 50266087606).
+  The runner image already ships jq 1.8.2, cmake 4.4.3, ninja 1.13.2;
+  gum is now a POSIX stub and ccache is built from source with the
+  preinstalled cmake. Measured Deps: 3m34s, 3m43s, 4m19s, 5m32s.
+- Compile cache: ccache masquerade symlinks (xcodebuild needs CC to be a
+  single path), keyed by kernel hash with prefix restore. First optimized
+  kernel build 50289569421: 1125/1131 cacheable hits (99.47%). Second
+  identical build 50292643114: 1131/1131 hits (100%), 0 misses.
+- Kernel output is reproducible across builds: both produce
+  mach.development.m30lte sha256
+  46f1ba473f96903df938a6591140fb34555c2b8593aa9e24dd3c88d6dcde6516.
+- BOOT is reproducible: ios-boot.img sha256
+  e15af4ef526dae50c2875e3d33e832d9ac6731613483e9f9fdf14996b0f9cca2 from
+  both the artifact-reuse pack (50292296563) and the forced-kernel pack
+  (50292643114); provenance v2 in each artifact.
+- Durations: clean baseline kernel run 50240072732 = 51m31s total
+  (Deps 38m06s, Build 11m53s). Optimized forced kernel+pack run
+  50292643114 = 19m48s. Zero-XNU pack-only run 50292296563 = 1m30s
+  (kernel job skipped, proven from the jobs list).
+- Fixes found by this work: 0054/0055 context collision, xcodebuild CC
+  format, empty CTF array under bash 3.2, budget symbol scope, BOOT
+  verification slice including the payload header, 0440 superseded.
