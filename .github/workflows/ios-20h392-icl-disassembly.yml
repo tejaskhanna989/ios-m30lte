@@ -17,7 +17,7 @@ jobs:
     env:
       IPSW_URL: https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-77006/1158E502-D76D-4226-AA06-ED5E30CD1111/iPhone10,3,iPhone10,6_16.7.16_20H392_Restore.ipsw
       IPSW_SHA: ece1194f7e233e9109c5790a8d23a4564a10a254e15ec5b09978a343265568fb
-      WORK: ${{ runner.temp }}/icl-inspect
+      WORK: /tmp/icl-inspect
     steps:
       - uses: actions/checkout@v4
 
