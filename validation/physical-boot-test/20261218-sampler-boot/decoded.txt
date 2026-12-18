@@ -1,0 +1,155 @@
+# M30LTE pstore pmsg decode
+# input_sha256=3ca07bedb24b38c0a76f55932b46034ba622c7a39e654dad9ef0863f0b9e8a37
+# input_bytes=16372 records=150 consumed=16372 clean=False
+[000] @0x00000c len=214 XNU: BBERR objc[57]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e20) and /System/Lib
+[001] @0x0000e2 len=214 XNU: BBERR objc[57]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e70) and /System/Libr
+[002] @0x0001b8 len=214 XNU: BBERR objc[57]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432ec0) and 
+[003] @0x00028e len=214 XNU: BBERR objc[57]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432ec0) and 
+[004] @0x000364 len=214 XNU: BBERR objc[57]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e70) and /System/Libr
+[005] @0x00043a len=214 XNU: BBERR objc[57]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e20) and /System/Lib
+[006] @0x000510 len=214 XNU: BBERR objc[57]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432ec0) and 
+[007] @0x0005e6 len=214 XNU: BBERR objc[57]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e70) and /System/Libr
+[008] @0x0006bc len=214 XNU: BBERR objc[57]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e20) and /System/Lib
+[009] @0x000792 len=214 XNU: BBERR objc[57]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e20) and /System/Lib
+[010] @0x000868 len=214 XNU: BBERR objc[57]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e70) and /System/Libr
+[011] @0x00093e len=214 XNU: BBERR objc[57]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432ec0) and 
+[012] @0x000a14 len=214 XNU: BBERR objc[57]: Class _GCHapticEvent is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e20) and /System/Lib
+[013] @0x000aea len=214 XNU: BBERR objc[57]: Class GCHapticMotor is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432e70) and /System/Libr
+[014] @0x000bc0 len=214 XNU: BBERR objc[57]: Class GCGamepadHIDServicePlugin is implemented in both /System/Library/HIDPlugins/ServicePlugins/DualSenseHIDServicePlugin.plugin/DualSenseHIDServicePlugin (0x100432ec0) and 
+[015] @0x000c96 len= 89 XNU: SWEET HID: SweetHIDTouch open by IOHIDEventServiceUserClient -> 1
+[016] @0x000cef len= 91 XNU: SWEET HID: SweetHIDButtons open by IOHIDEventServiceUserClient -> 1
+[017] @0x000d4a len=253 XNU: M30 IRT status: state=2 off=0xa432d84 err=0 replay=4 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=7663 vh=1088 oh=0 pr=-5 mo=0x530000 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc8
+[018] @0x000e47 len= 76 XNU: SWEET AKS: powerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[019] @0x000e93 len= 76 XNU: SWEET AKS: powerd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[020] @0x000edf len= 61 XNU: SWEET Sandbox: containermanager op 16
+[021] @0x000f1c len= 61 XNU: SWEET Sandbox: containermanager op 15
+[022] @0x000f59 len= 87 XNU: SWEET AKS: containermanagerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[023] @0x000fb0 len= 91 XNU: SWEET AKS: containermanagerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[024] @0x00100b len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[025] @0x00105b len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[026] @0x0010ab len= 73 XNU: SWEET Sandbox: mediaserverd privilege 1015 denied
+[027] @0x0010f4 len=117 XNU: process mediaserverd[29] denied attempt to escape CPU monitor (missing required entitlement).
+[028] @0x001169 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[029] @0x0011b9 len= 80 XNU: SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[030] @0x001209 len= 73 XNU: SWEET FB: backboardd sel 57 in 0/0 out 1/0 -> 0x0
+[031] @0x001252 len= 81 XNU: SWEET AKS: ReportCrash sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[032] @0x0012a3 len= 85 XNU: SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[033] @0x0012f8 len= 81 XNU: SWEET AKS: ReportCrash sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[034] @0x001349 len= 81 XNU: SWEET FB: MobileGestaltHelper sel 8 in 0/0 out 2/0 -> 0x0
+[035] @0x00139a len= 82 XNU: SWEET FB: MobileGestaltHelper sel 28 in 0/0 out 1/0 -> 0x0
+[036] @0x0013ec len= 73 XNU: SWEET FB: backboardd sel 15 in 2/0 out 1/0 -> 0x0
+[037] @0x001435 len= 73 XNU: SWEET FB: backboardd sel 22 in 1/0 out 0/0 -> 0x0
+[038] @0x00147e len= 73 XNU: SWEET FB: backboardd sel 29 in 0/0 out 0/8 -> 0x0
+[039] @0x0014c7 len= 73 XNU: SWEET FB: backboardd sel 33 in 1/0 out 0/0 -> 0x0
+[040] @0x001510 len= 76 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/1580 -> 0x0
+[041] @0x00155c len= 74 XNU: SWEET FB: backboardd sel 74 in 1/0 out 1/64 -> 0x0
+[042] @0x0015a6 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=11328 vh=1808 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=1979 csfail=3 csvok=23070 cfa=0 c
+[043] @0x0016a3 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=11370 vh=1808 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=1992 csfail=3 csvok=23112 cfa=0 c
+[044] @0x0017a0 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=13954 vh=2140 oh=0 pr=-5 fb=0x0 hb=0 xctest=1 xctchunk=0 csblk=2344 csfail=3 csvok=25696
+[045] @0x00189d len= 54 XNU: SWEET Sandbox: distnoted op 28
+[046] @0x0018d3 len= 79 XNU: SWEET AKS: coreduetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[047] @0x001922 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[048] @0x001975 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[049] @0x0019c8 len= 79 XNU: SWEET AKS: coreduetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[050] @0x001a17 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[051] @0x001a6a len= 82 XNU: SWEET AKS: mediaserverd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[052] @0x001abc len= 82 XNU: SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[053] @0x001b0e len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=17339 vh=2665 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2809 csfail=3 csvok=29081 cfa=0 c
+[054] @0x001c0b len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=17424 vh=2665 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=2825 csfail=3 csvok=29166 cfa=0 c
+[055] @0x001d08 len= 79 XNU: SWEET AKS: securityd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[056] @0x001d57 len= 80 XNU: SWEET AKS: securityd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+[057] @0x001da7 len= 53 XNU: SWEET Sandbox: cfprefsd op 12
+[058] @0x001ddc len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[059] @0x001e2b len= 79 XNU: SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[060] @0x001e7a len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=19327 vh=2916 oh=0 pr=-5 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=3072 csfail=3 csvok=31069
+[061] @0x001f77 len= 83 XNU: SWEET AKS: contextstored sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[062] @0x001fca len= 83 XNU: SWEET AKS: contextstored sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[063] @0x00201d len= 82 XNU: SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[064] @0x00206f len= 86 XNU: SWEET AKS: mediaserverd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[065] @0x0020c5 len= 60 XNU: SWEET Sandbox: iconservicesagen op 5
+[066] @0x002101 len= 73 XNU: SWEET AKS: lsd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[067] @0x00214a len= 73 XNU: SWEET AKS: lsd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[068] @0x002193 len=138 XNU: CODE SIGNING: cs_invalid_page(0x100b24000): p=30[assistantd] final status 0x22000000, allowing (remove VALID) page
+[069] @0x00221d len= 69 XNU: M30 CS diag 3: 16K readback allocation failed
+[070] @0x002262 len=137 XNU: CODE SIGNING: cs_invalid_page(0x1f81ad000): p=63[locationd] final status 0x22000000, allowing (remove VALID) page
+[071] @0x0022eb len= 70 XNU: SWEET AMFI UC: lsd sel 6 in 1/20 out 0/0 -> ok
+[072] @0x002331 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=22024 vh=3404 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3412 csfail=6 csvok=33763 cfa=1 c
+[073] @0x00242e len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=22087 vh=3408 oh=0 pr=-5 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=3421 csfail=6 csvok=33826 cfa=1 c
+[074] @0x00252b len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[075] @0x00257e len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[076] @0x0025d1 len= 82 XNU: SWEET AKS: mobileassetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[077] @0x002623 len= 82 XNU: SWEET AKS: mobileassetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[078] @0x002675 len= 74 XNU: SWEET AKS: fmfd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[079] @0x0026bf len= 74 XNU: SWEET AKS: fmfd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[080] @0x002709 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[081] @0x00275c len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[082] @0x0027af len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[083] @0x002802 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[084] @0x002855 len= 80 XNU: SWEET AKS: seserviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[085] @0x0028a5 len= 80 XNU: SWEET AKS: seserviced sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[086] @0x0028f5 len= 87 XNU: SWEET AKS: identityservicesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+[087] @0x00294c len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[088] @0x0029a7 len= 91 XNU: SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[089] @0x002a02 len= 87 XNU: SWEET AKS: identityservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+[090] @0x002a59 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=24122 vh=3801 oh=0 pr=-5 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=3709 csfail=6 csvok=35861
+[091] @0x002b56 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[092] @0x002baf len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[093] @0x002c08 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[094] @0x002c61 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[095] @0x002cba len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[096] @0x002d13 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[097] @0x002d6c len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[098] @0x002dc5 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[099] @0x002e1e len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[100] @0x002e77 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[101] @0x002ed0 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[102] @0x002f29 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[103] @0x002f82 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[104] @0x002fdb len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[105] @0x003034 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[106] @0x00308d len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[107] @0x0030e6 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[108] @0x00313f len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[109] @0x003198 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[110] @0x0031f1 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[111] @0x00324a len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[112] @0x0032a3 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[113] @0x0032fc len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[114] @0x003355 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[115] @0x0033ae len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[116] @0x003407 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[117] @0x003460 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[118] @0x0034b9 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[119] @0x003512 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[120] @0x00356b len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[121] @0x0035c4 len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[122] @0x00361d len= 89 XNU: SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+[123] @0x003676 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=25859 vh=4059 oh=0 pr=-5 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=3991 csfail=6 csvok=37598 cfa=1 c
+[124] @0x003773 len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=1 tries=29 sc=42 si=26 fo=25898 vh=4068 oh=0 pr=-5 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=3999 csfail=6 csvok=37637 cfa=1 c
+[125] @0x003870 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[126] @0x0038c3 len= 83 XNU: SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+[127] @0x003916 len= 44 XNU: SWEET FB: display on
+[128] @0x003942 len= 73 XNU: SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+[129] @0x00398b len= 74 XNU: SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+[130] @0x0039d5 len= 72 XNU: SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+[131] @0x003a1d len= 76 XNU: SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+[132] @0x003a69 len= 76 XNU: SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+[133] @0x003ab5 len= 73 XNU: SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+[134] @0x003afe len= 73 XNU: SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+[135] @0x003b47 len= 53 XNU: SWEET SURF: backboardd sel 13
+[136] @0x003b7c len=253 XNU: M30 IRT final: state=2 off=0xa432d84 err=0 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 hits=1 tries=29 sc=42 si=26 fo=27964 vh=4425 oh=0 pr=-5 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=4307 csfail=6 csvok=39703
+[137] @0x003c79 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[138] @0x003cc2 len=136 XNU: SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+[139] @0x003d4a len= 52 XNU: SWEET SURF: backboardd sel 9
+[140] @0x003d7e len= 53 XNU: SWEET SURF: backboardd sel 27
+[141] @0x003db3 len= 52 XNU: SWEET SURF: backboardd sel 5
+[142] @0x003de7 len= 53 XNU: SWEET SURF: backboardd trap 2
+[143] @0x003e1c len= 53 XNU: SWEET SURF: backboardd trap 3
+[144] @0x003e51 len= 72 XNU: SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+[145] @0x003e99 len= 73 XNU: SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+[146] @0x003ee2 len= 75 XNU: SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+[147] @0x003f2d len= 72 XNU: SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+[148] @0x003f75 len= 53 XNU: SWEET SURF: backboardd sel 34
+[149] @0x003faa len= 74 XNU: SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+# ISSUE @0x000000 bad_magic: expected 0x6c, got 0x73
+# WARNING: framing was not fully valid; output may be incomplete
