@@ -31,6 +31,8 @@ jobs:
       WORK: /tmp/m30-boot-pack
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # v68 baseline lives in history (7c583deb)
 
       - name: Restore accepted v68 BOOT from git history and verify it
         run: |
