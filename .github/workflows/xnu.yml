@@ -101,8 +101,8 @@ jobs:
           printf '%s\n' '#!/bin/sh' 'if [ "$1" = style ]; then shift; for a in "$@"; do last=$a; done; echo "$last"; fi' 'exit 0' | sudo tee /usr/local/bin/gum >/dev/null
           sudo chmod +x /usr/local/bin/gum
         fi
-        if [ -x "$GITHUB_WORKSPACE/ccache-bin/ccache" ]; then
-          echo "$GITHUB_WORKSPACE/ccache-bin" >> "$GITHUB_PATH"
+        if [ -x "$GITHUB_WORKSPACE/ccache-bin/bin/ccache" ]; then
+          echo "$GITHUB_WORKSPACE/ccache-bin/bin" >> "$GITHUB_PATH"
         elif ! command -v ccache >/dev/null; then
           # Pinned version: resolving "latest" via the GitHub API hit a 403
           # rate limit on the runner and broke the build.
@@ -114,9 +114,9 @@ jobs:
             -DREDIS_STORAGE_BACKEND=OFF -DHTTP_STORAGE_BACKEND=OFF
           cmake --build /tmp/ccache-build -j8
           cmake --install /tmp/ccache-build
-          echo "$GITHUB_WORKSPACE/ccache-bin" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ccache-bin/bin" >> "$GITHUB_PATH"
         fi
-        export PATH="$GITHUB_WORKSPACE/ccache-bin:$PATH"
+        export PATH="$GITHUB_WORKSPACE/ccache-bin/bin:$PATH"
         ccache --version | head -1
         printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
         sudo chmod +x /usr/local/bin/xcodes
