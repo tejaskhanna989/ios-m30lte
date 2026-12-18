@@ -4752,6 +4752,41 @@ change will restore the lockscreen.
   output formatting. Fixed to dump the full CoreServices bind table to
   `coreservices-binds.txt` and grep by substring; re-running. This changes
   only CI evidence collection, not any device image.
+- Run `50225158363` completed GREEN on `e8ed68d`; artifact
+  `ios-20H392-icl-call-chain` (artifact ID `17194574285`) retrieved to
+  `/tmp/opencode/icl-disasm3/`. The full CoreServices bind/lazy/weak tables
+  in the cache-extracted binary are EMPTY (10 lines, headers only): in the
+  dyld shared cache these imports are resolved by cache fixups, not file
+  bind opcodes, so stub names cannot be obtained this way. This line of
+  inquiry is closed — naming the four CF string/URL helpers would not
+  identify a filesystem operation, since `_XCFBundleCopyFolderURL` itself
+  makes no filesystem calls.
+- Cross-sample check of run `50224003169` results: of 10 sampled lsd PCs
+  in 20261217-diag, 5 are `___workq_kernreturn` (idle worker threads), 2
+  `___ulock_wait`, 1 mach_msg, 1 kevent — and exactly ONE is inside
+  `_XCFBundleCopyFolderURL`. In 20261217-logoonly none are. So the
+  registration worker was most likely actively progressing through
+  bundles when sampled, not stuck inside that helper. Open hypotheses:
+  (a) seeding is merely very slow (enumeration over the whole builtin
+  content set on this storage), (b) it loops/re-scans the same bundles,
+  (c) it stalls later at a different call between samples. The existing
+  captures cannot distinguish these. Next evidence needed: a sampler
+  capture with per-sample timestamps and the worker thread's PC/backtrace
+  tracked across many samples (progress vs loop vs stall), using the
+  existing sweet-process-sampler patch. No runtime fix is justified yet.
+- Timeline check within captures (sampler: first sample 90 s, then every
+  120 s, max 10): diag sample0 lsd t2 is idle in `___workq_kernreturn`;
+  diag sample1 (~120 s later) lsd t2 is active in the same registration
+  chain (`_XCFBundleCopyFolderURL` called from
+  `_LSServerCreateBundleDataAndRegister+120`). Seeding therefore spans at
+  least ~210 s with the worker moving between calls — consistent with
+  very slow progress (or repeated rescans) rather than a single stuck
+  call. Only 2 samples per capture exist, so loop-vs-progress is still
+  undecided. The sampler patch already supports the needed evidence:
+  boot with `sweetsample=lsd,SpringBoard` for the full 10-sample/~20 min
+  window and compare worker backtraces across sample indices. That
+  requires a physical boot, which needs the user's go-ahead and device
+  state check before any flash.
 - Run `50222984685` FAILED in the symbolicate step: both captures
   symbolicated successfully (diag 99 frames/73 unique, logoonly 104/80),
   but the trailing summary heredoc terminator `PY` had one extra leading
