@@ -73,11 +73,12 @@ jobs:
             done
           done
           # Resolve the four __TEXT_STUBS import stubs called by _XCFBundleCopyFolderURL
+          llvm-objdump --macho --bind --lazy-bind --weak-bind "$WORK/extracted/CoreServices" \
+            > "$WORK/reports/coreservices-binds.txt" 2>&1 || true
           {
             for address in 0x186d86fb0 0x186d87184 0x186d87664 0x186d8731c; do
               echo "=== stub $address"
-              llvm-objdump --macho --bind --lazy-bind --weak-bind "$WORK/extracted/CoreServices" 2>/dev/null |
-                grep -i "^$address" || echo "no bind row at $address"
+              grep -i -F "$address" "$WORK/reports/coreservices-binds.txt" || echo "no bind row at $address"
             done
           } > "$WORK/reports/coreservices-xcfbundle-stub-binds.txt"
           cat "$WORK/reports/coreservices-xcfbundle-stub-binds.txt"

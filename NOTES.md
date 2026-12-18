@@ -4745,6 +4745,13 @@ change will restore the lockscreen.
   This static call flow does not prove a directory or metadata syscall is
   stuck. The next pass resolves only these four call targets against the same
   20H392 cache to identify the exact called routines.
+- Run `50224826494` completed GREEN on `49bb3f4`; artifact
+  `ios-20H392-icl-call-chain` (artifact ID `17193734316`) retrieved to
+  `/tmp/opencode/icl-disasm2/`. The stub-bind grep found no rows: it was
+  anchored at line start (`^$address`), which misses llvm-objdump bind
+  output formatting. Fixed to dump the full CoreServices bind table to
+  `coreservices-binds.txt` and grep by substring; re-running. This changes
+  only CI evidence collection, not any device image.
 - Run `50222984685` FAILED in the symbolicate step: both captures
   symbolicated successfully (diag 99 frames/73 unique, logoonly 104/80),
   but the trailing summary heredoc terminator `PY` had one extra leading
