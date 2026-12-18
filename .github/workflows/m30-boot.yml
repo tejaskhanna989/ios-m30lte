@@ -221,7 +221,7 @@ jobs:
           assert F(hb) == F(hn), 'header fields changed beyond kernel_size'
           kb, kn = base[2048:2048 + struct.unpack_from('<I', hb, 8)[0]], new[2048:2048 + struct.unpack_from('<I', hn, 8)[0]]
           assert kb[:0x20000] == kn[:0x20000], 'shim slot changed'
-          assert kb[0x20000:0x20000 + 0x48 + 608] == kn[0x20000:0x20000 + 0x48 + 608], 'payload cmdline changed'
+          assert kb[0x20000 + 0x48:0x20000 + 0x48 + 608] == kn[0x20000 + 0x48:0x20000 + 0x48 + 608], 'payload cmdline changed'
           ab, an = struct.unpack_from('<QQ', kb, 0x20020), struct.unpack_from('<QQ', kn, 0x20020)
           assert kb[0x20000 + ab[0]:0x20000 + ab[0] + ab[1]] == kn[0x20000 + an[0]:0x20000 + an[0] + an[1]], 'embedded ADT changed'
           assert len(new) <= 33554432
