@@ -149,23 +149,30 @@ text = text.replace(anchor, anchor + compat)
 path.write_text(text)
 print('iOS target: kernel/jsondb -> SDKROOT=iphoneos; libfirehose -sdk iphoneos; '
       'Availability.h via SDK usr/include path (no SDK files modified)')
-# --- ccache: wrap the kernel and libkernel compiles when ccache is present ---
-# CC/CXX are exported from PATH by the Deps step; make command-line variables
-# override the MakeInc defaults so every kernel object goes through ccache.
-if text.count('export CC="$(xcrun -find clang)"') == 1:
-    text = text.replace('export CC="$(xcrun -find clang)"',
-                        'command -v ccache >/dev/null && export CC="ccache $(xcrun -find clang)" || export CC="$(xcrun -find clang)"')
-else:
-    raise SystemExit('CC export line changed')
-if text.count('export CXX="$(xcrun -find clang++)"') == 1:
-    text = text.replace('export CXX="$(xcrun -find clang++)"',
-                        'command -v ccache >/dev/null && export CXX="ccache $(xcrun -find clang++)" || export CXX="$(xcrun -find clang++)"')
-else:
-    raise SystemExit('CXX export line changed')
+# --- ccache: masquerade symlink so CC stays a single executable path ---
+# xcodebuild (migcom, libfirehose_kernel) cannot spawn CC="ccache /path/clang"
+# because it treats CC as one path. A directory of clang->ccache symlinks put
+# first in PATH gives ccache a single-path argv[0] and lets it find the real
+# clang later in PATH.
+old_block = ('    export CC="$(xcrun -find clang)"\n'
+             '    export CXX="$(xcrun -find clang++)"')
+assert text.count(old_block) == 1, 'CC/CXX export block changed'
+new_block = (
+    '    if command -v ccache >/dev/null; then\n'
+    '        CCACHE_BIN=$(mktemp -d)/bin; mkdir -p "$CCACHE_BIN"\n'
+    '        ln -sf "$(command -v ccache)" "$CCACHE_BIN/clang"\n'
+    '        ln -sf "$(command -v ccache)" "$CCACHE_BIN/clang++"\n'
+    '        export PATH="$CCACHE_BIN:$PATH"\n'
+    '        export CC="$CCACHE_BIN/clang"\n'
+    '        export CXX="$CCACHE_BIN/clang++"\n'
+    '    else\n'
+    '        export CC="$(xcrun -find clang)"\n'
+    '        export CXX="$(xcrun -find clang++)"\n'
+    '    fi')
+text = text.replace(old_block, new_block)
 for old in ('make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=iphoneos',
             'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=iphoneos'):
     assert text.count(old) == 1, f'ccache anchor not unique: {old}'
     text = text.replace(old, old.replace('SDKROOT=iphoneos', 'CC="${CC}" CXX="${CXX}" SDKROOT=iphoneos'))
-print('ccache: kernel and libkernel compiles wrapped when ccache is available')
-
+print('ccache: masquerade CC/CXX for kernel and libkernel compiles')
 path.write_text(text)
