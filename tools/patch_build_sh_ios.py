@@ -149,3 +149,23 @@ text = text.replace(anchor, anchor + compat)
 path.write_text(text)
 print('iOS target: kernel/jsondb -> SDKROOT=iphoneos; libfirehose -sdk iphoneos; '
       'Availability.h via SDK usr/include path (no SDK files modified)')
+# --- ccache: wrap the kernel and libkernel compiles when ccache is present ---
+# CC/CXX are exported from PATH by the Deps step; make command-line variables
+# override the MakeInc defaults so every kernel object goes through ccache.
+if text.count('export CC="$(xcrun -find clang)"') == 1:
+    text = text.replace('export CC="$(xcrun -find clang)"',
+                        'command -v ccache >/dev/null && export CC="ccache $(xcrun -find clang)" || export CC="$(xcrun -find clang)"')
+else:
+    raise SystemExit('CC export line changed')
+if text.count('export CXX="$(xcrun -find clang++)"') == 1:
+    text = text.replace('export CXX="$(xcrun -find clang++)"',
+                        'command -v ccache >/dev/null && export CXX="ccache $(xcrun -find clang++)" || export CXX="$(xcrun -find clang++)"')
+else:
+    raise SystemExit('CXX export line changed')
+for old in ('make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" SDKROOT=iphoneos',
+            'make install -j8 VERBOSE=YES "${CTF_TOOL_OVERRIDES[@]}" "${lib_make_args[@]}" SDKROOT=iphoneos'):
+    assert text.count(old) == 1, f'ccache anchor not unique: {old}'
+    text = text.replace(old, old.replace('SDKROOT=iphoneos', 'CC="${CC}" CXX="${CXX}" SDKROOT=iphoneos'))
+print('ccache: kernel and libkernel compiles wrapped when ccache is available')
+
+path.write_text(text)

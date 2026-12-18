@@ -46,6 +46,9 @@ concurrency:
 env:
   DXB_REPO: https://github.com/blacktop/darwin-xnu-build
   DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 2G
+  CCACHE_COMPRESS: 'true'
   MACOS_VERSION: ${{ inputs.macos_version || '13.5' }}
   KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
   MACHINE_CONFIG: ${{ inputs.machine_config || 'M30LTE' }}
@@ -77,7 +80,22 @@ jobs:
         grep -n "make install -j8 VERBOSE=YES" dxb/build.sh
     - name: Deps
       run: |
-        brew install jq gum bash cmake ninja
+        # Everything the build needs is preinstalled on the runner image except
+        # gum (used only for the interactive version picker, which we never
+        # take) and possibly ccache. Installing via brew on macos-15-intel
+        # compiles formulas from source (~38 min in run 50240072732), so stub
+        # gum and install only genuinely missing tools.
+        for t in jq cmake ninja; do
+          command -v "$t" || brew install "$t"
+        done
+        if ! command -v gum >/dev/null; then
+          printf '#!/bin/sh\n[ "$1" = style ] && shift && echo "${@: -1}"\nexit 0\n' | sudo tee /usr/local/bin/gum >/dev/null
+          sudo chmod +x /usr/local/bin/gum
+        fi
+        if ! command -v ccache >/dev/null; then
+          brew install ccache
+        fi
+        ccache --version | head -1
         printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
         sudo chmod +x /usr/local/bin/xcodes
         sw_vers
@@ -102,13 +120,25 @@ jobs:
           echo "Available KDKs:"
           find /Library/Developer/KDKs -maxdepth 1 -type d 2>/dev/null | head -20
         fi
+    - name: Compute kernel input hash
+      id: kernel-hash
+      run: echo "kernel_hash=$(python3 tools/kernel_inputs_hash.py --kernel)" >> "$GITHUB_OUTPUT"
+    - name: Restore compiler cache (ccache)
+      uses: actions/cache/restore@v4
+      id: ccache
+      with:
+        path: ${{ github.workspace }}/.ccache
+        key: m30-ccache-${{ steps.kernel-hash.outputs.kernel_hash }}
+        restore-keys: m30-ccache-
     - name: Build
       working-directory: dxb
       env:
         MAKEFLAGS: ${{ inputs.keep_going == 'false' && '' || '-k' }}
       run: |
         set -o pipefail
+        ccache -z
         bash build.sh 2>&1 | tee ../build.log
+        ccache -s | tee ../ccache-stats.txt
     - name: Verify libfirehose_kernel is iOS arm64
       if: env.XNU_TARGET == 'iphoneos'
       working-directory: dxb
@@ -224,6 +254,7 @@ jobs:
         # macosx target: /System/Library/Kernels/kernel.*; ios target: mach.* at fakeroot root
         cp -R dxb/fakeroot/System/Library/Kernels/. out/ 2>/dev/null || true
         cp dxb/fakeroot/mach.* out/ 2>/dev/null || true
+        cp ccache-stats.txt out/ 2>/dev/null || true
         ls -la out
         (cd out && shasum -a 256 kernel.* mach.* > SHA256SUMS 2>/dev/null) || true
     - uses: actions/upload-artifact@v4
@@ -264,3 +295,20 @@ jobs:
             print('::error title=LSE in kernel::' + msg.replace('%', '%25').replace('\n', '%0A'))
             sys.exit(1)
         PYEOF
+    - name: Report compile cache metrics
+      if: always()
+      run: |
+        ccache -s || true
+        objects=$(find dxb/build -name '*.o' 2>/dev/null | wc -l | tr -d ' ')
+        {
+          echo "### XNU compile cache"
+          echo "- kernel input hash: ${{ steps.kernel-hash.outputs.kernel_hash }}"
+          echo "- object files in build tree: $objects"
+          grep -E '^(Cacheable calls|Hits|Misses|Hit rate|Local storage|Files in cache)' <<< "$(ccache -s || true)" || true
+        } >> "$GITHUB_STEP_SUMMARY"
+    - name: Save compiler cache (ccache)
+      if: always() && steps.ccache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ github.workspace }}/.ccache
+        key: m30-ccache-${{ steps.kernel-hash.outputs.kernel_hash }}
