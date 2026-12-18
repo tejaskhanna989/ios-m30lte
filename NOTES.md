@@ -4752,3 +4752,12 @@ change will restore the lockscreen.
   raised `IndentationError` on the stray `PY`. The new CoreFoundation
   a2s lookups never ran and no artifact was uploaded. Fixed the terminator
   indentation; this was a CI script bug, not an iOS defect.
+- Re-run `50224003169` completed GREEN on `fc43a83`; artifact
+  `ios-20H392-smp-symbolication` (artifact ID `17194193736`) retrieved to
+  `/tmp/opencode/run502240-artifacts/`. All four CoreFoundation addresses
+  called by `_XCFBundleCopyFolderURL` (`0x186d86fb0`, `0x186d87184`,
+  `0x186d87664`, `0x186d8731c`) resolve to `__TEXT_STUBS` import stubs with
+  symbol `?` via `ipsw dyld a2s` — they are dyld_lazy/non-lazy imports, not
+  direct functions. Next: dump CoreServices bind tables in the owner-
+  disassembly workflow and match the stub VM addresses to imported names.
+  Still no proven filesystem syscall or runtime fix.

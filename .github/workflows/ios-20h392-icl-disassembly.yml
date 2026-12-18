@@ -72,6 +72,15 @@ jobs:
                 >> "$WORK/reports/$base.disassembly.txt"
             done
           done
+          # Resolve the four __TEXT_STUBS import stubs called by _XCFBundleCopyFolderURL
+          {
+            for address in 0x186d86fb0 0x186d87184 0x186d87664 0x186d8731c; do
+              echo "=== stub $address"
+              llvm-objdump --macho --bind --lazy-bind --weak-bind "$WORK/extracted/CoreServices" 2>/dev/null |
+                grep -i "^$address" || echo "no bind row at $address"
+            done
+          } > "$WORK/reports/coreservices-xcfbundle-stub-binds.txt"
+          cat "$WORK/reports/coreservices-xcfbundle-stub-binds.txt"
           grep -R -E 'MATCHED_SYMBOLS [1-9]|^[[:space:]]*(bl|blr)[[:space:]]' \
             "$WORK/reports" --exclude=summary.txt > "$WORK/reports/summary.txt"
           cat "$WORK/reports/summary.txt"
