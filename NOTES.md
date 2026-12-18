@@ -4745,3 +4745,10 @@ change will restore the lockscreen.
   This static call flow does not prove a directory or metadata syscall is
   stuck. The next pass resolves only these four call targets against the same
   20H392 cache to identify the exact called routines.
+- Run `50222984685` FAILED in the symbolicate step: both captures
+  symbolicated successfully (diag 99 frames/73 unique, logoonly 104/80),
+  but the trailing summary heredoc terminator `PY` had one extra leading
+  space in the workflow YAML, so bash never closed the heredoc and Python
+  raised `IndentationError` on the stray `PY`. The new CoreFoundation
+  a2s lookups never ran and no artifact was uploaded. Fixed the terminator
+  indentation; this was a CI script bug, not an iOS defect.

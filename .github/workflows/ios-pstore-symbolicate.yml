@@ -90,7 +90,7 @@ jobs:
                   if frame['frame'] in ('pc', 'lr'):
                       print(' ', frame['process'], frame['frame'],
                             frame['symbolication']['stdout'])
-           PY
+          PY
 
       - name: Resolve CoreFoundation call targets from XCFBundleCopyFolderURL
         run: |
