@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..564a0d3
 --- /dev/null
 +++ b/bsd/dev/sweet_sample.c
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,96 @@
 +/*
 + * SWEET process sampler: where is a daemon stuck?
 + *
@@ -44,6 +44,7 @@ index 0000000..564a0d3
 +extern int hz;
 +extern uint64_t mach_absolute_time(void);
 +extern void sweet_sample_start(void);
++extern uint32_t sweet_sample_budget;
 +
 +static char sweet_sample_names[128];
 +
@@ -195,7 +196,7 @@ index f1e4e6c..dc5e9bd 100644
 + * printed first with full backtraces; waiting threads get two frames.
 + */
 +#define SMP_LINE_MAX 228
-+static uint32_t sweet_sample_budget = 400;
++uint32_t sweet_sample_budget = 400;   /* set from m30smpbudget by sweet_sample.c */
 +
 +void sweet_sample_task(const char *name, int pid, task_t task);
 +
