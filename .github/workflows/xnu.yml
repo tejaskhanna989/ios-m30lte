@@ -49,6 +49,7 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 2G
   CCACHE_COMPRESS: 'true'
+  CCACHE_TAG: v4.11.3
   MACOS_VERSION: ${{ inputs.macos_version || '13.5' }}
   KERNEL_CONFIG: ${{ inputs.kernel_config || 'DEVELOPMENT' }}
   MACHINE_CONFIG: ${{ inputs.machine_config || 'M30LTE' }}
@@ -78,6 +79,12 @@ jobs:
         fi
         echo "=== XNU kernel make lines ==="
         grep -n "make install -j8 VERBOSE=YES" dxb/build.sh
+    - name: Restore ccache binary
+      id: ccache-bin
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ github.workspace }}/ccache-bin
+        key: m30-ccache-bin-${{ env.CCACHE_TAG }}-${{ env.MACHINE_CONFIG }}
     - name: Deps
       run: |
         # Root cause of the 38-min setup: Homebrew has no bottles for this
@@ -94,17 +101,22 @@ jobs:
           printf '%s\n' '#!/bin/sh' 'if [ "$1" = style ]; then shift; for a in "$@"; do last=$a; done; echo "$last"; fi' 'exit 0' | sudo tee /usr/local/bin/gum >/dev/null
           sudo chmod +x /usr/local/bin/gum
         fi
-        if ! command -v ccache >/dev/null; then
-          TAG=$(curl -fsSL --retry 3 https://api.github.com/repos/ccache/ccache/releases/latest | jq -r .tag_name)
-          VER=${TAG#v}
-          curl -fsSL --retry 3 -o /tmp/ccache.tar.gz "https://github.com/ccache/ccache/releases/download/${TAG}/ccache-${VER}.tar.gz"
+        if [ -x "$PWD/../ccache-bin/ccache" ]; then
+          echo "$PWD/../ccache-bin" >> "$GITHUB_PATH"
+        elif ! command -v ccache >/dev/null; then
+          # Pinned version: resolving "latest" via the GitHub API hit a 403
+          # rate limit on the runner and broke the build.
+          VER=${CCACHE_TAG#v}
+          curl -fsSL --retry 3 -o /tmp/ccache.tar.gz "https://github.com/ccache/ccache/releases/download/${CCACHE_TAG}/ccache-${VER}.tar.gz"
           tar xzf /tmp/ccache.tar.gz -C /tmp
           cmake -S "/tmp/ccache-${VER}" -B /tmp/ccache-build \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/../ccache-bin" \
             -DREDIS_STORAGE_BACKEND=OFF -DHTTP_STORAGE_BACKEND=OFF
           cmake --build /tmp/ccache-build -j8
-          sudo cmake --install /tmp/ccache-build
+          cmake --install /tmp/ccache-build
+          echo "$PWD/../ccache-bin" >> "$GITHUB_PATH"
         fi
+        export PATH="$PWD/../ccache-bin:$PATH"
         ccache --version | head -1
         printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/xcodes >/dev/null
         sudo chmod +x /usr/local/bin/xcodes
@@ -116,6 +128,12 @@ jobs:
         sudo xcode-select -s "$XC"
         xcodebuild -version
         xcrun --find iig
+    - name: Save ccache binary
+      if: steps.ccache-bin.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ github.workspace }}/ccache-bin
+        key: m30-ccache-bin-${{ env.CCACHE_TAG }}-${{ env.MACHINE_CONFIG }}
     - name: Diagnose KDK availability
       run: |
         echo "=== Checking KDK availability ==="
