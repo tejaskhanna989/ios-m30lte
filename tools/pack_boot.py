@@ -111,6 +111,8 @@ def main():
     ap.add_argument('--baseline', required=True)
     ap.add_argument('--kernel', required=True)
     ap.add_argument('--adt', help='default: ADT embedded in the baseline payload')
+    ap.add_argument('--append-cmdline', default='',
+                    help='suffix appended to the baseline payload cmdline')
     ap.add_argument('--self-test', action='store_true',
                     help='rebuild from the v68 kernel and require byte equality')
     ap.add_argument('--out')
@@ -127,7 +129,9 @@ def main():
         return
     if not a.out:
         raise SystemExit('need --out (or --self-test)')
-    image, info, meta = build(a.baseline, a.kernel, a.adt, a.out)
+    image, info, meta = build(a.baseline, a.kernel, a.adt, a.out,
+                              (payload_cmdline(baseline_parts(a.baseline)[4]) + ' ' + a.append_cmdline)
+                              if a.append_cmdline else None)
     for k, v in info.items():
         if k != 'segs':
             print(f'{k}: {v}')

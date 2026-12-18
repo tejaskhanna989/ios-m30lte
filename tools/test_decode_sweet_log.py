@@ -7,7 +7,7 @@ SIZE = 4096
 
 
 def region(total, ring):
-    hdr = d.HEADER.pack(d.MAGIC, 1, SIZE, total, 7)
+    hdr = d.HEADER.pack(d.MAGICS[0], 1, SIZE, total, 7)
     return hdr.ljust(512, b'\0') + ring
 
 
@@ -44,13 +44,21 @@ def test_bad_magic():
     try:
         d.parse(b'X' * 1024)
     except SystemExit as e:
-        assert 'not a SWEETLOG' in str(e)
+        assert 'not a persistent log region' in str(e)
         print('PASS: bad magic rejected')
     else:
         raise AssertionError('bad magic accepted')
+
+
+def test_a5xlog1_header():
+    hdr = d.HEADER.pack(b'A5XLOG1\0', 1, SIZE, 100, 9)
+    info = d.parse(hdr.ljust(512, b'\0') + bytes(SIZE))
+    assert info['seq'] == 9 and info['size'] == SIZE
+    print('PASS: A5XLOG1 (0110) header accepted')
 
 
 if __name__ == '__main__':
     test_small_ring_not_wrapped()
     test_wrapped_ring_chronological()
     test_bad_magic()
+    test_a5xlog1_header()

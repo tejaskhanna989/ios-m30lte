@@ -23,6 +23,9 @@ on:
         description: Rebuild XNU even if the kernel input hash is unchanged
         type: boolean
         default: false
+      append_cmdline:
+        description: Suffix appended to the v68 payload boot cmdline (e.g. a5log=1)
+        default: ''
 
 permissions:
   contents: read
@@ -128,6 +131,7 @@ jobs:
       WORK: /tmp/m30-boot
       KERNEL_ARTIFACT: xnu-kernel-macos-15-intel
       KERNEL_FILE: mach.development.m30lte
+      APPEND_CMDLINE: ${{ inputs.append_cmdline }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -209,7 +213,8 @@ jobs:
         run: |
           mkdir -p "$WORK/out"
           python3 tools/pack_boot.py --baseline "$BASE/ios-boot.img" \
-            --kernel "$KERNEL" --out "$WORK/out/ios-boot.img" | tee "$WORK/out/pack.log"
+            --kernel "$KERNEL" ${APPEND_CMDLINE:+--append-cmdline "$APPEND_CMDLINE"} \
+            --out "$WORK/out/ios-boot.img" | tee "$WORK/out/pack.log"
       - name: Verify BOOT structure against v68 baseline
         run: |
           python3 - "$BASE/ios-boot.img" "$WORK/out/ios-boot.img" <<'PY'
@@ -221,7 +226,12 @@ jobs:
           assert F(hb) == F(hn), 'header fields changed beyond kernel_size'
           kb, kn = base[2048:2048 + struct.unpack_from('<I', hb, 8)[0]], new[2048:2048 + struct.unpack_from('<I', hn, 8)[0]]
           assert kb[:0x20000] == kn[:0x20000], 'shim slot changed'
-          assert kb[0x20000 + 0x48:0x20000 + 0x48 + 608] == kn[0x20000 + 0x48:0x20000 + 0x48 + 608], 'payload cmdline changed'
+          import os
+          suffix = os.environ.get('APPEND_CMDLINE', '')
+          cb = kb[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0]
+          cn = kn[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0]
+          want = cb + ((' ' + suffix).encode() if suffix else b'')
+          assert cn == want, f'payload cmdline {cn!r} != {want!r}'
           ab, an = struct.unpack_from('<QQ', kb, 0x20020), struct.unpack_from('<QQ', kn, 0x20020)
           assert kb[0x20000 + ab[0]:0x20000 + ab[0] + ab[1]] == kn[0x20000 + an[0]:0x20000 + an[0] + an[1]], 'embedded ADT changed'
           assert len(new) <= 33554432
@@ -233,7 +243,7 @@ jobs:
             "$KERNEL_ORIGIN" "${{ needs.plan.outputs.kernel_hash }}" \
             "${{ needs.plan.outputs.pack_hash }}" "${{ needs.plan.outputs.reason }}" \
             > "$WORK/out/provenance.json" <<'PY'
-          import hashlib, json, subprocess, sys
+          import hashlib, json, os, subprocess, sys
           base, boot, kernel, origin, kh, ph, reason = sys.argv[1:8]
           h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
           source = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -244,6 +254,7 @@ jobs:
               'kernel_inputs_hash': kh,
               'pack_inputs_hash': ph,
               'decision': reason,
+              'append_cmdline': os.environ.get('APPEND_CMDLINE', ''),
               'toolchain_id': toolchain,
               'kernel': {'origin': origin, 'sha256': h(kernel),
                          'size_bytes': len(open(kernel, 'rb').read())},

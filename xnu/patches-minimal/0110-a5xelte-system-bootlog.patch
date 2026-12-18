@@ -118,6 +118,13 @@ index 1fe580d..ffd011a 100644
 +		/* A log writer must never overlap the selected root. */
 +		emmc_log_nsectors = 0;
 +	}
++	if (strcmp(emmc_partition_name, "USERDATA") == 0 &&
++	    emmc_nsectors > A5_LOG_SECTORS) {
++		/* Durable diagnostics go to the unused tail of USERDATA, never to
++		 * SYSTEM. The HFS+ volume is far smaller than the partition. */
++		emmc_log_first_lba = emmc_first_lba + emmc_nsectors - A5_LOG_SECTORS;
++		emmc_log_nsectors = A5_LOG_SECTORS;
++	}
  	if (!emmc_nsectors) {
  		printf("A5XELTE eMMC: %s partition not found\n", emmc_partition_name);
  		return ENXIO;
@@ -198,13 +205,14 @@ index 1fe580d..ffd011a 100644
 +	    strcmp(emmc_partition_name, "USERDATA") ||
 +	    emmc_log_nsectors < A5_LOG_SECTORS ||
 +	    emmc_log_first_lba == 0 ||
-+	    (emmc_log_first_lba < emmc_first_lba + emmc_nsectors &&
++	    ((emmc_log_first_lba != emmc_first_lba + emmc_nsectors - A5_LOG_SECTORS) &&
++	    emmc_log_first_lba < emmc_first_lba + emmc_nsectors &&
 +	    emmc_first_lba < emmc_log_first_lba + A5_LOG_SECTORS) ||
 +	    emmc_log_first_lba + A5_LOG_SECTORS - 1 > UINT32_MAX) {
 +		return;
 +	}
 +	emmc_log_enabled = true;
-+	printf("A5XELTE LOG: SYSTEM GPT first=%llu, %u sectors reserved\n",
++	printf("A5XELTE LOG: log at LBA %llu, %u sectors reserved\n",
 +	    emmc_log_first_lba, A5_LOG_SECTORS);
 +	if (kernel_thread_start(emmc_log_thread, NULL, &thread) == KERN_SUCCESS) {
 +		thread_deallocate(thread);

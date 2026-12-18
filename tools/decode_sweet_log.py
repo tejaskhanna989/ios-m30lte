@@ -17,15 +17,15 @@ import struct
 import sys
 
 HEADER = struct.Struct('<8sIIQQ')
-MAGIC = b'SWEETLOG'
+MAGICS = (b'SWEETLOG', b'A5XLOG1\0')  # 0047 sweet_ufs, 0110 a5xelte
 
 
 def parse(region):
     magic, version, size, total, seq = HEADER.unpack_from(region, 0)
-    if magic != MAGIC:
-        raise SystemExit(f'not a SWEETLOG region (magic {magic!r})')
+    if magic not in MAGICS:
+        raise SystemExit(f'not a persistent log region (magic {magic!r})')
     if version != 1:
-        raise SystemExit(f'unsupported SWEETLOG version {version}')
+        raise SystemExit(f'unsupported log version {version}')
     ring = region[512:512 + size]
     if len(ring) != size:
         raise SystemExit(f'truncated ring: {len(ring)} of {size}')
