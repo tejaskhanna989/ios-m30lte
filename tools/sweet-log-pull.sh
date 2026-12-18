@@ -5,12 +5,14 @@ set -euo pipefail
 OUT="${1:-/tmp/opencode/sweetlog-region.bin}"
 PART=/dev/block/by-name/USERDATA
 SIZE_BYTES=$((4 * 1024 * 1024 + 512))
-adb wait-for-device
-SIZE=$(adb shell "blockdev --getsize64 $PART" | tr -d '\r')
+SERIAL="${ADB_SERIAL:-}"
+ADB=(adb ${SERIAL:+-s "$SERIAL"})
+"${ADB[@]}" get-state >/dev/null  # TWRP reports 'recovery'; wait-for-device would hang
+SIZE=$("${ADB[@]}" shell "blockdev --getsize64 $PART" | tr -d '\r')
 echo "USERDATA size: $SIZE bytes"
 SKIP=$(((SIZE - SIZE_BYTES) / 512))
 COUNT=$((SIZE_BYTES / 512))
-adb shell "dd if=$PART of=/tmp/sweetlog-region.bin bs=512 skip=$SKIP count=$COUNT 2>/dev/null"
-adb pull /tmp/sweetlog-region.bin "$OUT"
-adb shell "rm -f /tmp/sweetlog-region.bin"
+"${ADB[@]}" shell "dd if=$PART of=/tmp/sweetlog-region.bin bs=512 skip=$SKIP count=$COUNT 2>/dev/null"
+"${ADB[@]}" pull /tmp/sweetlog-region.bin "$OUT"
+"${ADB[@]}" shell "rm -f /tmp/sweetlog-region.bin"
 echo "region saved to $OUT"
