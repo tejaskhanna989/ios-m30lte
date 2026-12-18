@@ -4803,3 +4803,10 @@ change will restore the lockscreen.
   direct functions. Next: dump CoreServices bind tables in the owner-
   disassembly workflow and match the stub VM addresses to imported names.
   Still no proven filesystem syscall or runtime fix.
+- 0054 sampler upgraded (this commit): first sample at 30s then every 60s
+  x10, each sample + per-process header stamped with mach_absolute_time
+  ticks, default names now lsd,SpringBoard,backboardd, backtrace lines
+  widened 220->640 bytes / 8->16 frames (the old buffer was the truncation
+  cause). Patch hunk counts verified; symbolication tests PASS. Next:
+  xnu.yml CI kernel build; physical sampler boot needs device present
+  (adb/fastboot currently empty).
