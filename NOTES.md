@@ -4703,3 +4703,26 @@ change will restore the lockscreen.
   sampled lsd threads while retaining only SpringBoard t0, so those LS frames
   can be resolved. No runtime fix is justified until that pass locates the
   first failing call and its owner.
+- Run `50124905709` completed GREEN on `c5d898ef`; artifact
+  `ios-20H392-smp-symbolication` (artifact ID `17149968210`) resolved the
+  previously omitted worker frames. In `20261217-diag`, lsd t2 is sampled in
+  `___workq_kernreturn` with its stack showing
+  `_XCFBundleCopyFolderURL` -> `__LSCreateRegistrationData` ->
+  `_LSServerCreateBundleDataAndRegister` -> `_LSDispatchRegistration` ->
+  `_LSRegisterDirectoryNode` -> `_LSRegisterBundleNode` ->
+  `__LSFindOrRegisterBundleNode` -> `_registerApplicationWithDictionary` ->
+  `-[LSDatabaseRebuildContext registerItems:]` ->
+  `__LSServer_LSRegisterICLItem` ->
+  `____LSServer_LSEnumerateAndRegisterAllBundles_block_invoke_2.768` ->
+  `-[ICLWorkspace enumerateBuiltInSystemContentWithBlock:error:]` ->
+  `-[MILaunchServicesDatabaseGatherer _scanBundle:inContainer:addingToBundleSet:enumeratingEntry:withError:]`.
+  A second lsd thread waits in `-[LSDatabaseBlockingFetchClient
+  getServerStoreBlockingWithCompletionHandler:]` while seeding remains
+  incomplete. The captured stack truncates at 253 bytes before the lowest ICL
+  frames; it does **not** identify whether the worker blocks in directory
+  reading, metadata lookup, file reading, xattr access, or another operation.
+- The exact image owners are now evidenced as InstalledContentLibrary and
+  CoreServices. A targeted CI disassembly workflow extracts only those two
+  proven owners for call-site inspection; it does not modify any device image.
+  The next action is correlate the owner function bodies/call sites with the
+  truncated stack before proposing a runtime change.
