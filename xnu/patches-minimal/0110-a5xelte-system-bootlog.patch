@@ -109,7 +109,7 @@ index 1fe580d..ffd011a 100644
  			}
  		}
  	}
-@@ -381,6 +417,11 @@ emmc_find_root_partition(void)
+@@ -381,6 +417,18 @@ emmc_find_root_partition(void)
  		printf("A5XELTE eMMC: GPT entries CRC mismatch\n");
  		return EIO;
  	}
@@ -128,7 +128,7 @@ index 1fe580d..ffd011a 100644
  	if (!emmc_nsectors) {
  		printf("A5XELTE eMMC: %s partition not found\n", emmc_partition_name);
  		return ENXIO;
-@@ -582,6 +623,94 @@ static const struct cdevsw emmc_cdevsw = {
+@@ -582,6 +623,95 @@ static const struct cdevsw emmc_cdevsw = {
  	.d_reserved_2 = eno_putc, .d_type = D_DISK,
  };
  
