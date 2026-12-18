@@ -185,7 +185,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 index f1e4e6c..dc5e9bd 100644
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -971,6 +971,94 @@ sweet_crash_strings(const char *name)
+@@ -971,6 +971,104 @@ sweet_crash_strings(const char *name)
  	printf("STR done: %llu KiB scanned, %d strings\n", scanned >> 10, lines);
  	kfree_data(buf, 65536);
  }
@@ -201,6 +201,9 @@ index f1e4e6c..dc5e9bd 100644
 + */
 +#define SMP_LINE_MAX 228
 +uint32_t sweet_sample_budget = 2000;  /* set from m30smpbudget by sweet_sample.c */
++/* Collected under task_lock and printed after it is dropped: printf must
++ * never run while holding a task lock (console-lock inversion). */
++static char sweet_sample_out[4096];
 +
 +void sweet_sample_task(const char *name, int pid, task_t task);
 +
@@ -209,7 +212,7 @@ index f1e4e6c..dc5e9bd 100644
 +{
 +	vm_map_t map = get_task_map(task);
 +	uint64_t slide = 0;
-+	int tn = 0, used = 0, skipped = 0, waits = 0;
++	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
 +	thread_t thread;
 +	extern uint64_t mach_absolute_time(void);
 +	vm_shared_region_t sr = vm_shared_region_get(task);
@@ -264,9 +267,17 @@ index f1e4e6c..dc5e9bd 100644
 +			if (n >= cap) {
 +				n = cap - 1;
 +			}
-+			printf("%s\n", line);
++			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
++				memcpy(sweet_sample_out + outn, line, n);
++				sweet_sample_out[outn + n] = '\n';
++				outn += n + 1;
++			}
 +			used += n + 1;
 +		}
++	}
++	task_unlock(task);
++	if (outn) {
++		printf("%s", sweet_sample_out);
 +	}
 +	if (waits) {
 +		printf("SMP %s waits %d\n", name, waits);
@@ -274,7 +285,6 @@ index f1e4e6c..dc5e9bd 100644
 +	if (skipped) {
 +		printf("SMP %s skipped %d over %u-byte budget\n", name, skipped, sweet_sample_budget);
 +	}
-+	task_unlock(task);
 +}
 +
  #endif /* ARM64_BOARD_CONFIG_SWEET */
