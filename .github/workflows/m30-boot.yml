@@ -26,6 +26,9 @@ on:
       append_cmdline:
         description: Suffix appended to the v68 payload boot cmdline (e.g. a5log=1)
         default: ''
+      set_cmdline:
+        description: key=value tokens that replace the same key (e.g. maxmem=2048)
+        default: ''
 
 permissions:
   contents: read
@@ -132,6 +135,7 @@ jobs:
       KERNEL_ARTIFACT: xnu-kernel-macos-15-intel
       KERNEL_FILE: mach.development.m30lte
       APPEND_CMDLINE: ${{ inputs.append_cmdline }}
+      SET_CMDLINE: ${{ inputs.set_cmdline }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -213,7 +217,8 @@ jobs:
         run: |
           mkdir -p "$WORK/out"
           python3 tools/pack_boot.py --baseline "$BASE/ios-boot.img" \
-            --kernel "$KERNEL" ${APPEND_CMDLINE:+--append-cmdline "$APPEND_CMDLINE"} \
+            --kernel "$KERNEL" ${SET_CMDLINE:+--set-cmdline "$SET_CMDLINE"} \
+            ${APPEND_CMDLINE:+--append-cmdline "$APPEND_CMDLINE"} \
             --out "$WORK/out/ios-boot.img" | tee "$WORK/out/pack.log"
       - name: Verify BOOT structure against v68 baseline
         run: |
@@ -255,6 +260,7 @@ jobs:
               'pack_inputs_hash': ph,
               'decision': reason,
               'append_cmdline': os.environ.get('APPEND_CMDLINE', ''),
+              'set_cmdline': os.environ.get('SET_CMDLINE', ''),
               'toolchain_id': toolchain,
               'kernel': {'origin': origin, 'sha256': h(kernel),
                          'size_bytes': len(open(kernel, 'rb').read())},

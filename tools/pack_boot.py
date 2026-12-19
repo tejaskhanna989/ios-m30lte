@@ -55,6 +55,26 @@ def payload_cmdline(payload):
     return payload[CMDLINE_OFF:CMDLINE_OFF + CMDLINE_LEN].split(b'\0')[0].decode()
 
 
+def set_cmdline(base, overrides):
+    """Replace key=value tokens in base by key, keeping order.
+
+    Keys not present are appended in override order. Empty overrides return
+    base unchanged, so the v68 self-test stays byte-identical.
+    """
+    tokens = base.split()
+    for token in overrides.split():
+        if '=' not in token:
+            raise SystemExit(f'cmdline override {token!r} is not key=value')
+        key = token.split('=', 1)[0]
+        for i, existing in enumerate(tokens):
+            if existing.split('=', 1)[0] == key:
+                tokens[i] = token
+                break
+        else:
+            tokens.append(token)
+    return ' '.join(tokens)
+
+
 def payload_adt(payload):
     adt_off, adt_size = struct.unpack_from('<QQ', payload, 0x20)
     if not adt_size or adt_off + adt_size > len(payload):
@@ -113,11 +133,27 @@ def main():
     ap.add_argument('--adt', help='default: ADT embedded in the baseline payload')
     ap.add_argument('--append-cmdline', default='',
                     help='suffix appended to the baseline payload cmdline')
+    ap.add_argument('--set-cmdline', default='',
+                    help='space-separated key=value tokens that replace the '
+                         'same key in the baseline payload cmdline')
     ap.add_argument('--self-test', action='store_true',
                     help='rebuild from the v68 kernel and require byte equality')
     ap.add_argument('--out')
     a = ap.parse_args()
     if a.self_test:
+        # Regression test for the cmdline override helper: replace by key,
+        # append unknown keys, and leave the v68 cmdline untouched when empty.
+        cases = [
+            ('a=1 b=2', '', 'a=1 b=2'),
+            ('maxmem=292 a=1', 'maxmem=2048', 'maxmem=2048 a=1'),
+            ('a=1', 'b=2 a=3', 'a=3 b=2'),
+            ('a=1 b=2', 'maxmem=2048', 'a=1 b=2 maxmem=2048'),
+        ]
+        for base, over, want in cases:
+            got = set_cmdline(base, over)
+            if got != want:
+                raise SystemExit(f'SELF-TEST FAILED: set_cmdline({base!r}, '
+                                 f'{over!r}) = {got!r}, want {want!r}')
         image, info, meta = build(a.baseline, a.kernel, a.adt)
         expected = Path(a.baseline).read_bytes()
         if image != expected:
@@ -129,9 +165,13 @@ def main():
         return
     if not a.out:
         raise SystemExit('need --out (or --self-test)')
+    cmdline = payload_cmdline(baseline_parts(a.baseline)[4])
+    if a.set_cmdline:
+        cmdline = set_cmdline(cmdline, a.set_cmdline)
+    if a.append_cmdline:
+        cmdline = cmdline + ' ' + a.append_cmdline
     image, info, meta = build(a.baseline, a.kernel, a.adt, a.out,
-                              (payload_cmdline(baseline_parts(a.baseline)[4]) + ' ' + a.append_cmdline)
-                              if a.append_cmdline else None)
+                              cmdline if (a.set_cmdline or a.append_cmdline) else None)
     for k, v in info.items():
         if k != 'segs':
             print(f'{k}: {v}')
