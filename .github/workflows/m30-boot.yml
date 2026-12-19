@@ -233,9 +233,21 @@ jobs:
           assert kb[:0x20000] == kn[:0x20000], 'shim slot changed'
           import os
           suffix = os.environ.get('APPEND_CMDLINE', '')
-          cb = kb[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0]
-          cn = kn[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0]
-          want = cb + ((' ' + suffix).encode() if suffix else b'')
+          over = os.environ.get('SET_CMDLINE', '')
+          cb = kb[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0].decode()
+          cn = kn[0x20000 + 0x48:0x20000 + 0x48 + 608].split(b'\0')[0].decode()
+          tokens = cb.split()
+          for token in over.split():
+              key = token.split('=', 1)[0]
+              for i, existing in enumerate(tokens):
+                  if existing.split('=', 1)[0] == key:
+                      tokens[i] = token
+                      break
+              else:
+                  tokens.append(token)
+          want = ' '.join(tokens)
+          if suffix:
+              want = want + ' ' + suffix
           assert cn == want, f'payload cmdline {cn!r} != {want!r}'
           ab, an = struct.unpack_from('<QQ', kb, 0x20020), struct.unpack_from('<QQ', kn, 0x20020)
           assert kb[0x20000 + ab[0]:0x20000 + ab[0] + ab[1]] == kn[0x20000 + an[0]:0x20000 + an[0] + an[1]], 'embedded ADT changed'
