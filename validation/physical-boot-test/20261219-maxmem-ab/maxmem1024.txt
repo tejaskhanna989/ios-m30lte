@@ -1,0 +1,1194 @@
+Darwin Kernel Version 22.6.0: Mon Aug 14 05:06:07 UTC 2023; runner:xnu-8796.141.3
+pmap_startup() init/release time: 13634 microsec
+pmap_startup() delayed init/release of 0 pages
+vm_page_bootstrap: 238999 free pages, 13161 wired pages, (up to 0 of which are delayed free)
+VM boostrap: 51 maps, 153 entries and 128 holes available
+Maximum number of VM swap files: 5
+zones                   : 0xfffffff085800000 - 0xfffffff685800000 (24G)
+gIOKitPageableFixed1    : 0xfffffff685800000 - 0xfffffff68b800000 (96M)
+ipc_kernel_copy_map     : 0xfffffff68b800000 - 0xfffffff68c000000 (8M)
+gIOKitPageableFixed2    : 0xfffffff68c000000 - 0xfffffff692000000 (96M)
+ipc_kernel_map          : 0xfffffff692000000 - 0xfffffff696000000 (64M)
+kmem_ptr_range          : 0xfffffff696000000 - 0xfffffff7db2a0000 (5G)
+io_submap               : 0xfffffff7db2a0000 - 0xfffffff7dbaa0000 (8M)
+bufferhdr               : 0xfffffff7dbaa0000 - 0xfffffff7dbd43000 (2700K)
+bsd_pageable            : 0xfffffff7dbd43000 - 0xfffffff7dc5c5000 (8M)
+kmem_ptr_range_meta     : 0xfffffff7dc5c5000 - 0xfffffff7dc6b9000 (976K)
+kmem_sprayqtn_range     : 0xfffffff7dc6b9000 - 0xfffffff7fa0ee000 (474M)
+compressor              : 0xfffffff7fa0ee000 - 0xfffffff837a1d000 (985M)
+mb                      : 0xfffffff837a1d000 - 0xfffffff83ba1d000 (64M)
+gIOKitPageableFixed3    : 0xfffffff83ba1d000 - 0xfffffff841a1d000 (96M)
+kmem_data_range         : 0xfffffff841a1d000 - 0xfffffffbf3b14000 (14G)
+gIOKitPageableFixed0    : 0xfffffffbf3b14000 - 0xfffffffbf9b14000 (96M)
+zone_meta               : 0xfffffffbf9b14000 - 0xfffffffbffdfc000 (98M)
+kmem_large_ranges[1]    : 0 - 0 (0B)
+kmem_large_ranges[2]    : 0 - 0 (0B)
+kmem_large_ranges[3]    : 0 - 0 (0B)
+kmem_large_ranges[4]    : 0xfffffff7e01ffa00 - 0xfffffff7fa0ee000 (414M)
+kmem_large_ranges[5]    : 0xfffffff8b7e3be00 - 0xfffffffbf3b14000 (12G)
+"vm_compressor_mode" is 0
+zone_init: pgzalloc  0xfffffff085800000:0xfffffff0859db000 (1900K) [237 slots]
+zone_init: map VM    0xfffffff0859db000:0xfffffff16bffa000 (3686M)
+zone_init: map RO    0xfffffff16bffa000:0xfffffff1b8caf000 (1228M)
+zone_init: map GEN0  0xfffffff1b8caf000:0xfffffff29f2ce000 (3686M)
+zone_init: map GEN1  0xfffffff29f2ce000:0xfffffff3858ed000 (3686M)
+zone_init: map GEN2  0xfffffff3858ed000:0xfffffff46bf0c000 (3686M)
+zone_init: map GEN3  0xfffffff46bf0c000:0xfffffff55252b000 (3686M)
+zone_init: map DATA  0xfffffff55252b000:0xfffffff685800000 (4914M)
+zone_init: metadata  0xfffffffbf9b24000:0xfffffffbffb24000 (96M)
+zone_init: metabits  0xfffffffbffb24000:0xfffffffbffdec000 (2848K)
+zone_init: extra     0:0 (0B)
+VM bootstrap done: 39 maps, 112 entries and 116 holes left
+Log queues configured: slot count: 8, per-slot size: 32768, total size: 262144
+Firehose configured: 16 chunks, 8 io pages
+OSLog stream configured: stream: 8192 bytes, cache: 2112 bytes
+OSLog stream verification: 0
+Long logs support configured: size: 16384
+standard timeslicing quantum is 10000 us
+standard background quantum is 2500 us
+mig_table_max_displ = 54 mach_kobj_count = 374
+kdp_core zlib memory 0x7000
+Serial requested, consistent debug disabled or debug boot arg not present, configuring debugging over serial
+iBoot version: m30lte-shim
+"name" not a kext
+"AAPL,phandle" not a kext
+SWEET AMFI: built-in interface registered (XML entitlements)
+calling mpo_policy_init for vnguard
+Security policy loaded: Guarded vnode policy (vnguard)
+calling mpo_policy_init for SWEET AMFI
+Security policy loaded: SWEET built-in Mobile File Integrity (SWEET AMFI)
+SWEET AMFI: platform binary policy registered (0)
+calling mpo_policy_init for Sandbox
+Security policy loaded: SWEET permissive sandbox stand-in (Sandbox)
+SWEET Sandbox: permissive policy registered (0)
+SWEET: trust caches unavailable (Image4/AMFI not installed)
+keepsyms boot arg specified; keeping linkedit segment for symbols.
+No POST boot-arg set.
+Copyright (c) 1982, 1986, 1989, 1991, 1993
+	The Regents of the University of California. All rights reserved.
+
+MAC Framework successfully initialized
+using 4855 buffer headers and 4475 cluster IO buffer headers
+M30 BSD: IOKitInitializeTime returned
+IOResources: not registry member at registerService()
+ktriage_register_subsystem_strings: set subsystem 8 strings
+M30 BSD: vfsinit returned
+SWEET HFS: hfs-627.100.6 registered
+M30 BSD: sweet_hfs registered
+mcache: 1 CPU(s), 64 bytes CPU cache line size
+waitForSystemMapper
+Backtrace 0xfffffff007703438 0xfffffff007a6c500 0xfffffff007413860 0x0 0x0 0x0 0x0
+         can't perform kext scan: no kext summaryA5XELTE: starting device-tree platform expert
+mbinit: done [64 MB total pool size, (42/21) split]
+dlil_init: Waiting for all the create dlil kernel threads to get scheduled at least once.
+dlil_init: All the created dlil kernel threads have been scheduled at least once. Proceeding.
+M30 BSD: calling bsd_autoconf
+IOResources: not registry member at registerService()
+M30 BSD: bsd_autoconf returned
+ifnet_attach: All kernel threads created for interface lo0 have been scheduled at least once. Proceeding.
+ifnet_attach: Waiting for all kernel threads created for interface gif0 to get scheduled at least once.
+ifnet_attach: All kernel threads created for interface gif0 have been scheduled at least once. Proceeding.
+skip attaching fsw to lo0 using legacy TX modelifnet_attach: Waiting for all kernel threads created for interface stf0 to get scheduled at least once.
+ifnet_attach: All kernel threads created for interface stf0 have been scheduled at least once. Proceeding.
+M30 ROOT: IOFindBSDRoot entered
+A5XELTE: platform expert registered
+SWEET AKS: AppleKeyStore registered (no passcode, unlocked)
+SWEET WDT: IOWatchdog registered (accepts check-ins, never fires)
+SWEET AMFI: AppleMobileFileIntegrity IOService registered
+SWEET SURF: IOCoreSurfaceRoot registered
+SWEET HID: buttons registered (test every 0 s)
+SWEET HID: touch registered
+SWEET FB: AppleCLCD 1080x2340 stride 4320 at 0xec000000, default surface 1, presented as 1080x2340
+A5XELTE FB: requested 30 Hz, effective 30 Hz, copy timing on
+M30 ROOT: waitForMatchingService(IOBSD) returned service
+M30 ROOT: A5XELTE keys/emmc stage (rdBootVar='emmcroot0')
+M30LTE KEYS: GPA1 con=0 dat=0xc0 pud=0x11111 (read only)
+A5XELTE eMMC: host ctrl=10 status=8906 clk=1 hcon=8e42541
+A5XELTE eMMC: GPT USERDATA first=10729472 sectors=111403008 writable
+M30 ROOT: A5XELTE keys/emmc stage done (rdBootVar='emmcroot0')
+A5XELTE eMMC: GPT USERDATA first=10729472 sectors=111403008 writable
+A5XELTE eMMC: /dev/emmcroot0 ready, GPT USERDATA writable
+A5XELTE LOG: log at LBA 122124287, 8193 sectors reserved
+SMP --- sampler thread start 0
+BSD root: emmcroot0, major 1, minor 0
+jnl: b(1, 0): replay_journal: from: 7625728 to: 1223168 (joffset 0xa2000)
+jnl: b(1, 0): journal replay done.
+SMP --- sampler start names=lsd,SpringBoard,backboardd budget=2000
+hfs: mounted iOSRoot on device b(1, 0)
+A5XELTE: root volume is not authenticated (error 25); continuing unsealed
+No POST boot-arg set.
+load_init_program: attempting to load /usr/appleinternal/sbin/launchd.development
+load_init_program: attempting to load /sbin/launchd
+M30 CS diag 1: 16K block ready off=0x14000
+M30 CS diag 2: validated=0xf tainted=0x0 off=0x14000
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd4e120 pager=0xfffffff1b8f9eae0 mo=0x14000 kaddr[0:4]=e0010034
+M30 CS diag 5: 16K readback start slot=2 off=0x72000
+M30 CS diag 0: 16K readback slot=2 err=0 resid=0
+shared_region: 0x694fc9f8e9201d15 [1(launchd)] check_np(0x16f71fbc0) vm_shared_region_start_address() failed
+SWEET Sandbox: launchd op 2
+Darwin Ignition Sequence Version 1.0.0: Tue Jul  2 20:41:23 PDT 2024; root:libignition-51~1974/libignition_core/RELEASE_ARM64
+libignition: 1: arguments           :
+libignition: 1:   ignition level    : 0x5
+libignition: 1:   force dylib root  : 0x0
+libignition: 1:   halt after stage  : n/a
+libignition: 1: ignition blob not available
+libignition: 1: configuration         :
+libignition: 1:   program             : launchd
+libignition: 1:   os environment      : n/a
+libignition: 1:   rd                  : emmcroot0
+libignition: 1:   arp0                : n/a
+libignition: 1:   rp                  : n/a
+libignition: 1:   pivot src           : n/a
+libignition: 1:   root ramdisk        : 0x0
+libignition: 1:   restore             : 0x0
+libignition: 1:   root device info    : 0x0
+libignition: 1:   can haz debugger    : 0x1
+libignition: 1:   rootfs mount flags  : 0x480d001
+libignition: 1:   ecid                : 0x0
+libignition: 1:   hardware target     : samsung,m30lte
+libignition: 1:   initproc            : 0x1
+libignition: 1:   single user         : 0x0
+libignition: 1:   userspace reboot    : 0x0
+libignition: 1:   secure boot level   : 0x0
+libignition: 1:   os version          : n/a
+libignition: 1: parameters          :
+libignition: 1:   version           : 0x1
+libignition: 1:   argc              : 0x1
+libignition: 1:   log fd            : 0xffffffffffffffff
+libignition: 1:   platform          : 0x2
+libignition: 1: boot spec           :
+libignition: 1:   name              : local
+libignition: 1:   stage count       : 0x7
+libignition: 1:        hello: commence primary ignition
+libignition: 1:        hello: hello from launchd.1
+libignition: 1:      preboot: mounting preboot
+libignition: 1: failed to lookup preboot: 25
+libignition: 1:      preboot: failed to get preboot device: 25
+libignition: 1:      preboot: ignition failed: 25
+libignition: 1: ignition boot failed: 25
+ignite() returned 25
+shared_region: 0x694fc9f8e9201d15 [1(launchd)] check_np(0x16f71f150) vm_shared_region_start_address() failed
+hfs: set hardlink bit on vol=iOSRoot cnid=321234 inoid=947202270
+hfs: set hardlink bit on vol=iOSRoot cnid=321234 inoid=947202270
+M30 IRT: early scan started on DSC header off=0x0 attempt=1
+M30 IRT diag 21: worker started vp=0xfffffff46bd51ef0
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=62 strlen=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+M30 IRT diag 32: base path len=59 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm
+hfs: set hardlink bit on vol=iOSRoot cnid=321319 inoid=664485424
+hfs: set hardlink bit on vol=iOSRoot cnid=321319 inoid=664485424
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd51ef0
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd51ef0
+M30 IRT diag 20: symbol buffers alloc failed lsi=0xfffffff6857c2000 buf=0 maps=0
+M30 IRT: early scan attempt 1 failed state=0 err=0; rearming NEED_DSC
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd51ef0 pager=0xfffffff1b8f9eb00 mo=0x1000 kaddr[0:4]=00000000
+hfs: set hardlink bit on vol=iOSRoot cnid=321236 inoid=102786828
+hfs: set hardlink bit on vol=iOSRoot cnid=321236 inoid=102786828
+M30 IRT: early scan started on DSC header off=0x0 attempt=2
+M30 IRT diag 21: worker started vp=0xfffffff46bd5eab0
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=65 strlen=64 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.01
+M30 IRT diag 32: base path len=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+hfs: set hardlink bit on vol=iOSRoot cnid=321319 inoid=664485424
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd5eab0
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd5eab0
+M30 IRT diag 20: symbol buffers alloc failed lsi=0xfffffff6857cb000 buf=0 maps=0
+M30 IRT: early scan attempt 2 failed state=0 err=0; rearming NEED_DSC
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd5eab0 pager=0xfffffff1b8f9eb60 mo=0x1000 kaddr[0:4]=00000000
+hfs: set hardlink bit on vol=iOSRoot cnid=321238 inoid=961237945
+M30 IRT: early scan started on DSC header off=0x0 attempt=3
+M30 IRT diag 21: worker started vp=0xfffffff46bd5e340
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=65 strlen=64 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.02
+M30 IRT diag 32: base path len=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd5e340
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd5e340
+M30 IRT diag 20: symbol buffers alloc failed lsi=0xfffffff6857c2000 buf=0 maps=0
+M30 IRT: early scan attempt 3 failed state=0 err=0; rearming NEED_DSC
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd5e340 pager=0xfffffff1b8f9eb80 mo=0x1000 kaddr[0:4]=00000000
+M30 IRT: early scan started on DSC header off=0x0 attempt=4
+M30 IRT diag 21: worker started vp=0xfffffff46bd5e230
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=65 strlen=64 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.03
+M30 IRT diag 32: base path len=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd5e230
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd5e230
+M30 IRT diag 20: symbol buffers alloc failed lsi=0xfffffff6857cb000 buf=0 maps=0
+M30 IRT: early scan attempt 4 failed state=0 err=0; rearming NEED_DSC
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd5e230 pager=0xfffffff1b8f9eba0 mo=0x1000 kaddr[0:4]=00000000
+M30 IRT: early scan started on DSC header off=0x0 attempt=5
+M30 IRT diag 21: worker started vp=0xfffffff46bd5e120
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=65 strlen=64 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.04
+M30 IRT diag 32: base path len=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd5e120
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd5e120
+M30 IRT diag 20: symbol buffers alloc failed lsi=0xfffffff6857c2000 buf=0 maps=0
+M30 IRT: scan failed terminally state=0 err=0 early=1
+SWEET Sandbox: launchd op 4
+com.apple.xpc.launchd|1969-12-31 16:00:02.470464 <Notice>: hello
+com.apple.xpc.launchd|1969-12-31 16:00:02.486019 <Error>: Could not opt into 50 MB Jetsam high watermark: 22: Invalid argument
+com.apple.xpc.launchd|1969-12-31 16:00:02.486445 <Notice>: Darwin Bootstrapper Version 7.0.0: Thu Feb  1 20:33:09 PST 2024; root:libxpc_executables-2462.140.4.702.1~1/launchd/RELEASE_ARM64
+com.apple.xpc.launchd|1969-12-31 16:00:02.486549 <Notice>: boot-args = debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=1024 rd=emmcroot0 emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 a5log=1
+skip attaching fsw to lo0 using legacy TX modelcom.apple.xpc.launchd|1969-12-31 16:00:02.500666 (system) <Notice>: entering ondemand mode
+com.apple.xpc.launchd|1969-12-31 16:00:02.502069 (system) <Notice>: created
+com.apple.xpc.launchd|1969-12-31 16:00:02.504589 (fsck) <Notice>: Doing boot task
+M30 IRT status: state=4 off=0x0 err=0 replay=0 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+M30 IRT status: state=4 off=0x0 err=0 replay=0 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+failed to get filesystem info
+fsck: not booting main or diagnostic OS. Skipping fsck on OS container
+com.apple.xpc.launchd|1969-12-31 16:00:03.190753 (mount-phase-1) <Notice>: Doing boot task
+failed to get filesystem info
+failed to get filesystem info
+mount: data volume missing, but not required in env: 0
+vnode_create_internal: alias vnode 0xfffffff46bd4ede0 is in state of change (start)
+vnode_create_internal: alias vnode 0xfffffff46bd4ede0 is in state of change (end)
+GetMasterBlock: Error 16 opening /dev/emmcroot0
+hfs: Removed 2 orphaned / unlinked files and 0 directories 
+/dev/emmcroot0 on / (hfs, local, journaled, noatime)
+ERROR: BindFS bindfs_mount: lookup of /private/preboot/AE4797F8399C19FFEE77D2F58DEE886381B245190ABE1B5684DEC49566508882EDCEA021F4F54EC64A4C8B8BE21ACFB3/usr/standalone/firmware failed error: 2
+com.apple.xpc.launchd|1969-12-31 16:00:03.381842 (data-protection) <Notice>: Doing boot task
+init_data_protection: No SEP present on this device
+com.apple.xpc.launchd|1969-12-31 16:00:04.230267 (finish-obliteration) <Notice>: Doing boot task
+Obliterator: In INIT check
+Wed Dec 31 16:00:04 1969: checkOblitNVRAMkey: IORegistryEntryFromPath failed [gF: 0x0000000000000000]
+Obliterator: No obliteration needed, continue booting, returning 0
+com.apple.xpc.launchd|1969-12-31 16:00:04.595603 (detect-installed-roots) <Notice>: Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:04.598028 <Notice>: No cookie from system volume
+com.apple.xpc.launchd|1969-12-31 16:00:04.598340 <Notice>: No cookie: /private/preboot/AE4797F8399C19FFEE77D2F58DEE886381B245190ABE1B5684DEC49566508882EDCEA021F4F54EC64A4C8B8BE21ACFB3/.roots-installed
+com.apple.xpc.launchd|1969-12-31 16:00:04.598380 (commit-boot-mode) <Notice>: Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:04.598404 <Notice>: boot-mode committed: (null)
+com.apple.xpc.launchd|1969-12-31 16:00:04.598426 (restore-datapartition) <Notice>: Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:04.600012 (restore-datapartition) <Notice>: optional boot task not present
+com.apple.xpc.launchd|1969-12-31 16:00:04.600092 (mount-phase-2) <Notice>: Doing boot task
+failed to get filesystem info
+failed to get filesystem info
+mount: data volume missing, but not required in env: 0
+ERROR: BindFS bindfs_mount: lookup of /private/var/hardware/Pearl/System/Library/Pearl/ReferenceFrames failed error: 2
+ERROR: BindFS bindfs_mount: lookup of /private/var/hardware/FactoryData/System/Library/Caches/com.apple.factorydata failed error: 2
+com.apple.xpc.launchd|1969-12-31 16:00:04.615099 (init-with-data-volume) <Notice>: Doing boot task
+M30 IRT status: state=4 off=0x0 err=0 replay=1 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+com.apple.xpc.launchd|1969-12-31 16:00:04.643847 (MSUEarlyBootTask) <Notice>: Doing boot task
+M30 IRT status: state=4 off=0x0 err=0 replay=1 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+MSUEarlyBootTask: MSUEarlyBootTask running
+main: Content from the ramdisk will be present at /private/var/MobileSoftwareUpdate//ae4797f8399c19ffee77d2f58dee886381b245190abe1b5684dec49566508882edcea021f4f54ec64a4c8b8be21acfb3-MSUData if it exists
+MSUEarlyBootTask: I have nothing to do. Goodbye!!
+com.apple.xpc.launchd|1969-12-31 16:00:05.100737 (fips) <Notice>: Doing boot task
+About to call the FIPS_POST function in the corecrypto.dylib
+Tracing: disabled
+FIPSPOST_USER [322327862] fipspost_post:152: [FIPSPOST][Module-ID] Apple corecrypto Module v13.0 [Apple ARM, User, Software, SL1]
+FIPSPOST_USER [322539790] fipspost_post:160: PASSED: (2 ms) - fipspost_post_hmac
+FIPSPOST_USER [323293678] fipspost_post:164: PASSED: (11 ms) - fipspost_post_integrity
+FIPSPOST_USER [323324297] fipspost_post:168: PASSED: (0 ms) - fipspost_post_indicator
+FIPSPOST_USER [323333555] fipspost_post:169: PASSED: (0 ms) - fipspost_post_aes_ecb
+FIPSPOST_USER [323353354] fipspost_post:170: PASSED: (0 ms) - fipspost_post_aes_cbc
+FIPSPOST_USER [324022352] fipspost_post:171: PASSED: (10 ms) - fipspost_post_rsa_sig
+FIPSPOST_USER [325200126] fipspost_post:172: PASSED: (18 ms) - fipspost_post_ecdsa
+FIPSPOST_USER [325253380] fipspost_post:173: PASSED: (0 ms) - fipspost_post_ecdh
+FIPSPOST_USER [325276888] fipspost_post:174: PASSED: (0 ms) - fipspost_post_aes_ccm
+FIPSPOST_USER [325286737] fipspost_post:175: PASSED: (0 ms) - fipspost_post_aes_cmac
+FIPSPOST_USER [325300500] fipspost_post:176: PASSED: (0 ms) - fipspost_post_hkdf
+FIPSPOST_USER [326919875] fipspost_post:177: PASSED: (25 ms) - fipspost_post_pbkdf
+FIPSPOST_USER [326932420] fipspost_post:178: PASSED: (0 ms) - fipspost_post_drbg_hmac
+FIPSPOST_USER [326943982] fipspost_post:180: PASSED: (0 ms) - fipspost_post_kdf_ctr
+FIPSPOST_USER [326953178] fipspost_post:181: PASSED: (0 ms) - fipspost_post_aes_gcm
+FIPSPOST_USER [326962321] fipspost_post:182: PASSED: (0 ms) - fipspost_post_aes_xts
+FIPSPOST_USER [326974463] fipspost_post:183: PASSED: (0 ms) - fipspost_post_tdes_ecb
+FIPSPOST_USER [326984514] fipspost_post:184: PASSED: (0 ms) - fipspost_post_drbg_ctr
+FIPSPOST_USER [329296493] fipspost_post:186: PASSED: (36 ms) - fipspost_post_ffdh
+FIPSPOST_USER [330607731] fipspost_post:187: PASSED: (20 ms) - fipspost_post_rsa_enc_dec
+FIPSPOST_USER [330617314] fipspost_post:206: all tests PASSED (132 ms)
+Returned from calling the FIPS_POST function in the corecrypto.dylib: result = true
+com.apple.xpc.launchd|1969-12-31 16:00:05.290778 (keybag) <Notice>: Doing boot task
+****** IN MKB_INIT ****
+SWEET AKS: keybagd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: keybagd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+SWEET AKS: keybagd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+MKB_INIT: mount is with NO CPROTECT:0x1480d000 on  (/private/var/)
+MKB_INIT: mount point (/private/var/) does not support Data Protection
+MKB_INIT: System Keybag loaded
+MKB_INIT: Could not get options entry from the device tree
+Unable to set /private/var//tmp to class D!****** DONE MKB_INIT ****
+com.apple.xpc.launchd|1969-12-31 16:00:05.649958 (usermanagerd) <Notice>: Doing boot task
+****** IN UMD_INIT ****
+****** STARTING EARLYBOOT SETUP ****
+UMD_INIT: STARTING EARLYBOOT SETUP
+UMD_INIT: LOADING USER SESSIONS
+UMD_INIT: Device Configuration Type:0
+UMD_INIT: BOOTEDUSER is:501
+UMD_INIT: diskLoadUserSessions, APNSID:, set to 18446744073709551615
+UMD_INIT: Reloaded _gUserSessionTable (
+        {
+        MKBUserSessionCreateTimeStamp = "1970-01-01 00:00:05 +0000";
+        MKBUserSessionDirty = 0;
+        MKBUserSessionDisplayName = mobile;
+        MKBUserSessionFirstName = mobile;
+        MKBUserSessionForeground = 1;
+        MKBUserSessionGroupID = 501;
+        MKBUserSessionID = 501;
+        MKBUserSessionLanguage = "en_US";
+        MKBUserSessionLastName = mobile;
+        MKBUserSessionLibinfoHomeDir = "/var/mobile";
+        MKBUserSessionLoginTimeStamp = "1970-01-01 00:00:05 +0000";
+        MKBUserSessionLoginUser = 0;
+        MKBUserSessionName = mobile;
+        MKBUserSessionNeedsMount = 1;
+        MKBUserSessionShortName = mobile;
+        MKBUserSessionType = UserSessionOther;
+        MKBUserSessionUUID = "606CFC88-7574-4774-8DBF-F134B10A2B22";
+        MKBUserSessionVolumeFSType = UserVolumeAPFSNative;
+        MKBUserSessionisAdminKey = 1;
+        MKBUserSessionisPrimary = 1;
+    }
+)
+UMD_INIT: FOUND NO SYNC BUBBLE UIDS:0
+UMD_INIT: FOUND NO LRU TABLE UIDS:0
+UMD_INIT: FOUND NO VOLUMETYPE, setting up volume type
+UMD_INIT: Set the new volume type to APFSNativeDevice
+UMD_INIT: SAVING SESSION TODISK
+UMD_INIT: SESSION TABLE TO BLOB
+UMD_INIT: NOTHING TO SAVE IN LRU UID LIST
+UMD_INIT: diskSaveUserSessions Success
+UMD_INIT: Read user sessions in _gUserSessionTable (
+        {
+        MKBUserSessionCreateTimeStamp = "1970-01-01 00:00:05 +0000";
+        MKBUserSessionDirty = 0;
+        MKBUserSessionDisplayName = mobile;
+        MKBUserSessionFirstName = mobile;
+        MKBUserSessionForeground = 1;
+        MKBUserSessionGroupID = 501;
+        MKBUserSessionID = 501;
+        MKBUserSessionLanguage = "en_US";
+        MKBUserSessionLastName = mobile;
+        MKBUserSessionLibinfoHomeDir = "/var/mobile";
+        MKBUserSessionLoginTimeStamp = "1970-01-01 00:00:05 +0000";
+        MKBUserSessionLoginUser = 0;
+        MKBUserSessionName = mobile;
+        MKBUserSessionNeedsMount = 1;
+        MKBUserSessionShortName = mobile;
+        MKBUserSessionType = UserSessionOther;
+        MKBUserSessionUUID = "606CFC88-7574-4774-8DBF-F134B10A2B22";
+        MKBUserSessionVolumeFSType = UserVolumeAPFSNative;
+        MKBUserSessionisAdminKey = 1;
+        MKBUserSessionisPrimary = 1;
+    }
+)
+UMD_INIT: LOADED USER SESSIONS
+UMD_INIT: failed to read nextsession dict
+UMD_INIT: Unable to Obtained foreground, curFG:502, nextID:-1
+UMD_INIT: Failed to get next session, booting with default id to be Loginwindow UID
+UMD_INIT: BootedUser is:501
+UMD_INIT: Regular mode Setup for user:501: Num Sessions:1, CurrentsessionID:-1
+UMD_INIT: Set Foreground ID + multiuser in commpage successfully
+UMD_INIT: LOADING PERSONA..
+UMD_INIT: Manifest version: 1
+UMD_INIT: Loaded Persona Generation ID from manifest:1
+UMD_INIT: Adding 100 entry to persona Table for user:606CFC88-7574-4774-8DBF-F134B10A2B22
+UMD_INIT: Adding 200 entry to persona Table for user:606CFC88-7574-4774-8DBF-F134B10A2B22
+UMD_INIT: Adding 0 entry to persona Table for user:606CFC88-7574-4774-8DBF-F134B10A2B22
+UMD_INIT: Adding 1000 entry to persona Table for user:606CFC88-7574-4774-8DBF-F134B10A2B22
+UMD_INIT: Adding 99 entry to persona Table for user:FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF
+UMD_INIT: Adding 199 entry to persona Table for user:FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF
+UMD_INIT: Loaded persona manifest
+UMD_INIT: Failed to retrieve info for kernel persona 99: No such process
+UMD_INIT: PersonaID:99 not loaded, loading..
+UMD_INIT: Allocated kernel persona with ID: 99, Type: 4, UID: 4294967295
+UMD_INIT: Failed to retrieve info for kernel persona 199: No such process
+UMD_INIT: PersonaID:199 not loaded, loading..
+UMD_INIT: Allocated kernel persona with ID: 199, Type: 6, UID: 4294967295
+UMD_INIT: Failed to retrieve info for kernel persona 100: No such process
+UMD_INIT: PersonaID:100 not loaded, loading..
+UMD_INIT: Allocated kernel persona with ID: 100, Type: 4, UID: 501
+UMD_INIT: Failed to retrieve info for kernel persona 200: No such process
+UMD_INIT: PersonaID:200 not loaded, loading..
+UMD_INIT: Allocated kernel persona with ID: 200, Type: 6, UID: 501
+UMD_INIT: Failed to retrieve info for kernel persona 1000: No such process
+UMD_INIT: PersonaID:1000 not loaded, loading..
+UMD_INIT: Allocated kernel persona with ID: 1000, Type: 5, UID: 501
+UMD_INIT: setup kernel personas
+UMD_INIT: Failed to notify_register_check com.apple.mobile.usermanagerd.personageneration_changed: 8
+UMD_INIT: Failed to notify generation changed: Failed to register for darwin notification token
+UMD_INIT: DONE EARLYBOOT SETUP
+****** DONE EARLYBOOT SETUP ****
+****** DONE UMD_INIT ****
+com.apple.xpc.launchd|1969-12-31 16:00:06.518046 (dirs_cleaner) <Notice>: Doing boot task
+dc_reset: /tmp: Invalid argument
+dc_reset: /var/run: Invalid argument
+M30 IRT status: state=4 off=0x0 err=0 replay=2 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+M30 IRT status: state=4 off=0x0 err=0 replay=2 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+[System Event] [430725218] [INFO] [Subsystem: launchd] [Event: fsck] Doing boot task
+[System Event] [430740957] [INFO] [Subsystem: launchd] [Event: mount-phase-1] Doing boot task
+[System Event] [430753022] [INFO] [Subsystem: launchd] [Event: data-protection] Doing boot task
+[System Event] [430764599] [INFO] [Subsystem: launchd] [Event: finish-obliteration] Doing boot task
+[System Event] [430776237] [INFO] [Subsystem: launchd] [Event: detect-installed-roots] Doing boot task
+[System Event] [430791876] [INFO] [Subsystem: launchd] [Event: commit-boot-mode] Doing boot task
+[System Event] [430804752] [INFO] [Subsystem: launchd] [Event: restore-datapartition] Doing boot task
+[System Event] [430816219] [INFO] [Subsystem: launchd] [Event: restore-datapartition] optional boot task not present
+[System Event] [430828337] [INFO] [Subsystem: launchd] [Event: mount-phase-2] Doing boot task
+[System Event] [431278214] [INFO] [Subsystem: launchd] [Event: init-with-data-volume] Doing boot task
+[System Event] [431290669] [INFO] [Subsystem: launchd] [Event: MSUEarlyBootTask] Doing boot task
+[System Event] [431302043] [INFO] [Subsystem: launchd] [Event: fips] Doing boot task
+[System Event] [431312834] [INFO] [Subsystem: launchd] [Event: keybag] Doing boot task
+[System Event] [431323661] [INFO] [Subsystem: launchd] [Event: usermanagerd] Doing boot task
+[System Event] [431334751] [INFO] [Subsystem: launchd] [Event: dirs_cleaner] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:06.544181 <Notice>: launchd logging initialized. name: com.apple.xpc.launchd pid: 1
+com.apple.xpc.launchd|1969-12-31 16:00:06.544189 (xpcroleaccountd) <Notice>: Doing boot task
+[System Event] [431368036] [INFO] [Subsystem: launchd] [Event: xpcroleaccountd] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:06.581903 (init_featureflags) <Notice>: Doing boot task
+[System Event] [431396320] [INFO] [Subsystem: launchd] [Event: init_featureflags] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:07.260986 (auearlyboot) <Notice>: Doing boot task
+[System Event] [453846483] [INFO] [Subsystem: launchd] [Event: auearlyboot] Doing boot task
+auearlyboot: -[FudEarlyBoot doFUDEarlyBoot:](): Starting Early Boot
+auearlyboot: -[AppleFirmwareUpdateController getEarlyBootListInternal:]: Pending critical earlyBoot entries (
+)
+auearlyboot: No Early Boot Accessories
+auearlyboot: -[FudEarlyBoot calculateTimeTakenForEarlyBootEntries] Time Taken to wait for critical earlyBoot entries: 0.000000 sec
+auearlyboot: -[FudEarlyBoot doFUDEarlyBoot:](): End Early Boot
+auearlyboot: Exitng Early Boot
+com.apple.xpc.launchd|1969-12-31 16:00:07.413195 (tzinit) <Notice>: Doing boot task
+[System Event] [463359772] [INFO] [Subsystem: launchd] [Event: tzinit] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:07.441134 (finish-restore) <Notice>: Doing boot task
+[System Event] [465107701] [INFO] [Subsystem: launchd] [Event: finish-restore] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:07.457345 (finish-demo-restore) <Notice>: Doing boot task
+[System Event] [466118918] [INFO] [Subsystem: launchd] [Event: finish-demo-restore] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:07.502071 (sysstatuscheck) <Notice>: Doing boot task
+[System Event] [468914710] [INFO] [Subsystem: launchd] [Event: sysstatuscheck] Doing boot task
+com.apple.xpc.launchd|1969-12-31 16:00:07.530990 (prng_seedctl) <Notice>: Doing boot task
+[System Event] [470722041] [INFO] [Subsystem: launchd] [Event: prng_seedctl] Doing boot task
+kern.prng.user_reseed_count: (-1) (2) No such file or directory
+failed to load virtual random: (-147) (-536870212)
+com.apple.xpc.launchd|1969-12-31 16:00:07.561042 (launchd_cache_loader) <Notice>: Doing boot task
+[System Event] [472599319] [INFO] [Subsystem: launchd] [Event: launchd_cache_loader] Doing boot task
+0 Found valid port: 7939 Valid: 1
+1 Found valid port: 0 Valid: 0
+2 Found valid port: 0 Valid: 0
+Using default cache paths
+Code: /System/Library/xpc/launchd.plist Sig: /System/Library/xpc/launchd.plist.sig
+SWEET AMFI UC: launchd_cache_loader sel 6 in 1/20 out 0/0 -> ok
+cdhash: {length = 20, bytes = 0x17f4f2e748701d9e2d79ec16fdfd96a76e528bc2} is trusted
+Attached signature to file, checking ...
+Trying to send bytes to launchd: 7939 16384
+Sending validated cache to launchd
+CODE SIGNING: cs_invalid_page(0x100f54000): p=23[launchd_cache_lo] final status 0x22000000, allowing (remove VALID) page
+M30 CS diag 4: 16K readback rejected err=0 resid=4096 pager_same=1
+Cache sent to launchd successfully
+M30 IRT status: state=4 off=0x0 err=0 replay=3 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+M30 IRT status: state=4 off=0x0 err=0 replay=3 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+com.apple.xpc.launchd|1969-12-31 16:00:08.569320 <Notice>: launchd UUID: 5C15DB07-B3BC-3DF3-B62F-3E498B993B8E
+com.apple.xpc.launchd|1969-12-31 16:00:08.569363 (boot) <Notice>: Early boot complete. Continuing system boot.
+[System Event] [553967838] [INFO] [Subsystem: launchd] [Event: boot] Early boot complete. Continuing system boot.
+M30 IRT status: state=4 off=0x0 err=0 replay=4 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+M30 IRT status: state=4 off=0x0 err=0 replay=4 comp=0 ls=0x4000 sym=0x0 img=0x0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 mo=0x0 symmap=0x0/0x0@0x0 fb=0x0 basecnt=0 base0=0x0/0x0@0x0
+M30 CS diag 3: 16K readback allocation failed
+SWEET AKS: keybagd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+M30 IRT final: state=4 off=0x0 err=0 sym=0x0 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 fb=0x0 hb=0 xctest=0 xctchunk=0 csblk=485 csfail=4 csvok=8924 cfa=1 cfi=3 cfp=0
+M30 IRT final: state=4 off=0x0 err=0 sym=0x0 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 hits=0 tries=0 sc=0 si=-1 fo=0 vh=0 oh=0 pr=0 fb=0x0 hb=0 xctest=0 xctchunk=0 csblk=488 csfail=4 csvok=8941 cfa=1 cfi=3 cfp=0
+M30 XCTEST: patched ascii off 0x42a4000+1164 (total 1)
+M30 IRT: retrigger after XCTEST patch (total 1)
+M30 IRT diag 0: enter state=0 vp=0xfffffff46bd63ab0 pager=0xfffffff1b8f9ef40 mo=0x42a4000 kaddr[0:4]=4c657665
+M30 IRT diag 21: worker started vp=0xfffffff46bd63ab0
+M30 IRT diag 8: header map_off=0x200 map_cnt=1 ls_off=0x0
+M30 IRT diag 31: vn_getpath plen=65 strlen=64 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.31
+M30 IRT diag 32: base path len=61 path=/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64
+M30 IRT diag 30: cand=0 map_off=0x200 map_cnt=1 ls_off=0x4000 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.symbols vp=0xfffffff46bd51450 main=0xfffffff46bd63ab0
+M30 IRT diag 28: using symbols file vp=0xfffffff46bd51450 main=0xfffffff46bd63ab0
+M30 IRT diag 52: sym map off=0x200 cnt=1 first=0x22ade8000/0x4000@0x0
+M30 IRT diag 50: base map off=0x200 cnt=1 first=0x1ecc80000/0x62ac000@0x0 last=0x1ecc80000/0x62ac000@0x0
+M30 IRT diag 36: images off=0x270 cnt=2710
+M30 IRT diag 47: image 0 path=/usr/lib/libobjc.A.dylib
+M30 IRT diag 48: libsystem candidate i=21 path=/usr/lib/system/libsystem_c.dylib
+M30 IRT diag 49: image addr=0x1d1c22000 pathFileOff=0x39872
+M30 IRT diag 39: image index=857 path=/usr/lib/system/libsystem_darwin.dylib
+M30 IRT diag 10: lsi nlist_off=0xa980 cnt=8705811 str_off=0x84e1ab0 size=451573533 entries_off=0x18 cnt=2710
+M30 IRT diag 42: image nlist start=6047093 count=146
+M30 IRT diag 43: nlist strx=318698902
+M30 IRT diag 13: symbol vmaddr=0x1e1d3ad84
+M30 IRT diag 55: subcache array off=0x2a7f0 cnt=42
+M30 IRT diag 56: subcache idx=26 suffix=.27.dylddata mapped off=0xa432d84
+M30 IRT diag 33: mapped via cache vp=0xfffffff46bd5c780 off=0xa432d84 path=/private/preboot/Cryptexes/OS/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64.27.dylddata
+M30 IRT: found _internal_release_type vmaddr 0x1e1d3ad84 file off 0xa432d84
+M30 IRT: patched resident page off=0xa432d84 pa=0x859b6000 (0 -> 3)
+M30 IRT diag 63: resident patch result=0 state=3
+SWEET Sandbox: logd privilege 1002 denied
+M30 IRT status: state=3 off=0xa432d84 err=0 replay=0 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 mo=0x0 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc80000/0x62ac000@0x0
+M30 IRT status: state=3 off=0xa432d84 err=0 replay=1 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 mo=0x0 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc80000/0x62ac000@0x0
+SMP --- timebase 0/0
+SMP --- sample 0 ticks 0x7174dc0d
+SMP backboardd[57] slide 0x150d4000 mh 0x100ae8000 ticks 0x7174f9a9
+SMP backboardd t0 pc 0x19519b180 lr 0x19519818c bt 0x19519818c 0x1951997e8 0x1b9704e20 0x1b96e7ad4 0x1b970301c 0x1b9720420 0x195196474 0x1a2c6bbc0 0x1a2c19164 0x1e6d01790 0x1b970c42c 0x1b973b914 0x1b96e92d0 0x1b96e8788
+SMP SpringBoard[27] slide 0x150d4000 mh 0x100ab4000 ticks 0x71756cff
+SMP SpringBoard t0 pc 0x1e6bd64c4 lr 0x19625a2fc bt 0x1a2e62a0c 0x1a2e32fdc 0x1a2e6368c 0x1a2e3ca1c 0x1a71f27e4 0x1a2c6c780 0x1a2c0d64c 0x1a71f278c 0x1a71f2614 0x1b0a88be4 0x1b0a88b84 0x1a71f7b24 0x1a71f28bc 0x1a7205bb8
+SMP SpringBoard t1 pc 0x1d76e5538 lr 0x1a2c2a454 bt 0x1a2c2ae00 0x1a2c19ab4
+SMP SpringBoard t2 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x0 lr 0x0 bt
+SMP SpringBoard waits 10
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=727 csfail=4 csvok=15581 cfa=1 cfi=3 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=727 csfail=4 csvok=15705 cfa=1 cfi=3 cfp=0)
+CRASH driverkitd[68] sig 9 code 0x0 sub 0x0 slide 0x150d4000 mh 0x10087c000
+CRASH driverkitd pc 0x1d76e5d98 lr 0x1962783a4 sp 0x16f581200 fp 0x16f581270 far 0x13601b408
+CRASH driverkitd bt 0x19626d12c 0x19625e514 0x10091a6b4 0x10096537c 0x10096681c 0x1008a431c 0x1008f500c 0x10090c97c 0x100922cf8 0x10091e4a8
+CRASH driverkitd reason ns 1 code 0x7: (none)
+M30 IRT status: state=3 off=0xa432d84 err=0 replay=2 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 mo=0x0 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc80000/0x62ac000@0x0
+SWEET WDT: watchdogd sel 0 in 0/0 out 1/0 -> ok
+M30 IRT status: state=3 off=0xa432d84 err=0 replay=3 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 mo=0x0 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc80000/0x62ac000@0x0
+SWEET AKS: powerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: powerd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: backboardd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: backboardd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+M30 IRT status: state=3 off=0xa432d84 err=0 replay=4 comp=0 ls=0x4000 sym=0x1e1d3ad84 img=0x1d1c22000 hits=1 tries=29 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 mo=0x0 symmap=0x22ade8000/0x4000@0x0 fb=0x0 basecnt=1 base0=0x1ecc80000/0x62ac000@0x0
+SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: powerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET HID: SweetHIDTouch open by IOHIDEventServiceUserClient -> 1
+SWEET HID: SweetHIDButtons open by IOHIDEventServiceUserClient -> 1
+SWEET Sandbox: containermanager op 16
+SWEET Sandbox: containermanager op 15
+SWEET AKS: containermanagerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: containermanagerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SMP --- sample 1 ticks 0x96b82014
+SMP lsd[101] slide 0x150d4000 mh 0x100640000 ticks 0x96b83963
+SMP lsd t0 pc 0x19bf35e58 lr 0x19bf321f4 bt 0x19bf39658 0x19bf3c9dc 0x19bfcce80 0x19becfc90 0x19bed1128 0x19bed0834 0x19bed1128 0x19bf32df4 0x19bf581f4 0x19bf59848 0x19bf11d24 0x19bf06588 0x19bf48688 0x19bf106fc
+SMP lsd t1 pc 0x1e6c6e718 lr 0x0 bt
+SMP lsd t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+ngBoard t2 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x0 lr 0x0 bt
+SMP backboardd[57] slide 0x150d4000 mh 0x100ae8000 ticks 0x96b9172c
+SMP backboardd t0 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t2 pc 0x0 lr 0x0 bt
+SMP backboardd t3 pc 0x1d76e4fac lr 0x1a2c0c508 bt 0x1a2c0cb64 0x1a367a284
+SMP backboardd t4 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+d t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x0 lr 0x0 bt
+SMP backboardd waits 6
+SMP SpringBoard[27] slide 0x150d4000 mh 0x100ab4000 ticks 0x975b83db
+SMP SpringBoard t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x0 lr 0x0 bt
+6e5524
+SMP backboardd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+d t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x0 lr 0x0 bt
+SMP SpringBoard waits 10
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=942 csfail=4 csvok=21739 cfa=1 cfi=3 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=943 csfail=4 csvok=21781 cfa=1 cfi=3 cfp=0)
+SWEET Sandbox: mediaserverd privilege 1015 denied
+process mediaserverd[29] denied attempt to escape CPU monitor (missing required entitlement).
+SWEET Sandbox: cfprefsd op 12
+SWEET FB: backboardd sel 57 in 0/0 out 1/0 -> 0x0
+SWEET FB: MobileGestaltHelper sel 8 in 0/0 out 2/0 -> 0x0
+SWEET FB: MobileGestaltHelper sel 28 in 0/0 out 1/0 -> 0x0
+SWEET FB: backboardd sel 15 in 2/0 out 1/0 -> 0x0
+SWEET FB: backboardd sel 22 in 1/0 out 0/0 -> 0x0
+SWEET FB: backboardd sel 29 in 0/0 out 0/8 -> 0x0
+SWEET FB: backboardd sel 33 in 1/0 out 0/0 -> 0x0
+SWEET FB: backboardd sel 79 in 2/0 out 0/1580 -> 0x0
+SWEET FB: backboardd sel 74 in 1/0 out 1/64 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=0 xctest=1 xctchunk=0 csblk=1073 csfail=5 csvok=24560 cfa=2 cfi=3 cfp=0)
+SWEET Sandbox: distnoted op 28
+SMP --- sample 2 ticks 0xbca21401
+SMP lsd[101] slide 0x150d4000 mh 0x100640000 ticks 0xbca22e0f
+SMP lsd t0 pc 0x19bebdeb4 lr 0x19bebded0 bt 0x196dd1868 0x196db3614 0x196db3524 0x196d4f358 0x196db79bc 0x196db9814 0x196db9e14 0x196db2898 0x196db17d4 0x196db2574 0x196cda8f0 0x196d5c18c 0x196d5b674 0x196d5b098
+SMP lsd t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+d t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+d t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x0 lr 0x0 bt
+SMP lsd waits 4
+SMP backboardd[57] slide 0x150d4000 mh 0x100ae8000 ticks 0xbca31d4c
+SMP backboardd t0 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t3 pc 0x1d76e661c lr 0x1e6c719e0 bt 0x1e6c775d4 0x1c42f8194 0x1c42fde50 0x1e6c700ec 0x1e6c6e72c
+SMP backboardd t4 pc 0x1d76e54ac lr 0x1a2d19434 bt 0x1a2d1a0a8 0x19d6126d4
+SMP backboardd t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd waits 10
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=1163 csfail=5 csvok=26789 cfa=2 cfi=3 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=1163 csfail=5 csvok=26796 cfa=2 cfi=3 cfp=0)
+SWEET AKS: coreduetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: mediaserverd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: securityd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: securityd sel 14 arg0 0 in 0/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=1 xctest=1 xctchunk=0 csblk=1322 csfail=5 csvok=30430 cfa=2 cfi=3 cfp=0)
+SWEET AKS: contextstored sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: contextstored sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: ReportCrash sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: ReportCrash sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=1402 csfail=5 csvok=32988 cfa=2 cfi=3 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=1404 csfail=5 csvok=33031 cfa=2 cfi=3 cfp=0)
+SWEET AKS: mobileassetd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: mobileassetd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+A5XELTE KEYS: key=2 down=1 gpio=0x80
+SWEET HID: key 0xea down (1 clients)
+A5XELTE KEYS: key=2 down=0 gpio=0xc0
+SWEET HID: key 0xea up (1 clients)
+SWEET AKS: mediaserverd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: mediaserverd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET Sandbox: iconservicesagen op 5
+SWEET AKS: lsd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: lsd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AMFI UC: lsd sel 6 in 1/20 out 0/0 -> ok
+SWEET AKS: triald sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: triald sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=2 xctest=1 xctchunk=0 csblk=1507 csfail=7 csvok=35914 cfa=2 cfi=5 cfp=0)
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: sleepd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: sleepd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: sleepd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: sleepd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: liveactivitiesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: liveactivitiesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: seserviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: seserviced sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=1612 csfail=7 csvok=38752 cfa=2 cfi=5 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=1613 csfail=7 csvok=38803 cfa=2 cfi=5 cfp=0)
+SWEET AKS: identityservicesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: identityservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SMP SpringBoard[27] slide 0x150d4000 mh 0x100ab4000 ticks 0x10959e7ea
+SMP SpringBoard t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t3 pc 0x0 lr 0x0 bt
+0x1e6c775d4 0x1c42f8194 0x1c42fde50 0x1e6c700ec 0x1e6c6e72c
+SMP backboardd t4 pc 0x1d76e54ac lr 0x1a2d19434 bt 0x1a2d1a0a8 0x19d6126d4
+SMP backboardd t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard waits 8
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET Sandbox: mDNSResponder op 22
+SWEET Sandbox: mDNSResponder op 1
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: donotdisturbd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: donotdisturbd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: passd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: passd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: passd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=3 xctest=1 xctchunk=0 csblk=1715 csfail=7 csvok=41156 cfa=2 cfi=5 cfp=0)
+SWEET FB: display on
+SWEET FB: backboardd sel 12 in 1/0 out 0/0 -> 0x0
+SWEET FB: backboardd sel 79 in 2/0 out 0/40 -> 0x0
+SWEET FB: backboardd sel 6 in 3/0 out 0/0 -> 0x0
+SWEET FB: backboardd sel 27 in 0/0 out 0/3084 -> 0x0
+SWEET FB: backboardd sel 17 in 0/3084 out 0/0 -> 0x0
+SWEET FB: backboardd sel 84 in 0/4 out 0/0 -> 0x0
+SWEET FB: backboardd sel 50 in 2/0 out 0/0 -> 0x0
+SWEET SURF: backboardd sel 13
+SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+SWEET SURF: backboardd create id 2 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+SWEET SURF: backboardd sel 9
+SWEET SURF: backboardd sel 27
+SWEET SURF: backboardd sel 5
+SWEET SURF: backboardd trap 2
+SWEET SURF: backboardd trap 3
+SWEET FB: backboardd sel 4 in 0/0 out 1/0 -> 0x0
+SWEET FB: backboardd sel 68 in 1/8 out 0/0 -> 0x0
+SWEET FB: backboardd sel 5 in 0/1132 out 0/0 -> 0x0
+SWEET FB: backboardd sel 3 in 2/0 out 1/0 -> 0x0
+SWEET SURF: backboardd sel 34
+SWEET FB: backboardd sel 55 in 1/72 out 0/0 -> 0x0
+SWEET FB: swap 2 layer 0 surface 2 1080x2340 fmt 0x42475241 bpr 4352 a 0,0 1080x2340 b 0,0 1080x2340
+SWEET SURF: backboardd create id 3 1080x2340 fmt 0x42475241 bpe 4 bpr 4352 planes 0 size 10186752 keys 11 -> 0x0
+SWEET FB: swap 3 layer 0 surface 3 1080x2340 fmt 0x42475241 bpr 4352 a 0,0 1080x2340 b 0,0 1080x2340
+SWEET AKS: SpringBoard sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: SpringBoard sel 35 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: SpringBoard sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: SpringBoard sel 35 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: biomed sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: dmd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+A5XELTE FB: frames=2 elapsed_ms=5241 fps=0.3 bytes=20217600 avg_copy_us=2251 max_copy_us=2302
+SWEET AKS: dmd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: dmd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: passd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: chronod sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: chronod sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: chronod sel 35 arg0 0 in 1/0 out 0/4096 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=6 xctest=1 xctchunk=0 csblk=1776 csfail=7 csvok=44028 cfa=2 cfi=5 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=6 xctest=1 xctchunk=0 csblk=1776 csfail=7 csvok=44058 cfa=2 cfi=5 cfp=0)
+SMP --- sample 3 ticks 0x12ea0ff4f
+SMP lsd[101] slide 0x150d4000 mh 0x100640000 ticks 0x12ea110a4
+SMP lsd t0 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t2 pc 0x1d76e5538 lr 0x1a2c2a454 bt 0x1a2c2ae00 0x1a2c19ab4
+SMP lsd t3 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP lsd t4 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196d9b990
+SMP lsd t5 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196ddebfc
+SMP lsd t6 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+P backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP lsd waits 10
+SMP backboardd[57] slide 0x150d4000 mh 0x100ae8000 ticks 0x12ea12e89
+SMP backboardd t0 pc 0x1b97348b0 lr 0x1b9734884 bt 0x1b96eae8c 0x1b96f322c 0x1b970e254 0x1b9737b08 0x1b973463c 0x1b9737884 0x1b96f1704 0x1b9739ebc 0x1b96f4468 0x1b9723154 0x1b96eba84 0x19bf8d834 0x19bf8e1ac 0x19626e7e4
+SMP backboardd t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t3 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x100b00a78
+SMP backboardd t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t9 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t10 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP backboardd waits 20
+SMP SpringBoard[27] slide 0x150d4000 mh 0x100ab4000 ticks 0x12ea14e13
+SMP SpringBoard t0 pc 0x1d76e5538 lr 0x1a2c2a454 bt 0x1a2c29f9c 0x1a2c29e7c 0x1a2c13e40 0x1a2c1cdc8 0x1e6c6ebd0 0x1e6c6e720
+SMP SpringBoard t1 pc 0x1be991fec lr 0x0 bt 0x1be93e3ac 0x1be93ca2c 0x1be93bcc0 0x1be93aa30 0x1be93a44c 0x1be936118 0x1be935e5c 0x1be9cd1b0 0x1be931ef4 0x1be9310c4 0x1be92e9a4 0x1be92e178 0x1be92dd90 0x1a2e4e3ac
+SMP SpringBoard t2 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t3 pc 0x1d76e5ad0 lr 0x1e6bd5d08 bt 0x196d5d7b8 0x196cc4bc0
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t6 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP SpringBoard waits 16
+CODE SIGNING: cs_invalid_page(0x1eded8000): p=57[backboardd] final status 0x22000000, allowing (remove VALID) page
+vm_shared_region_slide_page() offset overflow: pageIndex=13473, start_offset=32, slide_amount=353189888
+CRASH backboardd[57] sig 10 code 0x10000000a sub 0x1eded9818 slide 0x150d4000 mh 0x100ae8000
+CRASH backboardd pc 0x195192e7c lr 0x1951a23a0 sp 0x16f317550 fp 0x16f3175a0 far 0x1eded9818
+CRASH backboardd bt 0x1951a23a0 0x1951a00cc 0x19626e820 0x100b41624 0x1a2c6c780 0x1a2c0d64c 0x100af1334 0x100af1c08 0x1b96f8344 0x0
+CRASH backboardd map (far inside) 0x180000000-0x1f1e00000 prot 1/1 tag 32
+CRASH backboardd reason ns 2 code 0xa: (none)
+SWEET AKS: fmfd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: fmfd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: corespeechd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: corespeechd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: CloudKeychainProxy sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: CloudKeychainProxy sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: bluetoothuserd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: bluetoothuserd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: lockdownd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: lockdownd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: contextstored sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: contextstored sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+ifnet_attach: Waiting for all kernel threads created for interface utun0 to get scheduled at least once.
+ifnet_attach: All kernel threads created for interface utun0 have been scheduled at least once. Proceeding.
+_dlil_attach_flowswitch_nexus: not attaching flowswitch to utun0
+SWEET Sandbox: rapportd privilege 12000 denied
+SWEET AKS: chronod sel 35 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=4 xctest=1 xctchunk=0 csblk=1929 csfail=7 csvok=47971 cfa=2 cfi=5 cfp=0)
+SWEET Sandbox: lsd privilege 1015 denied
+process lsd[101] denied attempt to escape CPU monitor (missing required entitlement).
+SWEET AKS: imagent sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: imagent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: imagent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: imagent sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET Sandbox: containermanager op 7
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: IMDPersistenceAgent sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: IMDPersistenceAgent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: IMDPersistenceAgent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: IMDPersistenceAgent sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: carkitd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: carkitd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=7 xctest=1 xctchunk=0 csblk=2039 csfail=7 csvok=50505 cfa=2 cfi=5 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=7 xctest=1 xctchunk=0 csblk=2040 csfail=7 csvok=50532 cfa=2 cfi=5 cfp=0)
+ifnet_attach: Waiting for all kernel threads created for interface utun1 to get scheduled at least once.
+ifnet_attach: All kernel threads created for interface utun1 have been scheduled at least once. Proceeding.
+SWEET Sandbox: identityservicesd privilege 12001 denied
+SWEET AKS: transparencyd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: transparencyd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SMP --- sample 4 ticks 0x153e34160
+SMP backboardd[136] slide 0x150d4000 mh 0x1012e4000 ticks 0x153e34bfc
+SMP backboardd t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524 0x1e6cd62f0 0x1e6cd586c 0x1e6cb8358 0x1e6cce0f0 0x1e6ccdc98 0x1e6cccf64 0x1e6d0179c 0x1b970c42c 0x1b973b914 0x1b96e92d0 0x1b96e8788 0x1b96e7d78
+be93a44c 0x1be936118 0x1be935e5c 0x1be9cd1b0 0x1be931ef4 0x1be9310c4 0x1be92e9a4 0x1be92e178 0x1be92dd90 0x1a2e4e3ac
+SMP SpringBoard t2 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t3 pc 0x1d76e5ad0 lr 0x1e6bd5d08 bt 0x196d5d7b8 0x196cc4bc0
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t6 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP lsd[101] slide 0x150d4000 mh 0x100640000 ticks 0x153e36a19
+SMP lsd t0 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t1 pc 0x1d76e5538 lr 0x1a2c2a454 bt 0x1a2c2ae00 0x1a2c19ab4
+SMP lsd t2 pc 0x1d76e4fac lr 0x1a2c0c508 bt 0x1a2c0cb64 0x1b16504bc
+SMP lsd t3 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196d9b990
+SMP lsd t4 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196ddebfc
+SMP lsd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP lsd t6 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+e6bd5d08 bt 0x196d5d7b8 0x196cc4bc0
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t6 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP lsd waits 12
+SMP SpringBoard[27] slide 0x150d4000 mh 0x100ab4000 ticks 0x153e394dc
+SMP SpringBoard t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t1 pc 0x1d76e5ad0 lr 0x1e6bd5d08 bt 0x196d5d7b8 0x196cc4bc0
+SMP SpringBoard t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t6 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+720
+SMP SpringBoard t6 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP SpringBoard waits 18
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: backboardd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: backboardd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+A5XELTE eMMC: CMD17 error rint=424 status=808d09 words=0/64 first=0 tcbc=256 tbbc=0
+SWEET HID: SweetHIDTouch open by IOHIDEventServiceUserClient -> 1
+SWEET HID: SweetHIDButtons open by IOHIDEventServiceUserClient -> 1
+SWEET FB: backboardd sel 79 in 2/0 out 0/1580 -> 0x0
+SWEET FB: backboardd sel 74 in 1/0 out 1/64 -> 0x0
+CRASH logd_helper[92] sig 10 code 0x10000000a sub 0x20642d014 slide 0x150d4000 mh 0x1000b8000
+CRASH logd_helper pc 0x1bbd58bd4 lr 0x1bbd58bd0 sp 0x16fdcc4f0 fp 0x16fdcc540 far 0x20642d014
+CRASH logd_helper bt 0x1bbd58e78 0x1000bd554 0x1bbd5a1a0 0x1bbd6543c 0x1000bd014 0x1bbd59b68 0x1bbd65580 0x1000ba31c 0x1e6cc3788 0x1e6cc3b68
+CRASH logd_helper map (far inside) 0x1f7000000-0x280000000 prot 1/1 tag 32
+CRASH logd_helper reason ns 2 code 0xa: (none)
+SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+_dlil_attach_flowswitch_nexus: not attaching flowswitch to utun1
+SWEET AKS: carkitd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: carkitd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: carkitd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: carkitd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: sharingd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: sharingd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: tccd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: tccd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: UserEventAgent sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: UserEventAgent sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: UserEventAgent sel 103 arg0 0 in 0/0 out 1/0 -> 0x0
+SWEET AKS: UserEventAgent sel 102 arg0 0 in 0/0 out 0/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=142[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=54[wcd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=147[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=147[siriactionsd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=148[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=148[CircleJoinReques] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=142[ACCHWComponentAu] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=81[navd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=62[ManagedSettingsA] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: keybagd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=149[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=149[profiled] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=150[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=150[installcoordinat] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=151[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=152[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=152[remotepairingdev] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=151[ind] final status 0x22000000, allowing (remove VALID) page
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=5 xctest=1 xctchunk=0 csblk=2185 csfail=7 csvok=53900 cfa=2 cfi=5 cfp=0)
+SWEET AKS: dmd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=41[WirelessRadioMan] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=153[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=153[calaccessd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=154[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=154[appleaccountd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=155[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=155[adprivacyd] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: cloudpaird sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: cloudpaird sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=156[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=156[com.apple.datami] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=77[OTACrashCopier] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=157[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=157[mapspushd] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: backboardd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: imagent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=158[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: CloudKeychainProxy sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: mediaserverd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: containermanagerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: transparencyd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: contextstored sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: coreduetd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: calaccessd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: calaccessd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+process lsd[101] denied attempt to escape CPU monitor (missing required entitlement).
+SWEET AKS: remotepairingdeviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: remotepairingdeviced sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: adprivacyd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: adprivacyd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CRASH installcoordinat[150] sig 6 code 0x0 sub 0x0 slide 0x150d4000 mh 0x101200000
+CRASH installcoordinat pc 0x1d76f28c0 lr 0x1d7713b48 sp 0x16ebff0b0 fp 0x16ebff0f0 far 0x1013ac000
+CRASH installcoordinat bt 0x1d7713b78 0x1a2d48290 0x10126c0a0 0x1012081c4 0x1012043c0 0x1b96f8344 0x0
+CRASH installcoordinat reason ns 18 code 0x2: Failed to fetch system container URL: Error Domain=IXErrorDomain Code=1 UserInfo={NSLocalizedDescription=<private>, FunctionName=<private>, SourceFileLine=223, NSLocalizedFailureReason=Internal error.}
+SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=160[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=161[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=159[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=160[pfd] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: biomed sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=159[installcoordinat] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=161[bluetoothd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=158[akd] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: identityservicesd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: navd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: navd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: navd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: ScreenTimeAgent sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: ScreenTimeAgent sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: profiled sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: profiled sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: sharingd sel 35 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: geod sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: geod sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: profiled sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: profiled sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: profiled sel 31 arg0 0 in 1/0 out 0/32768 -> 0xe00002c7
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=162[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=162[misagent] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: profiled sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=8 xctest=1 xctchunk=0 csblk=2410 csfail=7 csvok=56735 cfa=2 cfi=5 cfp=0)
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=0 nlist_range=0 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=8 xctest=1 xctchunk=0 csblk=2414 csfail=7 csvok=56765 cfa=2 cfi=5 cfp=0)
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: cloudd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: cloudd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: IMDPersistenceAgent sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SMP --- sample 5 ticks 0x179256a8b
+SMP SpringBoard[143] slide 0x150d4000 mh 0x10076c000 ticks 0x1792578f0
+SMP SpringBoard t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP SpringBoard t1 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t2 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t5 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t6 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+720
+SMP SpringBoard t6 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c6f4 0x1a2c19ad4
+SMP SpringBoard t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP SpringBoard waits 14
+SMP backboardd[136] slide 0x150d4000 mh 0x1012e4000 ticks 0x1792592b1
+SMP backboardd t0 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524 0x1bfbf8178 0x1b8a6bd00 0x1b8a6be64 0x1a2c6c780 0x1a2c19830 0x1b8a6d938 0x1a2c6c780 0x1a2c0d64c 0x1b8a6bc94 0x1b8a70fb0 0x1b8a6b054 0x205b5b088
+SMP backboardd t1 pc 0x1d76e788c lr 0x1e6c719a0 bt
+SMP backboardd t2 pc 0x1d76e54ac lr 0x1a2d19434 bt 0x1a2d1a0a8 0x19d6126d4
+SMP backboardd t3 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP backboardd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c84c 0x1b8a6bc94
+ t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP backboardd waits 14
+SMP lsd[101] slide 0x150d4000 mh 0x100640000 ticks 0x17925b610
+SMP lsd t0 pc 0x1d76e5538 lr 0x1a2c2a454 bt 0x1a2c2ae00 0x1a2c19ab4
+SMP lsd t1 pc 0x1d76e4fac lr 0x1a2c0c508 bt 0x1a2c0cb64 0x1b16504bc
+SMP lsd t2 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196d9b990
+SMP lsd t3 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0cca0 0x196ddebfc
+SMP lsd t4 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t5 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP lsd t6 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP lsd t7 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t6 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t7 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t8 pc 0x1d76e5ad0 lr 0x1a2c0c908 bt 0x1a2c0c84c 0x1b8a6bc94
+ t8 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+SMP SpringBoard t9 pc 0x1d76e54f0 lr 0x1e6c6ec1c bt 0x1e6c6e720
+76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t11 pc 0x1d76e5030 lr 0x1d76f6b18 bt 0x1d76f6db8 0x1d76e5524
+SMP backboardd t12 pc 0x1d76e4fc4 lr 0x1a2c0c580 bt 0x1a2c0cb18 0x1a2c1b8ac
+SMP lsd waits 16
+SWEET AKS: geod sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: findmydeviced sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: findmydeviced sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=163[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=45[familynotificati] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: WirelessRadioManagerd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: WirelessRadioManagerd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CRASH installcoordinat[159] sig 6 code 0x0 sub 0x0 slide 0x150d4000 mh 0x101000000
+CRASH installcoordinat pc 0x1d76f28c0 lr 0x1d7713b48 sp 0x16edff0b0 fp 0x16edff0f0 far 0x1011ac000
+CRASH installcoordinat bt 0x1d7713b78 0x1a2d48290 0x10106c0a0 0x1010081c4 0x1010043c0 0x1b96f8344 0x0
+CRASH installcoordinat reason ns 18 code 0x2: Failed to fetch system container URL: Error Domain=IXErrorDomain Code=1 UserInfo={NSLocalizedDescription=<private>, FunctionName=<private>, SourceFileLine=223, NSLocalizedFailureReason=Internal error.}
+SWEET AKS: ReportCrash sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=164[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=163[searchpartyd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=164[installcoordinat] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=165[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=166[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=167[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=166[cdpd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=165[ProtectedCloudKe] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=167[backupd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=168[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: dmd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: securityd sel 10 arg0 0 in 2/32 out 1/40 -> 0xe00002c7
+SWEET AKS: securityd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=168[fairplayd.H2] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=169[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=170[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=169[announced] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=170[contactsd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=58[askpermissiond] final status 0x22000000, allowing (remove VALID) page
+process lsd[101] denied attempt to escape CPU monitor (missing required entitlement).
+SWEET AKS: wcd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: wcd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: CloudKeychainProxy sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: backupd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: backupd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET Sandbox: accountsd privilege 1002 denied
+M30 IRT: patched (final state=3 off=0xa432d84 sym=0x1e1d3ad84 comp=0 ls=0x4000 nlist_cnt=8705811 nlist_range=146 sc=42 si=26 fo=0 vh=0 oh=1 pr=0 fb=0x0 hb=6 xctest=1 xctchunk=0 csblk=2690 csfail=7 csvok=60045 cfa=2 cfi=5 cfp=0)
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=171[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=171[CircleJoinReques] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: carkitd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=172[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=172[homed] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: healthd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: healthd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: healthd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: CircleJoinRequested sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: CircleJoinRequested sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=173[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=173[duetexpertd] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: homed sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: homed sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CRASH installcoordinat[164] sig 6 code 0x0 sub 0x0 slide 0x150d4000 mh 0x10017c000
+CRASH installcoordinat pc 0x1d76f28c0 lr 0x1d7713b48 sp 0x16fc830b0 fp 0x16fc830f0 far 0x1002e8000
+CRASH installcoordinat bt 0x1d7713b78 0x1a2d48290 0x1001e80a0 0x1001841c4 0x1001803c0 0x1b96f8344 0x0
+CRASH installcoordinat reason ns 18 code 0x2: Failed to fetch system container URL: Error Domain=IXErrorDomain Code=1 UserInfo={NSLocalizedDescription=<private>, FunctionName=<private>, SourceFileLine=223, NSLocalizedFailureReason=Internal error.}
+Process[164] crashed: installcoordinat. Too many corpses being created.
+SWEET AKS: assistantd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: assistantd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: duetexpertd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: duetexpertd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=174[xpcproxy] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: duetexpertd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+SWEET AKS: duetexpertd sel 17 arg0 0 in 1/0 out 0/4096 -> 0x0
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=174[bluetoothd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=140[callservicesd] final status 0x22000000, allowing (remove VALID) page
+CODE SIGNING: cs_invalid_page(0x1f6e0c000): p=32[mediaremoted] final status 0x22000000, allowing (remove VALID) page
+SWEET AKS: callservicesd sel 0 arg0 0 in 0/0 out 0/0 -> 0x0
+SWEET AKS: callservicesd sel 7 arg0 0 in 1/0 out 1/0 -> 0x0
+CRASH duetexpertd[173] sig 5 code 0x600000001 sub 0x1d505861c slide 0x150d4000 mh 0x1008bc000
+CRASH duetexpertd pc 0x1d505861c lr 0x1d505861c sp 0x16f6e2e30 fp 0x16f6e2e70 far 0x100c2f000
+CRASH duetexpertd bt 0x1d50594f0 0x1b5509dcc 0x1a2c6b7a8 0x1a2c6c780 0x1a2c1bbdc 0x1a2c1c2ac 0x1e6c6eb94 0x1e6c6e720
+CRASH duetexpertd reason ns 2 code 0x5: (none)
+Process[173] crashed: duetexpertd. Too many corpses being created.
