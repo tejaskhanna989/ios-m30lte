@@ -4907,3 +4907,22 @@ change will restore the lockscreen.
   same run. The sampler printed while holding task_lock, which can invert
   against the console lock; commit 270c714 collects lines under the lock and
   prints after dropping it. Whether that is the stop cause is not yet proven.
+
+## 2026-12-19 - 40-sample symbolicated capture (MAIN only)
+
+- BOOT `a7ef7a17...` (a5log=1, kernel `a0e29aa0...`) booted 18:37:06Z; the
+  durable USERDATA log held 40 samples (A5XLOG1 seq 258, 261,262 B).
+- 20H392 symbolication CI `50438159429` GREEN (artefact
+  `ios-20H392-smp-symbolication`, 1443 frames, 295 unique addresses).
+- lsd sampled pcs are dominated by waits: `___workq_kernreturn` 79,
+  `___ulock_wait` 79, `_kevent_id` 39, `_mach_msg2_trap` 25,
+  `_semaphore_wait_trap` 5. The registration worker appears only
+  sporadically (MIBundle validation, persona XPC via UserManagement,
+  MIContainer lookups).
+- SpringBoard t0: 2 distinct pcs in 40 samples; 39 samples share the same
+  chain `___ulock_wait` <- `__os_unfair_lock_lock_slow` <-
+  `_LSContextInitCommon` <- `_LSContextInitWithOptions`.
+- So LaunchServices seeding had not finished after 20 minutes and
+  SpringBoard was blocked on the LS context the whole time. This is the
+  current lockscreen blocker. Whether seeding ever finishes is untested;
+  the sampling window is extended to 120 samples (60 min) in `65b936e`.
