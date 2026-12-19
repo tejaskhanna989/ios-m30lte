@@ -28,7 +28,7 @@ index 0000000..564a0d3
 + * with tools/sweet-crash.py). A thread blocked in a syscall shows the
 + * syscall stub in pc and its caller in lr/bt.
 + *
-+ * First sample 60 s after start, then every 30 s, 120 samples at most.
++ * First sample 30 s after start, then every 10 s, 120 samples at most.
 + * Each sample header carries the mach_absolute_time tick count so samples
 + * can be ordered/compared across a long boot even if pstore wraps.
 + */
@@ -96,13 +96,13 @@ index 0000000..564a0d3
 +	printf("SMP --- sampler start names=%s budget=%u\n", sweet_sample_names, sweet_sample_budget);
 +	/* Short warm-up: the durable 4 MiB log keeps every sample, so sample
 +	 * often from early boot to catch the point where threads stop. */
-+	(void)tsleep(&chan, PZERO, "sweetsmp", 60 * hz);
++	(void)tsleep(&chan, PZERO, "sweetsmp", 30 * hz);
 +	{ struct { unsigned int numer, denom; } tb; extern int mach_timebase_info_trap(void *);
 +		if (mach_timebase_info_trap(&tb) == 0) printf("SMP --- timebase %u/%u\n", tb.numer, tb.denom); }
 +	for (int i = 0; i < 120; i++) {
 +		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
 +		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
-+		(void)tsleep(&chan, PZERO, "sweetsmp", 30 * hz);
++		(void)tsleep(&chan, PZERO, "sweetsmp", 10 * hz);
 +	}
 +}
 +
