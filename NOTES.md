@@ -4960,3 +4960,20 @@ change will restore the lockscreen.
 - No implementation change or success claim is made from the screenshot alone;
   retain the original capture/screenshot with its exact timestamp and boot
   artifact provenance.
+
+## 2026-12-20 - pstore collected from old BOOT session
+
+- Device `320081735bb166a3` appeared in recovery and pstore was pulled
+  read-only. Raw capture:
+  `/tmp/opencode/capture/springboard-oldboot-20261220T161401Z/pmsg-ramoops-0.raw`
+  (16,372 bytes, SHA-256
+  `1bd02223cf7a1b339149e8fd4b9e82c87661d11f4d4b5ce8e982295169ceb629`).
+- Decoded pstore contains SpringBoard PID 27 with t0-t3 PC/LR/BT frames,
+  `SpringBoard waits 8` in both sampled windows, and concurrent launchd, lsd,
+  containermanager, and usermanagerd records. This confirms the earlier
+  screenshot against raw persistent evidence.
+- `sampler_timeline.py` sees only two sample windows and reports repeated
+  SpringBoard/lsd PCs; this is diagnostic evidence of repeated sampled states,
+  not proof of a deadlock or completed lockscreen rendering.
+- This session used the previously flashed old BOOT image, not the new
+  sampler BOOT candidate. No flash or USERDATA write was performed.
