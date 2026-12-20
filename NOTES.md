@@ -4943,3 +4943,20 @@ change will restore the lockscreen.
   sampler BOOT candidate, wait for the 60-minute capture, pull the A5XLOG1
   region read-only, and determine slow progress versus loop/stall before any
   runtime change.
+
+## 2026-12-20 - SpringBoard observed in running userspace
+
+- **New physical observation:** the user's screen shows `SpringBoard` being
+  sampled alongside `launchd`, `lsd`, `containermanager`, and `usermanagerd`.
+  The capture includes `SMP SpringBoard t1`, `t2`, and `t3`, plus actual PC/LR/
+  BT values. One sample reports `SpringBoard waits 0`; a later sample reports
+  `SpringBoard waits 8`.
+- This is stronger than the previous Apple-logo-only evidence and establishes
+  that the SpringBoard process was observed running in userspace.
+- It does **not yet establish** completed SpringBoard initialization or a
+  rendered lockscreen. The changing wait count and the visible code-signing
+  diagnostics/lsd CPU-monitor entitlement warning require preservation and
+  follow-up.
+- No implementation change or success claim is made from the screenshot alone;
+  retain the original capture/screenshot with its exact timestamp and boot
+  artifact provenance.
