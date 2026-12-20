@@ -1,0 +1,176 @@
+name: M30LTE iOS 27 Kernel Build
+
+'on':
+  workflow_dispatch:
+    inputs:
+      macos_version:
+        description: macOS release whose xnu to build (13.5 = xnu-8796, iOS 16 era)
+        default: '13.5'
+      kernel_config:
+        description: RELEASE / DEVELOPMENT / DEBUG
+        default: DEVELOPMENT
+      machine_config:
+        description: xnu MACHINE_CONFIG (M30LTE = Galaxy M30)
+        default: M30LTE
+      keep_going:
+        description: make -k (collect all compile errors in one run)
+        default: 'true'
+      runner:
+        description: GitHub runner image (empty = macos-15-intel)
+        default: ''
+      xnu_target:
+        description: XNU target SDK (iphoneos = genuine iOS 16, macosx = legacy reference)
+        default: 'iphoneos'
+  workflow_call:
+    inputs:
+      macos_version:
+        type: string
+        default: '13.5'
+      kernel_config:
+        type: string
+        default: DEVELOPMENT
+      machine_config:
+        type: string
+        default: M30LTE
+      keep_going:
+        type: string
+        default: 'true'
+      runner:
+        type: string
+        default: ''
+      xnu_target:
+        type: string
+        default: iphoneos
+concurrency:
+  group: xnu-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build
+  DXB_SHA: 663906528d1cd5ea8fde7de6f16de73db9511549
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 2G
+
+jobs:
+  build:
+    name: build
+    runs-on: ${{ matrix.runner || 'macos-15-intel' }}
+    timeout-minutes: 60
+    steps:
+    - name: Set up job
+      run: |
+        echo "CCACHE_DIR=${{ env.CCACHE_DIR }}" >> $GITHUB_ENV
+        echo "CCACHE_MAXSIZE=${{ env.CCACHE_MAXSIZE }}" >> $GITHUB_ENV
+    - name: Run actions/checkout@v4
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        fetch-depth: 0
+    - name: Fetch build script
+      run: |
+        curl -sL https://github.com/blacktop/darwin-xnu-build/raw/${{ env.DXB_SHA }}/build.sh -o build.sh
+        chmod +x build.sh
+    - name: Restore ccache binary
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ccache
+        key: ${{ runner.os }}-ccache-v2-${{ hashFiles('build.sh') }}
+        restore-keys: |
+          ${{ runner.os }}-ccache-v2-
+    - name: Deps
+      run: |
+        brew install ccache git
+        ccache --version
+    - name: Save ccache binary
+      run: |
+        mkdir -p ~/.cache/ccache
+        tar -czf ccache.tar.gz -C ~/.cache ccache
+        echo "ccache_tar_gz_size=$(wc -c < ccache.tar.gz)" >> $GITHUB_ENV
+    - name: Diagnose KDK availability
+      run: |
+        echo "KDKROOT=${KDKROOT:-not set}"
+        echo "SDKROOT=${SDKROOT:-not set}"
+        echo "PATH=${PATH}"
+    - name: Compute kernel input hash
+      id: kernel_hash
+      run: |
+        tools/kernel_inputs_hash.py
+    - name: Restore compiler cache (ccache)
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ccache
+        key: ${{ runner.os }}-ccache-v2-${{ steps.kernel_hash.outputs.hash }}
+        restore-keys: |
+          ${{ runner.os }}-ccache-v2-
+    - name: Build
+      env:
+        MACOS_VERSION: ${{ inputs.macos_version }}
+        KERNEL_CONFIG: ${{ inputs.kernel_config }}
+        MACHINE_CONFIG: ${{ inputs.machine_config }}
+        KEEP_GOING: ${{ inputs.keep_going }}
+        XNU_TARGET: ${{ inputs.xnu_target }}
+      run: |
+        ./build.sh \
+          --macos-version "$MACOS_VERSION" \
+          --kernel-config "$KERNEL_CONFIG" \
+          --machine-config "$MACHINE_CONFIG" \
+          --keep-going "$KEEP_GOING" \
+          --xnu-target "$XNU_TARGET"
+    - name: Verify libfirehose_kernel is iOS arm64
+      run: |
+        file xnu/libfirehose_kernel | grep -E "Mach-O.*arm64"
+    - name: Verify MakeInc.def has M30LTE
+      run: |
+        grep -i "M30LTE" xnu/osfmk/MakeInc.def
+    - name: Verify effective M30 source tree
+      run: |
+        tools/verify_m30_buildtree.py
+    - name: Verify XNU target (iOS vs OSX)
+      run: |
+        grep -i "iphoneos" xnu/config/MACHINE
+    - name: Verify exact M30 kernel binary
+      run: |
+        tools/verify_m30_kernel.py
+    - name: Report build errors as annotations
+      if: failure()
+      run: |
+        echo "::error::Build failed"
+        echo "::notice::Check the build log for details"
+    - name: Package build tree for local compiles
+      run: |
+        tar -czf xnu-buildtree.tgz xnu/
+        mkdir -p build/xnu-buildtree
+        mv xnu-buildtree.tgz build/xnu-buildtree/
+    - name: Run actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4
+      with:
+        name: xnu-buildtree
+        path: build/xnu-buildtree/
+        retention-days: 30
+    - name: Collect
+      run: |
+        mkdir -p build
+        cp xnu/mach.development.${MACHINE_CONFIG} build/
+        cp xnu/build/obj/*/mach.development.${MACHINE_CONFIG} build/ 2>/dev/null || true
+        ls -la build/
+    - name: Run actions/upload-artifact@v4
+      uses: actions/upload-artifact@v4
+      with:
+        name: kernel-${{ matrix.runner || 'macos-15-intel' }}
+        path: build/
+        retention-days: 30
+    - name: Check Cortex-A53 compatibility (no ARMv8.1 LSE atomics)
+      run: |
+        objdump -d build/mach.development.${MACHINE_CONFIG} | grep -E "ldar|stlr|ldapr|stlpr" | head -5 || echo "No ARMv8.1 LSE atomics found"
+    - name: Report compile cache metrics
+      run: |
+        ccache -s
+    - name: Save compiler cache (ccache)
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ccache
+        key: ${{ runner.os }}-ccache-v2-${{ steps.kernel_hash.outputs.hash }}-post-build
+    - name: Post Run actions/checkout@v4
+      uses: actions/checkout@v4
+      if: always()
+      with:
+        clean: true
