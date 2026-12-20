@@ -4926,3 +4926,20 @@ change will restore the lockscreen.
   SpringBoard was blocked on the LS context the whole time. This is the
   current lockscreen blocker. Whether seeding ever finishes is untested;
   the sampling window is extended to 120 samples (60 min) in `65b936e`.
+
+## 2026-12-20 - Handoff check
+
+- Repository is clean at `2d2a15db` (`new-main` matches `origin/new-main`).
+- Latest diagnostic pipeline `50471120987` is green and produced
+  `/tmp/opencode/run504711/m30-boot/ios-boot.img` (16,314,368 bytes), but it
+  contains no physical capture; `adb devices` remains empty.
+- No evidence-backed LaunchServices implementation fix was identified.
+  The sampler BOOT is not flashed, and USERDATA has not been touched.
+- The broad Python test discovery command is not runnable from this checkout:
+  `tools/test_emmc_write_gating.py` requires the absent
+  `milestone_artifacts/ci_45219943492/buildtree` tree. This is an environment
+  fixture failure, not a product-test result.
+- Next action remains physical device availability: flash only the verified
+  sampler BOOT candidate, wait for the 60-minute capture, pull the A5XLOG1
+  region read-only, and determine slow progress versus loop/stall before any
+  runtime change.
