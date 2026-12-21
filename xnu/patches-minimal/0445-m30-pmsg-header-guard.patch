@@ -1,0 +1,36 @@
+diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -781,9 +781,16 @@
+ 	h = (volatile uint32_t *)va;
+ 	m30_pmsg_cap = M30_PMSG_SZ - M30_PMSG_HDR;
+ 	if (h[0] == M30_PMSG_SIG) {
+-		/* Same validity rule as Linux: size <= data capacity, start <= size. */
++		/* Same validity rule as Linux: size <= data capacity, start <= size.
++		 * If the counters violate it, Linux persistent_ram refuses the
++		 * zone and /sys/fs/pstore exposes NOTHING (observed v67 in TWRP:
++		 * mounted pstore, no pmsg-ramoops-0). A valid signature with an
++		 * impossible cursor is stale garbage, not usable history: reset
++		 * the cursors so the zone stays usable. Old data is unreadable
++		 * to Linux anyway under those counters. */
+ 		if (h[2] > m30_pmsg_cap || h[1] > m30_pmsg_cap || h[1] > h[2]) {
+-			return;
++			h[1] = 0;
++			h[2] = 0;
+ 		}
+ 	} else if (h[0] == 0 && h[1] == 0 && h[2] == 0) {
+ 		/* Fresh/uninitialised zone: adopt it with the verified PMSG sig. */
+@@ -812,6 +819,13 @@
+ 	}
+ 	start = h[1];   /* old start (write position) */
+ 	size  = h[2];   /* old size  */
++	/* Keep the Linux-visible invariant (start <= size <= cap) even if a
++	 * previous writer left a torn header: a violating header makes the
++	 * whole zone disappear from pstore. */
++	if (start > m30_pmsg_cap || size > m30_pmsg_cap || start > size) {
++		start = 0;
++		size = 0;
++	}
+ 	if (size < m30_pmsg_cap) {
+ 		size += reclen;
+ 		if (size > m30_pmsg_cap) size = m30_pmsg_cap;
