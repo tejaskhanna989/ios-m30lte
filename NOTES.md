@@ -5345,3 +5345,4 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - M30 framebuffer/surface path verified working from v68/v69 (surface create 1080x2340 BGRA, FB selects 0x0, SWEET FB display on); blocker is WindowServer's Metal context retry loop.
 - CI plan job now runs host regression tests (m30-boot.yml).
 - WS5 audit result: lsd progressing (v68 CSStore GC/sync in registration; v69 _LSDServiceStartAllServices + LS XPC resume, waits 8->2). _LSContextInitCommon absent in v68/v69 samples; seeding completion unproven; prior 20-min unfair-lock wait inside _LSContextInitCommon remains the only client evidence.
+- v70 CI: workflow_dispatch run 50812864475 SUCCESS (commit a3395f78; "dispatch, cache hit" -> kernel reused, pack only; host regression tests ran in plan job and passed). m30-boot ios-boot.img SHA256 ca5df21b0dabeec6dfa34d7b62bb1c2b1d6602389e72bcb00a2f9050a3023fea (16314368 B). Not flashed. Lockscreen not claimed.
