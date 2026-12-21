@@ -11,7 +11,30 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1112,6 +1115,45 @@
+@@ -1061,6 +1064,13 @@
+ 	vm_map_t map = get_task_map(task);
+ 	uint64_t slide = 0;
+ 	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
++	/*
++	 * M30 v74: port-owner PIDs seen in this pass. Resolved to a stable
++	 * process identity only after task_unlock, so no process-list lock is
++	 * ever taken while inspecting IPC objects. Bounded and pass-local.
++	 */
++	int owner_pids[8];
++	int owner_n = 0;
+ 	thread_t thread;
+ 	extern uint64_t mach_absolute_time(void);
+ 	vm_shared_region_t sr = vm_shared_region_get(task);
+@@ -1069,7 +1079,7 @@
+ 		slide = sr->sr_slide;
+ 		vm_shared_region_deallocate(sr);
+ 	}
+-	printf("SMP %s[%d] slide 0x%llx mh 0x%llx ticks 0x%llx\n", name, pid, slide, task->mach_header_vm_address, mach_absolute_time());
++	printf("SMP %s[%d] uid 0x%llx slide 0x%llx mh 0x%llx ticks 0x%llx\n", name, pid, get_task_uniqueid(task), slide, task->mach_header_vm_address, mach_absolute_time());
+ 
+ 	task_lock(task);
+ 	for (int pass = 0; pass < 2; pass++) {
+@@ -1112,6 +1122,61 @@
  				}
  				fp = frame[0];
  			}
@@ -42,6 +65,17 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +								opid = proc_pid(op);
 +							}
 +						}
++						if (opid > 0) {
++							int oi;
++							for (oi = 0; oi < owner_n; oi++) {
++								if (owner_pids[oi] == opid) {
++									break;
++								}
++							}
++							if (oi == owner_n && owner_n < 8) {
++								owner_pids[owner_n++] = opid;
++							}
++						}
 +						n += snprintf(line + n, cap - n,
 +						    " rcv 0x%x q %u op %d",
 +						    p->ip_receiver_name,
@@ -54,6 +88,28 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +					}
 +				}
 +			}
++			if (waiting && n < cap - 40) {
++				n += snprintf(line + n, cap - n, " pid %d uid 0x%llx tid 0x%llx",
++				    pid, get_task_uniqueid(task),
++				    (unsigned long long)thread->thread_id);
++			}
  			if (n >= cap) {
  				n = cap - 1;
  			}
+@@ -1124,6 +1189,16 @@
+ 		}
+ 	}
+ 	task_unlock(task);
++	for (int i = 0; i < owner_n; i++) {
++		proc_t op = proc_find(owner_pids[i]);
++		if (op != NULL) {
++			printf("SMP pidmap %d %s uid 0x%llx\n", owner_pids[i],
++			    proc_name_address(op), proc_uniqueid(op));
++			proc_rele(op);
++		} else {
++			printf("SMP pidmap %d <gone>\n", owner_pids[i]);
++		}
++	}
+ 	if (outn) {
+ 		printf("%s", sweet_sample_out);
+ 	}

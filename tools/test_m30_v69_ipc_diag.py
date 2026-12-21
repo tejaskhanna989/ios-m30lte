@@ -28,7 +28,16 @@ def main():
     assert "thread->wait_event" in t
     assert "memcpy" not in t and "kmsg" not in t, "no payload dumping"
     assert "n < cap - 48" in t and "cap - n" in t, "bounded line"
-    print("[PASS] 0446: waitq-based port/queue/owner diagnostics, bounded, no payload")
+    # v74: stable process identity and post-unlock owner resolution
+    assert "get_task_uniqueid(task)" in t
+    assert 'pid %d uid 0x%llx tid 0x%llx' in t and "thread->thread_id" in t
+    assert "owner_pids[8]" in t and "owner_n < 8" in t, "bounded owner cache"
+    assert "proc_find(owner_pids[i])" in t and "proc_rele(op)" in t
+    assert "proc_uniqueid(op)" in t and "proc_name_address(op)" in t
+    assert 'SMP pidmap %d %s uid 0x%llx' in t and 'SMP pidmap %d <gone>' in t
+    assert t.index("task_unlock(task)") < t.index('printf("SMP pidmap'), \
+        "owner resolution must happen after task_unlock (no process lock during IPC)"
+    print("[PASS] 0446: waitq port/queue/owner + v74 pid attribution, bounded, no payload")
 
     c = CAP.read_text()
     assert "-s $PSTORE" in c and "exit 3" in c and "exit 4" in c
