@@ -5404,3 +5404,8 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   BOOT 46ed0f47b98de3d31b565b277b542e77883b6763755efe47c4de86949ca1d4f6 (16314368 B).
   Kernel contains: "M30 IPC %s id %p pid %d port 0x%x q %u rc %d mid %u", " wq type %d ev 0x%llx",
   "SMP pidmap %d %s uid 0x%llx", "SMP pidmap %d <gone>", "M30 DISP class %s count %u".
+- v75 diagnostic build SUCCESS: run 50861991130 (workflow_dispatch, append_cmdline="m30ipc=1 m30disp=1").
+  BOOT ios-boot.img 38a4be2657a2c6fc456680eb2e934fd8e073873ccb16929aa0962afb5bd5ac94 (16314368 B).
+  Payload cmdline verified: debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0
+  emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 m30ipc=1 m30disp=1
+  (existing args preserved). NOT yet flashed: device not connected to USB at build time.
