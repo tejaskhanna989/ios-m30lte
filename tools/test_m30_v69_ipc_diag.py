@@ -1,34 +1,38 @@
 #!/usr/bin/env python3
-"""v69 regression: SpringBoard IPC blocker diagnostics.
+"""v71 regression: SpringBoard IPC wait diagnostics (patch 0446, revised).
 
-v68 evidence: SpringBoard parked in _mach_msg2_trap (waits 6) after
-BKSSystemShellService / FBSystemShell -initWithOptions: synchronous
-NSXPC sends with no reply; separately blocked in _LSContextInitCommon while
-lsd seeded. The sampler did not record WHICH receive port, so the exact
-service could not be named. Patch 0446 records, for every waiting thread,
-the receive port name and queued message count (no payload).
+v69 used thread->ith_receiver_name, which is only filled once a message is
+selected; it read 0 for every sampled waiter. v71 instead walks the thread's
+real wait state: a port receive wait has waitq == &port->ip_waitq, so
+ip_from_waitq() yields the port with ip_receiver_name, imq_msgcount and the
+owning task (pid). Only WQT_PORT is converted; other waitq types are reported
+by type. Bounded line, no payload.
 """
 from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 P = ROOT / "xnu/patches-minimal/0446-m30-sampler-receive-port-diag.patch"
+CAP = ROOT / "tools/capture_pstore.sh"
 
 
 def main():
     t = P.read_text()
-    assert "ith_receiver_name" in t, "must name the receive port"
-    assert "ipc_entry_lookup(task->itk_space" in t
-    assert "imq_msgcount" in t, "must record queued message count"
-    assert "io_otype(ie->ie_object) == IOT_PORT" in t, "only port entries"
-    assert "io_active(ie->ie_object)" in t, "only live objects"
-    # no payload dumping: only name + count are formatted
-    assert "rcv 0x%x q %u" in t
-    assert "memcpy" not in t and "kmsg" not in t, "must not dump message payloads"
-    # bounded: respects the line cap
-    assert "n < cap - 24" in t and "cap - n" in t
-    print("[PASS] 0446: receive port + msgcount diagnostics, bounded, no payload")
-    print("ALL M30 V69 IPC DIAG TESTS PASS")
+    assert "thread->waitq" in t and "waitq_type(wq)" in t
+    assert "WQT_PORT" in t and "ip_from_waitq(wq)" in t
+    assert "ip_receiver_name" in t and "imq_msgcount" in t
+    assert "proc_pid" in t and "bsd_info" in t, "must name the owning process"
+    assert "thread->ith_receiver_name" not in t, "v69 source must not be repeated unchanged"
+    assert "rcv 0x%x q %u op %d" in t
+    assert "wq type %d" in t, "non-port waitq must be reported, never converted"
+    assert "memcpy" not in t and "kmsg" not in t, "no payload dumping"
+    assert "n < cap - 48" in t and "cap - n" in t, "bounded line"
+    print("[PASS] 0446: waitq-based port/queue/owner diagnostics, bounded, no payload")
+
+    c = CAP.read_text()
+    assert "-s $PSTORE" in c and "exit 3" in c and "exit 4" in c
+    print("[PASS] capture_pstore.sh still fails closed on empty/mismatched pulls")
+    print("ALL M30 V71 IPC WAITQ DIAG TESTS PASS")
     return 0
 
 

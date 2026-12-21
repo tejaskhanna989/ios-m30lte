@@ -1,37 +1,52 @@
 diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -821,6 +821,8 @@
+@@ -821,6 +821,9 @@
  }
  
  #if defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
 +#include <ipc/ipc_mqueue.h>
 +#include <ipc/ipc_port.h>
++#include <kern/waitq.h>
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1112,6 +1114,27 @@
+@@ -1112,6 +1115,41 @@
  				}
  				fp = frame[0];
  			}
 +			/*
-+			 * M30 v69: for a thread blocked in a Mach receive, name the
-+			 * receive port and its queued message count. This is what
-+			 * identifies the IPC blocker (v68: SpringBoard parked in
-+			 * _mach_msg2_trap after BKSSystemShellService sends). Only
-+			 * the port name and count are printed -- no payload.
++			 * M30 v71: for a thread blocked on a Mach receive, walk
++			 * the thread's actual wait state instead of
++			 * ith_receiver_name (which is only filled once a message
++			 * is selected and read back as 0 in v69).  A receive wait
++			 * on a port has wait_event == IPC_MQUEUE_RECEIVE and
++			 * waitq == &port->ip_waitq, so ip_from_waitq() yields the
++			 * port: print its receiver name, queued message count and
++			 * the owning process pid.  Ports only; a turnstile or
++			 * port-set waitq is reported by type and never converted.
++			 * This is a best-effort read under task_lock -- no payload.
 +			 */
-+			if (waiting && n < cap - 24) {
-+				mach_port_name_t rn = thread->ith_receiver_name;
-+				if (rn != MACH_PORT_NULL && rn != 0) {
-+					ipc_entry_t ie = ipc_entry_lookup(task->itk_space, rn);
-+					if (ie != IE_NULL && ie->ie_object != IO_NULL &&
-+					    io_active(ie->ie_object) &&
-+					    io_otype(ie->ie_object) == IOT_PORT) {
-+						ipc_port_t p = (ipc_port_t)ie->ie_object;
++			if (waiting && n < cap - 48) {
++				waitq_t wq = thread->waitq;
++				if (wq != NULL) {
++					int wqt = waitq_type(wq);
++					if (wqt == WQT_PORT) {
++						ipc_port_t p = ip_from_waitq(wq);
++						int opid = -1;
++						ipc_space_t sp = p->ip_receiver;
++						if (sp != IS_NULL && sp->is_task != TASK_NULL &&
++						    sp->is_task->bsd_info != NULL) {
++							opid = proc_pid((proc_t)sp->is_task->bsd_info);
++						}
 +						n += snprintf(line + n, cap - n,
-+						    " rcv 0x%x q %u", rn,
-+						    (unsigned)p->ip_messages.imq_msgcount);
++						    " rcv 0x%x q %u op %d",
++						    p->ip_receiver_name,
++						    (unsigned)p->ip_messages.imq_msgcount,
++						    opid);
++					} else {
++						n += snprintf(line + n, cap - n,
++						    " wq type %d", wqt);
 +					}
 +				}
 +			}

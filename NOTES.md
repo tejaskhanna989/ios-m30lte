@@ -5346,3 +5346,6 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - CI plan job now runs host regression tests (m30-boot.yml).
 - WS5 audit result: lsd progressing (v68 CSStore GC/sync in registration; v69 _LSDServiceStartAllServices + LS XPC resume, waits 8->2). _LSContextInitCommon absent in v68/v69 samples; seeding completion unproven; prior 20-min unfair-lock wait inside _LSContextInitCommon remains the only client evidence.
 - v70 CI: workflow_dispatch run 50812864475 SUCCESS (commit a3395f78; "dispatch, cache hit" -> kernel reused, pack only; host regression tests ran in plan job and passed). m30-boot ios-boot.img SHA256 ca5df21b0dabeec6dfa34d7b62bb1c2b1d6602389e72bcb00a2f9050a3023fea (16314368 B). Not flashed. Lockscreen not claimed.
+
+## v71 IPC diagnostics (WS3, 2026-12-21, no device ops)
+- v69 ith_receiver_name read 0 because for a port receive wait the name is only filled at message selection (ipc_mqueue_select_on_thread_locked). Correct source: thread->waitq + wait_event. Port receive waitq == &port->ip_waitq (WQT_PORT), so ip_from_waitq() gives the port: ip_receiver_name (macro ip_messages.imq_receiver_name), imq_msgcount, and ip_receiver->is_task->bsd_info pid. 0446 rewritten accordingly (only WQT_PORT converted; other types printed as "wq type N"; bounded; no payload). tools/test_m30_v69_ipc_diag.py updated PASS.
