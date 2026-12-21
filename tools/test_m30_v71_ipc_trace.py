@@ -26,14 +26,14 @@ def main():
     si = t.index('m30_ipc_trace("S"')
     assert t.index("ipc_mqueue_send_locked") < si
     assert "/* pre-send */" in added
-    assert "uint32_t m30_mid = kmsg->ikm_header->msgh_id;" in added
-    assert t.index("m30_mid = kmsg->ikm_header->msgh_id") < si
+    assert "uint32_t m30_mid = ikm_header(kmsg)->msgh_id;" in added
+    assert t.index("m30_mid = ikm_header(kmsg)->msgh_id") < si
     assert 'm30_ipc_trace("S", kmsg, -1, m30_pname, m30_q, error, m30_mid);' in added
 
     # --- DEQUEUE: exact state + wait result, guarded msgh_id read.
     assert 'm30_ipc_trace("R", self->ith_kmsg, -1, self->ith_receiver_name,' in added
     assert "(uint32_t)self->ith_state, (int)saved_wait_result," in added
-    assert "self->ith_kmsg != IKM_NULL ? self->ith_kmsg->ikm_header->msgh_id : 0" in added
+    assert "self->ith_kmsg != IKM_NULL ? ikm_header(self->ith_kmsg)->msgh_id : 0" in added
 
     # --- COPYOUT: entry + both exit paths (error and final) with same mid.
     assert 'm30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, 0, m30_cmid);' in added

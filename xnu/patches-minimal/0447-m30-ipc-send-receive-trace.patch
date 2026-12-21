@@ -65,7 +65,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  		 */
 +		mach_port_name_t m30_pname = port->ip_receiver_name;
 +		uint32_t m30_q = port->ip_messages.imq_msgcount; /* pre-send */
-+		uint32_t m30_mid = kmsg->ikm_header->msgh_id;
++		uint32_t m30_mid = ikm_header(kmsg)->msgh_id;
 +
  		ipc_special_reply_port_msg_sent(port);
  
@@ -166,7 +166,7 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 +#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
 +	m30_ipc_trace("R", self->ith_kmsg, -1, self->ith_receiver_name,
 +	    (uint32_t)self->ith_state, (int)saved_wait_result,
-+	    self->ith_kmsg != IKM_NULL ? self->ith_kmsg->ikm_header->msgh_id : 0);
++	    self->ith_kmsg != IKM_NULL ? ikm_header(self->ith_kmsg)->msgh_id : 0);
 +#endif
  
  	/*
