@@ -5389,3 +5389,14 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   modification prohibited. Documented in docs/v74-receive-owner-attribution-report.md.
 - v72 0447 first CI run FAILED (helper split a function declaration); fixed in 4ac6ce29.
   CI for 4ac6ce29 in progress.
+
+## v75 plan (integrated diagnostic capture) - pending CI
+- Phase 1: wait for CI of 4ac6ce29; verify compile, tests, artifact SHA. Never flash unverified.
+- Phase 2: push v74 commits after that CI; rebuild; record BOOT SHA.
+- Phase 3: diagnostic boot with "m30ipc=1 m30disp=1" via workflow_dispatch
+  inputs append_cmdline (pack_boot.py --append-cmdline writes the payload cmdline).
+  BOOT-only flash, no other partition.
+- Phase 4: capture pstore: SMP identities, pidmap, SB waits, port owner, S/R/C,
+  IOKit display inventory, LS seeding where observable; keep raw logs.
+- Phase 5: consolidated report: who is PID 27, is SB still on 0x903, does the port
+  receive a message, reply sent/dequeued/copyout, does SB resume.
