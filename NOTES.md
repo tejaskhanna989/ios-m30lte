@@ -5400,3 +5400,7 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   IOKit display inventory, LS seeding where observable; keep raw logs.
 - Phase 5: consolidated report: who is PID 27, is SB still on 0x903, does the port
   receive a message, reply sent/dequeued/copyout, does SB resume.
+- v74 CI SUCCESS: run 50859119369 (commit 7ecbf9e0). Kernel 7aabd30b7528f6ae05bc1d4ebcbddd5283b493fb0b937970bfe38796b25465cd,
+  BOOT 46ed0f47b98de3d31b565b277b542e77883b6763755efe47c4de86949ca1d4f6 (16314368 B).
+  Kernel contains: "M30 IPC %s id %p pid %d port 0x%x q %u rc %d mid %u", " wq type %d ev 0x%llx",
+  "SMP pidmap %d %s uid 0x%llx", "SMP pidmap %d <gone>", "M30 DISP class %s count %u".
