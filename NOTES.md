@@ -5310,3 +5310,13 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - WS3/WS4/WS5/WS6: audits re-derived from existing evidence; no evidence-backed code change; blockers need a preserved pstore from a v68 boot. No speculative changes.
 - Consolidated report docs/v68-blocker-to-fix-report.md.
 - v68 CI: run 50770894495 (M30 BOOT pipeline, push 3b643f4d) SUCCESS. m30-boot ios-boot.img SHA256 28917c6f9c2237a183e88571328ea2890f4039b31c22728c7917b5afa6ff3cce (16314368 B), source commit 3b643f4d. xnu-ios27 workflow 50770891319 failed instantly (pre-existing workflow-file issue, unrelated). Not flashed; hardware lockscreen criterion not claimed.
+
+## v68 BOOT flash (2026-12-21, user-authorized)
+- Artifact ios-boot.img SHA256 28917c6f9c2237a183e88571328ea2890f4039b31c22728c7917b5afa6ff3cce (CI 50770894495, commit 3b643f4d). From TWRP: adb reboot download; heimdall detect OK; heimdall flash --BOOT --no-reboot rc=0 "BOOT upload successful" (BOOT p12 only); print-pit --resume rc=0. Post-resume ADB empty, heimdall rc=1 (booting v68).
+
+## v68 pstore capture (2026-12-21, TWRP)
+- Pull SUCCEEDED: 16372 B, SHA256 67e9fc84896514277ac43338e73841700e3a572f491c3b58dfb4279a7cda5c4b (on-device == pulled). Saved validation/physical-boot-test/20261221-v68-uitest/ (raw, decoded, symbolication).
+- xctest=1 in all 11 IRT heartbeats; 0 "M30 XCTEST: patched" records; 0 SpringBoardUI assertion; 0 CRASH/STR.
+- lsd ALIVE and working: t0 in CSStore2::Store::enumerateUnits+148 then ___fcntl+8; waits 4->2. (Answers "is lsd seeding": it is actively enumerating the LaunchServices CS store.)
+- SpringBoard[26] alive, waits 6, t0 _mach_msg2_trap (waiting for message); backboardd[57] waits 12, ulock_wake, CAMetalContextCreate block + NSClassFromString stack (display/GPU bring-up).
+- SWEET FB display on present. No lockscreen; Apple logo only (user). Since xctest stayed 1 and no assertion appeared, either gate 1 of +[SpringBoardUI load] returned early this boot or the literal page was not refaulted; unresolved (needs a targeted probe).
