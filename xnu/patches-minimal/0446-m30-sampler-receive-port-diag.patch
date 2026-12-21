@@ -10,7 +10,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1112,6 +1114,28 @@
+@@ -1112,6 +1114,27 @@
  				}
  				fp = frame[0];
  			}
@@ -29,10 +29,9 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +					    io_active(ie->ie_object) &&
 +					    io_otype(ie->ie_object) == IOT_PORT) {
 +						ipc_port_t p = (ipc_port_t)ie->ie_object;
-+						ipc_mqueue_t mq = p->ip_mqueue;
 +						n += snprintf(line + n, cap - n,
 +						    " rcv 0x%x q %u", rn,
-+						    mq ? (unsigned)mq->imq_msgcount : 0);
++						    (unsigned)p->ip_messages.imq_msgcount);
 +					}
 +				}
 +			}
