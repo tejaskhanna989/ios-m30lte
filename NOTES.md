@@ -5355,3 +5355,37 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - WS4: lsd v68 in CSStore Writer sync via fcntl w1=0x33 F_FULLFSYNC during bundle registration; v69 reaches _LSDServiceStartAllServices. Seeding completion unproven (userspace markers cannot appear in pstore). _LSContextInitCommon -> _LSCopyServerStore blocking fetch depends on lsd rebuild (proven from cache disasm); 2026-12-19 20-min unfair-lock wait is in-practice evidence.
 - WS5 (verdict NO): CA::OGL::SWContext is a real CPU compositor that can write the WindowServer IOSurface, but it is only a last-resort fallback after Metal/GLES failure; CAMetalContextCreate loop is bounded (~30s, 100ms sleeps), correcting v70's "forever"; no supported switch/option selects software; software WindowServer path is labelled a simulated-crash debug path. No replaceable component. Report docs/v71-xpc-and-graphics-report.md.
 - v71 CI final: run 50830659649 SUCCESS (commit efca543f; "kernel inputs changed"). Kernel mach.development.m30lte SHA256 0c52782d04d9a6bcb9a045a7db3209f415fc6b619285a8853b22e9f438e734a2 (contains "rcv 0x%x q %u op %d" and "wq type %d"). m30-boot ios-boot.img SHA256 494681b454ab01b343e76079a4da87f3b32add2a4b3086353338b12f431ac638 (16314368 B). Kernel payload CHANGED vs v69 (56db9ac5...) -> 0c52782d... . NOT flashed. Lockscreen not claimed.
+
+## v71 BOOT flash (2026-12-21, user-authorized)
+- ios-boot.img SHA256 494681b454ab01b343e76079a4da87f3b32add2a4b3086353338b12f431ac638 (CI 50830659649, commit efca543f) flashed BOOT-only via heimdall --BOOT --no-reboot from TWRP->download; upload successful; resumed via print-pit --resume. Post-resume ADB empty, heimdall rc=1 (booting v71). Kernel payload 0c52782d... includes waitq-based rcv diagnostics.
+
+## v72 work in progress (2026-12-21)
+- 0446: non-port wait queues now print raw wait_event ("wq type %d ev 0x%llx"). CI SUCCESS (commit 0772da48, run 50844405200).
+- 0447 (new): bounded, boot-arg-gated ("m30ipc=1", default off, 300-line cap) Mach IPC trace.
+  - SEND (ipc_kmsg_send, after ipc_mqueue_send_locked): "S", kmsg, receiver pid -1, port
+    ip_receiver_name, pre-send imq_msgcount, real send status, msgh_id (captured pre-send).
+  - DEQUEUE (ipc_mqueue_receive_results): "R", ith_kmsg, ith_receiver_name, ith_state,
+    saved_wait_result, msgh_id (IKM_NULL-guarded).
+  - COPYOUT (ipc_kmsg_copyout): "C" at entry with msgh_id captured before mutation and
+    task_pid(current_task()); "C" on the header error return and on the final return.
+  - Tests: tools/test_m30_v71_ipc_trace.py (gate, cap, ordering, both exits, null guard,
+    no payload). tools/test_m30_v69_ipc_diag.py still passes.
+- Commits: 98c3d695 (send/dequeue trace), 290a1dd7 (copyout + msgh_id).
+- CI run for 290a1dd7 in progress; artifact SHAs to be recorded when done.
+- Not flashed. v71 pstore baseline (dcb38cd6...) untouched.
+
+## v73/v74 (2026-12-21, local commits, not pushed while v72 CI runs)
+- 0448: read-only GPU/display IOKit service inventory, M30-only, boot-arg "m30disp=1",
+  counts only for IOAccelerator/IOGraphicsAccelerator2/IOMobileFramebuffer/IOSurfaceRoot/
+  IOFramebuffer/AppleDisplay/IODisplay/AGXAccelerator/AppleMobileGPU/IOGPU/AppleCLCD2.
+  Commit 360036d4. Test tools/test_m30_v73_display_inventory.py passes.
+- tools/m30_v73_correlate.py (commit 5deab3f4): pstore wait/IPC correlation, PROVEN/UNKNOWN.
+  Re-run on v71 pstore found SpringBoard t2 "rcv 0x903 q 0 op 27" (missed earlier).
+  PID 27 is NOT identified in that capture -> hypothesis only (possibly backboardd).
+- 0446 extended (commit 4591d24c): header uid, per-waiting-thread pid/uid/tid, bounded
+  pass-local owner-pid cache resolved AFTER task_unlock via proc_find/proc_name_address/
+  proc_uniqueid/proc_rele -> "SMP pidmap <pid> <name> uid 0x..." or "<gone>".
+- backboardd not instrumentable: signed Apple binary, not in repo, production-binary
+  modification prohibited. Documented in docs/v74-receive-owner-attribution-report.md.
+- v72 0447 first CI run FAILED (helper split a function declaration); fixed in 4ac6ce29.
+  CI for 4ac6ce29 in progress.
