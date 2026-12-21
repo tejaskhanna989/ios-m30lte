@@ -61,6 +61,15 @@ jobs:
           print('pack_hash=' + d['pack_hash'])
           PY
           cat "$RUNNER_TEMP/inputs.json"
+      - name: Host-side regression tests
+        run: |
+          set -e
+          for t in tools/test_m30_v67_springboardui_linkage.py \
+                   tools/test_m30_v68_pstore.py \
+                   tools/test_m30_v69_ipc_diag.py; do
+            echo "=== $t ==="
+            python3 "$t"
+          done
       - name: Restore previously validated kernel by input hash
         id: kernel-cache
         uses: actions/cache/restore@v4

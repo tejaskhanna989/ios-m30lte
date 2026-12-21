@@ -5339,3 +5339,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - waits: lsd 8->2, backboardd 18->16, SpringBoard 6->6. SpringBoard t0 still _mach_msg2_trap (mach_msg chain); lsd sampled (some samples in mach_msg wait, earlier CSStore work).
 - NEW DIAG 0446 (rcv port) produced 0 " rcv 0x" fields: thread->ith_receiver_name read as 0 for the sampled waiters, so the receive-port identity is still not captured. Diagnostic compiled in (kernel contains format string) but the field is not populated at sample time; needs a different source (e.g., ipc_mqueue of the wait event) in a future patch.
 - Status: no lockscreen; no new crash; xctest counter still 1. Remaining blockers unchanged (CAMetalContextCreate retry in backboardd, SpringBoard mach wait, lsd seeding).
+
+## v70 software rendering audit (2026-12-21, no device ops)
+- QuartzCore (20H392, extracted /tmp only) DOES contain a CPU path: _kCARenderSoftwareCallbacks(+Ref), _CARenderSoftwareSetDestination, -[CAWindowServerDisplay beginExternalUpdate:usingSoftwareRenderer:], compressed-texture software fallback. BUT "CoreAnimation: Software renderer! Simulating crash!" shows it is a debug path; no exposed switch makes EAGLServer/CAWindowServer choose it. Implemented: none (no fake GPU). Documented exact boundary in docs/v70-software-rendering-report.md.
+- M30 framebuffer/surface path verified working from v68/v69 (surface create 1080x2340 BGRA, FB selects 0x0, SWEET FB display on); blocker is WindowServer's Metal context retry loop.
+- CI plan job now runs host regression tests (m30-boot.yml).
+- WS5 audit result: lsd progressing (v68 CSStore GC/sync in registration; v69 _LSDServiceStartAllServices + LS XPC resume, waits 8->2). _LSContextInitCommon absent in v68/v69 samples; seeding completion unproven; prior 20-min unfair-lock wait inside _LSContextInitCommon remains the only client evidence.
