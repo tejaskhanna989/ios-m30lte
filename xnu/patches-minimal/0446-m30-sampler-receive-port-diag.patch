@@ -11,7 +11,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1112,6 +1115,41 @@
+@@ -1112,6 +1115,43 @@
  				}
  				fp = frame[0];
  			}
@@ -29,15 +29,17 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +			 */
 +			if (waiting && n < cap - 48) {
 +				waitq_t wq = thread->waitq;
-+				if (wq != NULL) {
++				if (wq.wq_q != NULL) {
 +					int wqt = waitq_type(wq);
 +					if (wqt == WQT_PORT) {
-+						ipc_port_t p = ip_from_waitq(wq);
++						ipc_port_t p = ip_from_waitq(wq.wq_q);
 +						int opid = -1;
 +						ipc_space_t sp = p->ip_receiver;
-+						if (sp != IS_NULL && sp->is_task != TASK_NULL &&
-+						    sp->is_task->bsd_info != NULL) {
-+							opid = proc_pid((proc_t)sp->is_task->bsd_info);
++						if (sp != IS_NULL && sp->is_task != TASK_NULL) {
++							proc_t op = task_get_proc_raw(sp->is_task);
++							if (op != PROC_NULL) {
++								opid = proc_pid(op);
++							}
 +						}
 +						n += snprintf(line + n, cap - n,
 +						    " rcv 0x%x q %u op %d",

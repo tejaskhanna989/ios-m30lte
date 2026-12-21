@@ -18,10 +18,10 @@ CAP = ROOT / "tools/capture_pstore.sh"
 
 def main():
     t = P.read_text()
-    assert "thread->waitq" in t and "waitq_type(wq)" in t
-    assert "WQT_PORT" in t and "ip_from_waitq(wq)" in t
+    assert "thread->waitq" in t and "waitq_type(wq)" in t and "wq.wq_q" in t
+    assert "WQT_PORT" in t and "ip_from_waitq(wq.wq_q)" in t
     assert "ip_receiver_name" in t and "imq_msgcount" in t
-    assert "proc_pid" in t and "bsd_info" in t, "must name the owning process"
+    assert "proc_pid" in t and "task_get_proc_raw" in t, "must name the owning process"
     assert "thread->ith_receiver_name" not in t, "v69 source must not be repeated unchanged"
     assert "rcv 0x%x q %u op %d" in t
     assert "wq type %d" in t, "non-port waitq must be reported, never converted"
