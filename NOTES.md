@@ -5320,3 +5320,10 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - lsd ALIVE and working: t0 in CSStore2::Store::enumerateUnits+148 then ___fcntl+8; waits 4->2. (Answers "is lsd seeding": it is actively enumerating the LaunchServices CS store.)
 - SpringBoard[26] alive, waits 6, t0 _mach_msg2_trap (waiting for message); backboardd[57] waits 12, ulock_wake, CAMetalContextCreate block + NSClassFromString stack (display/GPU bring-up).
 - SWEET FB display on present. No lockscreen; Apple logo only (user). Since xctest stayed 1 and no assertion appeared, either gate 1 of +[SpringBoardUI load] returned early this boot or the literal page was not refaulted; unresolved (needs a targeted probe).
+
+## v69 IPC blocker work (2026-12-21, no device ops)
+- 2 subagents succeeded (port trace, launchd audit); others not used this round.
+- Symbolicated evidence: backboardd recurs in CAMetalContextCreate block (QuartzCore 0x18853e6d4, usleep retry) from CAWindowServer shared_server_init->_detectDisplays->EAGLServer::renderer across v66 raw / v66 raw2 / v68. SpringBoard v68 parked in _mach_msg2_trap (waits 6) via mach_msg->mach_msg2_internal; receive port not in stack. v66 raw SpringBoard was aborting in +[SpringBoardUI load] instead (distinct, earlier failure). Separate _LSContextInitCommon wait while lsd seeds (v68 lsd alive in CSStore2 enumerateUnits/fcntl, waits 4->2).
+- Launchd audit: only CommCenter jobs removed and _PanicOnCrash renamed; MachServices not vendored; BKSSystemShellService/FBSystemShell prior symbolication (NOTES 4776) shows shell-service NSXPC send without reply.
+- Instrumentation fix: 0446-m30-sampler-receive-port-diag.patch (exception.c sampler prints waiting thread receive port name + imq_msgcount, no payload, bounded). tools/test_m30_v69_ipc_diag.py PASS. Applies cleanly to pristine buildtree.
+- Report docs/v69-ipc-blocker-report.md. No hardware lockscreen claim.

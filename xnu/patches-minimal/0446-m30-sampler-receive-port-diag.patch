@@ -1,0 +1,55 @@
+diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
+--- a/osfmk/kern/exception.c
++++ b/osfmk/kern/exception.c
+@@ -821,6 +821,8 @@
+ }
+ 
+ #if defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++#include <ipc/ipc_mqueue.h>
++#include <ipc/ipc_port.h>
+ #include <vm/vm_shared_region.h>
+ #include <arm/thread.h>
+ #include <string.h>             /* strstr() used by m30 crash reason capture */
+@@ -1029,7 +1031,12 @@
+ 			}
+ 		}
+ 	}
+-	printf("STR done: %llu KiB scanned, %d strings\n", scanned >> 10, lines);
++	/* M30 v67: name the dying process in the trailer too. The
++	 * "STR scan of %s heap" header precedes up to 700 STR records and
++	 * routinely wraps out of the 16 KiB ramoops ring before capture
++	 * (both v66 captures lost CRASH/STR headers), leaving bare STR
++	 * lines unattributable. The trailer emitted last survives. */
++	printf("STR done %s: %llu KiB scanned, %d strings\n", name, scanned >> 10, lines);
+ 	kfree_data(buf, 65536);
+ }
+ /*
+@@ -1107,6 +1114,28 @@
+ 				}
+ 				fp = frame[0];
+ 			}
++			/*
++			 * M30 v69: for a thread blocked in a Mach receive, name the
++			 * receive port and its queued message count. This is what
++			 * identifies the IPC blocker (v68: SpringBoard parked in
++			 * _mach_msg2_trap after BKSSystemShellService sends). Only
++			 * the port name and count are printed -- no payload.
++			 */
++			if (waiting && n < cap - 24) {
++				mach_port_name_t rn = thread->ith_receiver_name;
++				if (rn != MACH_PORT_NULL && rn != 0) {
++					ipc_entry_t ie = ipc_entry_lookup(task->itk_space, rn);
++					if (ie != IE_NULL && ie->ie_object != IO_NULL &&
++					    io_active(ie->ie_object) &&
++					    io_otype(ie->ie_object) == IOT_PORT) {
++						ipc_port_t p = (ipc_port_t)ie->ie_object;
++						ipc_mqueue_t mq = p->ip_mqueue;
++						n += snprintf(line + n, cap - n,
++						    " rcv 0x%x q %u", rn,
++						    mq ? (unsigned)mq->imq_msgcount : 0);
++					}
++				}
++			}
+ 			if (n >= cap) {
+ 				n = cap - 1;
+ 			}
