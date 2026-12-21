@@ -817,6 +817,24 @@ Changes from v65:
   - Added system readiness monitoring
   - New patches: 0118, 0119, 0120 for UI presentation fixes
 
+## v66 Test Infrastructure (completed, 2026-12-21)
+
+Created comprehensive testing framework for v66 candidate:
+  - Physical test directory: validation/physical-boot-test/20261221-v66-uitest/
+  - Automated test script: run_v66_test.sh
+  - Log analysis tool: analyze_logs.py
+  - Test protocol: TEST_PROTOCOL.md
+  - Test summary: TEST_SUMMARY.md
+  - Complete documentation and execution plan
+
+Test objectives:
+  - Validate UI presentation fixes
+  - Collect diagnostic evidence
+  - Verify system stability
+  - Assess improvements over v65
+
+Ready for physical testing with device 320081735bb166a3
+
 iOS-target root-device compatibility (from iOS buildtree artifact run 44571681445):
 - a5xelte_emmc.c present with M30LTE constants: A5_EMMC_PA=M30LTE_EMMC_PA=0x13500000,
   A5_EMMC_DT_PATH="m30lte-emmc". Read-only by default (emmc_writable requires
