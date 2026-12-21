@@ -33,6 +33,8 @@ def main():
     assert 'pid %d uid 0x%llx tid 0x%llx' in t and "thread->thread_id" in t
     assert "owner_pids[8]" in t and "owner_n < 8" in t, "bounded owner cache"
     assert "proc_find(owner_pids[i])" in t and "proc_rele(op)" in t
+    assert "extern proc_t proc_find(int pid);" in t and "extern int proc_rele(proc_t p);" in t
+    assert "extern uint64_t proc_uniqueid(proc_t p);" in t
     assert "proc_uniqueid(op)" in t and "proc_name_address(op)" in t
     assert 'SMP pidmap %d %s uid 0x%llx' in t and 'SMP pidmap %d <gone>' in t
     assert t.index("task_unlock(task)") < t.index('printf("SMP pidmap'), \

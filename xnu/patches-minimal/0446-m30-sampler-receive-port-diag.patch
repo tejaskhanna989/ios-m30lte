@@ -11,7 +11,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1061,6 +1064,13 @@
+@@ -1061,6 +1064,18 @@
  	vm_map_t map = get_task_map(task);
  	uint64_t slide = 0;
  	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
@@ -22,10 +22,15 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +	 */
 +	int owner_pids[8];
 +	int owner_n = 0;
++	/* osfmk does not include bsd/sys/proc.h; other osfmk files declare these
++	 * locally (e.g. vm/vm_reclaim.c, kern/task.c). Resolved after unlock only. */
++	extern proc_t proc_find(int pid);
++	extern int proc_rele(proc_t p);
++	extern uint64_t proc_uniqueid(proc_t p);
  	thread_t thread;
  	extern uint64_t mach_absolute_time(void);
  	vm_shared_region_t sr = vm_shared_region_get(task);
-@@ -1069,7 +1079,7 @@
+@@ -1069,7 +1084,7 @@
  		slide = sr->sr_slide;
  		vm_shared_region_deallocate(sr);
  	}
@@ -34,7 +39,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  
  	task_lock(task);
  	for (int pass = 0; pass < 2; pass++) {
-@@ -1112,6 +1122,61 @@
+@@ -1112,6 +1127,61 @@
  				}
  				fp = frame[0];
  			}
@@ -96,7 +101,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			if (n >= cap) {
  				n = cap - 1;
  			}
-@@ -1124,6 +1189,16 @@
+@@ -1124,6 +1194,16 @@
  		}
  	}
  	task_unlock(task);
