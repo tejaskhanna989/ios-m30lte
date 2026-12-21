@@ -37,7 +37,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +						ipc_space_t sp = p->ip_receiver;
 +						if (sp != IS_NULL && sp->is_task != TASK_NULL) {
 +							proc_t op = task_get_proc_raw(sp->is_task);
-+							if (op != PROC_NULL) {
++							if (op != NULL) {
 +								opid = proc_pid(op);
 +							}
 +						}
