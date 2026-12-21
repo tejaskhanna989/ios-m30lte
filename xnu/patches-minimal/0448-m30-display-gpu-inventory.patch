@@ -1,0 +1,73 @@
+diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
+--- a/iokit/Kernel/IOStartIOKit.cpp
++++ b/iokit/Kernel/IOStartIOKit.cpp
+@@ -69,6 +69,8 @@
+ #include <kern/clock.h>
+ #include <sys/time.h>
+ #include <pexpert/arm64/board_config.h>
++#include <pexpert/pexpert.h>
++#include <IOKit/IOService.h>
+ 
+ void
+ IOKitInitializeTime( void )
+@@ -178,6 +180,49 @@
+ 	gRootNub->configureDefaults();
+ }
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++/*
++ * M30 v73: read-only display/GPU inventory (boot-arg "m30disp=1").
++ *
++ * Enumerates the IOKit services that back Metal, the WindowServer and
++ * IOSurface.  A zero count for IOAccelerator / IOMobileFramebuffer /
++ * IOSurfaceRoot on this device means the failure is a missing driver or
++ * service registration, not a Metal framework incompatibility: there is no
++ * Apple GPU driver for the Exynos 7904's Mali-G71.  Counts only, no device
++ * access, no state change.
++ */
++static void
++m30_display_inventory(void)
++{
++	static const char * const classes[] = {
++		"IOAccelerator", "IOGraphicsAccelerator2", "IOMobileFramebuffer",
++		"IOSurfaceRoot", "IOFramebuffer", "AppleDisplay", "IODisplay",
++		"AGXAccelerator", "AppleMobileGPU", "IOGPU", "AppleCLCD2",
++	};
++	char v[8];
++
++	if (!PE_parse_boot_argn("m30disp", v, sizeof(v)) || v[0] != '1') {
++		return;
++	}
++	for (unsigned int i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
++		OSDictionary * match = IOService::serviceMatching(classes[i]);
++		OSIterator * it = match ? IOService::getMatchingServices(match) : NULL;
++		unsigned int n = 0;
++		if (it != NULL) {
++			while (it->getNextObject() != NULL) {
++				n++;
++			}
++			it->release();
++		}
++		if (match) {
++			match->release();
++		}
++		IOLog("M30 DISP class %s count %u\n", classes[i], n);
++	}
++	IOLog("M30 DISP done\n");
++}
++#endif /* ARM64_BOARD_CONFIG_M30LTE */
++
+ void
+ StartIOKitMatching(void)
+ {
+@@ -188,6 +233,10 @@
+ 		panic("Failed to start IOService matching");
+ 	}
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	m30_display_inventory();
++#endif
++
+ #if !NO_KEXTD
+ 	if (OSKext::iokitDaemonAvailable()) {
+ 		/* Add a busy count to keep the registry busy until the IOKit daemon has
