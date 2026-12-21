@@ -24,7 +24,8 @@ def main():
     assert "proc_pid" in t and "task_get_proc_raw" in t, "must name the owning process"
     assert "thread->ith_receiver_name" not in t, "v69 source must not be repeated unchanged"
     assert "rcv 0x%x q %u op %d" in t
-    assert "wq type %d" in t, "non-port waitq must be reported, never converted"
+    assert "wq type %d ev 0x%llx" in t, "non-port waitq must report type + raw wait event, never converted"
+    assert "thread->wait_event" in t
     assert "memcpy" not in t and "kmsg" not in t, "no payload dumping"
     assert "n < cap - 48" in t and "cap - n" in t, "bounded line"
     print("[PASS] 0446: waitq-based port/queue/owner diagnostics, bounded, no payload")

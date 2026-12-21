@@ -11,7 +11,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1112,6 +1115,43 @@
+@@ -1112,6 +1115,45 @@
  				}
  				fp = frame[0];
  			}
@@ -24,8 +24,9 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +			 * waitq == &port->ip_waitq, so ip_from_waitq() yields the
 +			 * port: print its receiver name, queued message count and
 +			 * the owning process pid.  Ports only; a turnstile or
-+			 * port-set waitq is reported by type and never converted.
-+			 * This is a best-effort read under task_lock -- no payload.
++			 * port-set waitq is reported by type and wait event and is
++			 * never converted to a port.  Best-effort read under
++			 * task_lock -- no payload.
 +			 */
 +			if (waiting && n < cap - 48) {
 +				waitq_t wq = thread->waitq;
@@ -48,7 +49,8 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +						    opid);
 +					} else {
 +						n += snprintf(line + n, cap - n,
-+						    " wq type %d", wqt);
++						    " wq type %d ev 0x%llx", wqt,
++						    (unsigned long long)thread->wait_event);
 +					}
 +				}
 +			}
