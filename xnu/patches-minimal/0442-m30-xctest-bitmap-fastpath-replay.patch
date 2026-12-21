@@ -1,0 +1,35 @@
+diff --git a/osfmk/vm/vm_fault.c b/osfmk/vm/vm_fault.c
+--- a/osfmk/vm/vm_fault.c
++++ b/osfmk/vm/vm_fault.c
+@@ -9269,6 +9269,31 @@
+ 	vm_object_lock_assert_held(object);
+ 
+ 	if (vm_page_validate_cs_fast(page, fault_page_size, fault_phys_offset)) {
++		/*
++		 * M30 v67: replay the XCTestConfiguration probe fix-up here.
++		 *
++		 * The per-vnode CS validation bitmap is shared across processes:
++		 * the first process to fault a dyld-cache page validates and
++		 * patches its own copy (m30_xctest_patch_count), then sets the
++		 * bitmap. Every later process faults in a fresh copy of the
++		 * same page and takes this fast path, which previously returned
++		 * without patching -- leaving SpringBoard's copy of the
++		 * SpringBoardUI __cstring literal ("XCTestConfiguration")
++		 * untouched, so +[SpringBoardUI load] still aborted
++		 * (xctest=1 in every v66 IRT heartbeat, crash persisted).
++		 * vm_page_validate_cs_mapped() already replays the fix-up on
++		 * its fast path; do the same here. Skip tainted (writable-
++		 * mapped) pages: a modified page is not patched.
++		 */
++		if (!VMP_CS_TAINTED(page, fault_page_size, fault_phys_offset)) {
++			memory_object_offset_t mo_offset =
++			    page->vmp_offset + object->paging_offset;
++			vm_offset_t kaddr = phystokv(
++			    (pmap_paddr_t)VM_PAGE_GET_PHYS_PAGE(page) << PAGE_SHIFT);
++			if (kaddr != 0) {
++				m30_xctest_probe_fixup((void *)kaddr, mo_offset);
++			}
++		}
+ 		return;
+ 	}
+ 	vm_page_map_and_validate_cs(object, page);

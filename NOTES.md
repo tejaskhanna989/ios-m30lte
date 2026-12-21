@@ -5240,3 +5240,45 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - The project has been working on boot validation and pstore analysis
 - Boot testing has been conducted with BOOT-only flashes and pstore analysis
 - The authoritative subcache list worked: sc=42, si=26, hits=1
+
+## v66 BOOT flash (2026-12-21 09:25 UTC, observation)
+- Pre-flash: heimdall detect rc=0; ios-boot.img SHA f0d94f025e30e2719d7782deddd5438a54d0929168f7e8ec6b2b19f26b4f7c14 (16314368 B) matches expected.
+- `heimdall flash --BOOT ios-boot.img --no-reboot` rc=0, "BOOT upload successful" 100%. BOOT partition only; no SYSTEM/RECOVERY/PIT/bootloader written.
+- Resume via `heimdall print-pit --resume` rc=0 ("Rebooting device..."). PIT confirms BOOT=p12. Post-resume 60s: ADB empty, heimdall detect fails (rc=1) at every 10s poll — device rebooted out of Download Mode into flashed BOOT (running/hung, no USB re-enumeration observed). Screen/pstore capture pending user observation / next recovery step.
+- v66 physical observation (09:29Z): user reports Apple logo displayed. ADB still empty after ~5 min additional polling (09:29:36-09:30:26Z); no UI/lockscreen reported. Consistent with prior candidates reaching logo then stalling before SpringBoard UI (wait state 8 hypothesis unproven for v66 until pstore decoded). Next: user forces TWRP with hardware keys, read-only pstore pull via tools/capture_pstore.sh, decode and analyze SWEET UI markers.
+
+## v66 physical test result (2026-12-21 09:34Z, observation)
+- User forced TWRP; identity PASS (m30lte, ro.twrp.boot=1, serial 320081735bb166a3). Read-only pstore pull: 16372 B, SHA256 35522c9488bcf2db67c4ad93c96561d9b173df58d3982bc5576d63727adae7e9 (matches on-device sha256sum). Saved validation/physical-boot-test/20261221-v66-uitest/raw/pmsg-ramoops-0, decoded.txt (174 records; framing WARNING bad_magic at end, ring wrapped/truncated).
+- Visual: Apple logo only, no lockscreen/UI in ~10 min observed.
+- Decoded evidence: ZERO "[SWEET UI]" presentation markers (FB Commit/Swap/Complete, SpringBoard Init, Lockscreen) — grep -c = 0. So v66 UI diagnostics did not fire (or ring window missed them; do not overclaim).
+- SpringBoard crash loop: records [002]-[003] and [126]: "This process should not be linking or loading SpringBoardUI.framework (rdar://problem/26143166)" / NSInternalInconsistencyException terminating. SpringBoard[27] sampled twice (t0/t1/t2 PCs identical across samples, waits 4).
+- backboardd DID progress: "SWEET FB: display on", surface create id2 1080x2340 fmt BGRA bpr4352 size10186752 -> 0x0, multiple FB/SURF selects return 0x0 (records 147-168, tail of ring).
+- SMP waits: lsd 4->12, backboardd 16, SpringBoard 4 (this capture does NOT show waits 8; earlier wait-state-8 claim not reproduced in this window).
+- Interpretation (guess, labeled): display path up (logo + backboardd surface), but SpringBoard repeatedly dies on SpringBoardUI linking assertion — likely primary blocker for lockscreen in v66, ahead of FB commit. Patch 0120 SpringBoardUI fix apparently ineffective/not reached.
+- NEXT (v67): fix SpringBoardUI load assertion root cause (which process links SpringBoardUI and why in this rootfs), enlarge/rotate pstore capture window, retest. Device currently in TWRP; v66 BOOT still flashed.
+
+## v66 longer observation (2026-12-21, watcher completed 09:54:46 local)
+- Device rebooted from TWRP into flashed v66 BOOT (adb reboot rc=0, no reflash). 20-minute watcher (40 polls x 30s): ADB never reappeared, Download Mode never re-detected; watcher_done with no APPEARED/DOWNLOAD_MODE event.
+- Follow-up check: `adb devices -l` empty, `heimdall detect` rc=1 (ERROR failed to detect). No reboot/flash/partition change issued during observation per instruction.
+- Per protocol: ADB unavailable, so no new pstore pull possible without user forcing TWRP via hardware keys. If screen remains Apple logo, that is the longer-observation result (logo persists >20 min, no lockscreen/UI, no USB enumeration). Awaiting user visual confirmation + forced TWRP for second pstore capture/compare vs first capture (SHA 35522c94...e7e9). v67 not started; BOOT unchanged.
+
+## v66 longer-observation REPORT COMPLETE (2026-12-21)
+- Visual (user-reported): Apple logo ONLY for full longer window (>20 min watcher + prior ~10 min = >30 min total across two boots); user then rebooted to recovery themselves. No lockscreen/UI, no reboot-loop observed.
+- Capture2 (longer boot, from TWRP, read-only): raw2-longer/pmsg-ramoops-0 16372 B SHA256 37a1738f718d9aca978fb52275b1ff3bcf78524e167dd7393071e099c2eeef52; decoded.txt 178 records.
+- Comparison vs capture1 (35522c94...e7e9, 174 records):
+  * [SWEET UI] markers: 0 in BOTH captures.
+  * SpringBoardUI assertion: capture1 = 2 hits + 1 "Terminating app"; capture2 = 0 hits in retained ring window (ring rotated past early records — absence in capture2 is a window artifact, NOT evidence crash stopped; visual logo-only + identical FB tail support same end state).
+  * Display path both: "SWEET FB: display on" + backboardd surface create id2 1080x2340 BGRA 10186752 B -> 0x0 (capture2 rec151/161, same offset region as capture1 rec147/157).
+  * SMP waits: capture1 lsd 4->12, backboardd 16, SpringBoard 4; capture2 backboardd 20->16, lsd 6->10, SpringBoard 6. Wait-state 8 still not reproduced.
+- CONCLUSION (observation): v66 does NOT reach lockscreen on longer observation; logo persists indefinitely (until forced recovery). Display/backboardd surface path works; SpringBoard dies on SpringBoardUI linking assertion (capture1). No evidence patch 0120 fixed it, no [SWEET UI] diagnostics emitted in either window.
+- State: device in TWRP/recovery; v66 BOOT still flashed; USERDATA/SYSTEM/RECOVERY untouched by this test. v67 NOT started pending this report — report now complete, v67 may be planned next (SpringBoardUI assertion root cause + larger pstore window).
+
+## v67 SpringBoardUI investigation + fix (2026-12-21, no device ops)
+- Mach-O evidence (20H392 DSC via /home/tejas/ipsw-work/repacked.ipsw, extracted to /tmp only): SpringBoard (23,404,544 B) LC_LOADs /System/Library/PrivateFrameworks/SpringBoardUI.framework/SpringBoardUI. DSC importers of SpringBoardUI: SpringBoard, ControlCenterUI, CoverSheet, SiriUIActivation, SpotlightUI, AXSpringBoardServerInstance, Connectivity/Flashlight/OrientationLock bundles, CheckerBoard.app, HomeCaptiveViewService.app. backboardd not in DSC (standalone fs binary) and not in importer list.
+- +[SpringBoardUI load] disasm (0x1f0f10fe4, SHA a195cc6a...): CFStrings com.apple.springboard-ui.client / XCTestConfiguration / SearchUI / SpringBoardUI.m / assertion text. w23=(NSClassFromString(XCTestConfiguration)==nil); SearchUI-loaded path can clear w23; else handleFailureInMethod asserts (rdar://26143166). ASCII literal only (UTF-16 count 0 in extracted image).
+- Root cause of persistence: 0425/0426 retarget ran on slow/mapped/chunk paths but NOT vm_page_validate_cs() bitmap fast path (vm_fault.c:9271). Per-vnode CS bitmap shared across processes: first faulter patches own copy (xctest=1 in all v66 IRT heartbeats) + sets bitmap; SpringBoard's fresh copy faults via fast path unpatched -> abort. vm_page_validate_cs_mapped() already replayed fix-up on its fast path; the main-fault entry did not.
+- Fix patch 0442: replay m30_xctest_probe_fixup in vm_page_validate_cs fast path via phystokv(VM_PAGE_GET_PHYS_PAGE), skip VMP_CS_TAINTED pages. No CS weakening.
+- Patch 0443: STR trailer now "STR done %s: ..." (name) so crash attribution survives 16KiB ring wrap (both v66 captures lost CRASH/STR headers; victim in v66 capture is SpringBoard-or-backboardd per sweetscan list — v28 fixture had CRASH SpringBoard[26]).
+- Removed no-op colliding sweet patches 0118/0119/0120-sweet-* (0120 was printf stub; duplicates/recreates files, wrong-layer IOService, never wired into M30LTE config; numbering collides with 0118-0120-a5xelte).
+- Regression: tools/test_m30_v67_springboardui_linkage.py PASS incl. live Mach-O re-derivation. Old test_m30_xctest_class_probe.py fails pre-existing missing v28 fixture (unrelated).
+- Patches 0442/0443 verified apply cleanly (patch -p1) to buildtree.tgz pristine files. CI build via GitHub Actions pending at commit time; v67 NOT declared ready until CI passes. No flash/reboot; v66 artifacts + both pstore captures preserved (35522c94..., 37a1738f...).
