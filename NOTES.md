@@ -5309,3 +5309,4 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - WS2: CI pre-seeding NOT viable (needs genuine lsd on Darwin host; schema/content-bound csstore; fabrication prohibited).
 - WS3/WS4/WS5/WS6: audits re-derived from existing evidence; no evidence-backed code change; blockers need a preserved pstore from a v68 boot. No speculative changes.
 - Consolidated report docs/v68-blocker-to-fix-report.md.
+- v68 CI: run 50770894495 (M30 BOOT pipeline, push 3b643f4d) SUCCESS. m30-boot ios-boot.img SHA256 28917c6f9c2237a183e88571328ea2890f4039b31c22728c7917b5afa6ff3cce (16314368 B), source commit 3b643f4d. xnu-ios27 workflow 50770891319 failed instantly (pre-existing workflow-file issue, unrelated). Not flashed; hardware lockscreen criterion not claimed.
