@@ -1,0 +1,130 @@
+diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
+--- a/osfmk/ipc/ipc_kmsg.c
++++ b/osfmk/ipc/ipc_kmsg.c
+@@ -107,6 +107,7 @@
+ #include <ipc/ipc_types.h>
+ #include <ipc/ipc_entry.h>
+ #include <ipc/ipc_kmsg.h>
++#include <pexpert/pexpert.h>
+ #include <ipc/ipc_notify.h>
+ #include <ipc/ipc_object.h>
+ #include <ipc/ipc_space.h>
+@@ -2870,6 +2871,40 @@
+  *      MACH_SEND_INVALID_OPTIONS  Caller still has message.
+  */
+ mach_msg_return_t
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++/*
++ * M30 v72 IPC trace (boot-arg "m30ipc=1", default off).
++ *
++ * Bounded, payload-free evidence for the SpringBoard <-> backboardd
++ * SystemShell check-in: correlate a send with the matching dequeue by the
++ * message pointer. Only an id, the destination port's receiver name, a
++ * queue/state word and a status are printed -- never message contents.
++ */
++static int m30_ipc_trace_on = -1;
++static unsigned int m30_ipc_trace_lines;
++
++static void
++m30_ipc_trace(const char *kind, const void *id, uint32_t pname,
++    uint32_t q, int rc)
++{
++	char v[8];
++
++	if (m30_ipc_trace_on < 0) {
++		m30_ipc_trace_on = 0;
++		if (PE_parse_boot_argn("m30ipc", v, sizeof(v)) &&
++		    (v[0] == '1' || v[0] == 'y' || v[0] == 'Y')) {
++			m30_ipc_trace_on = 1;
++		}
++	}
++	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 300) {
++		return;
++	}
++	m30_ipc_trace_lines++;
++	printf("M30 IPC %s id %p port 0x%x q %u rc %d\n",
++	    kind, id, pname, q, rc);
++}
++#endif
++
+ ipc_kmsg_send(
+ 	ipc_kmsg_t              kmsg,
+ 	mach_msg_option64_t     option64,
+@@ -3015,11 +3050,17 @@
+ 		 * We have a valid message and a valid reference on the port.
+ 		 * call mqueue_send() on its message queue.
+ 		 */
++		mach_port_name_t m30_pname = port->ip_receiver_name;
++		uint32_t m30_q = port->ip_messages.imq_msgcount;
++
+ 		ipc_special_reply_port_msg_sent(port);
+ 
+ 		error = ipc_mqueue_send_locked(&port->ip_messages, kmsg,
+ 		    (mach_msg_option_t)option64, send_timeout);
+ 		/* port unlocked */
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++		m30_ipc_trace("S", kmsg, m30_pname, m30_q, error);
++#endif
+ 	}
+ 
+ #if IMPORTANCE_INHERITANCE
+diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
+--- a/osfmk/ipc/ipc_mqueue.c
++++ b/osfmk/ipc/ipc_mqueue.c
+@@ -86,6 +86,7 @@
+ 
+ #include <ipc/port.h>
+ #include <ipc/ipc_mqueue.h>
++#include <pexpert/pexpert.h>
+ #include <ipc/ipc_kmsg.h>
+ #include <ipc/ipc_right.h>
+ #include <ipc/ipc_port.h>
+@@ -776,10 +777,48 @@
+ 
+ 
+ static void
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++/*
++ * M30 v72 IPC trace (boot-arg "m30ipc=1", default off).
++ *
++ * Bounded, payload-free evidence for the SpringBoard <-> backboardd
++ * SystemShell check-in: correlate a send with the matching dequeue by the
++ * message pointer. Only an id, the destination port's receiver name, a
++ * queue/state word and a status are printed -- never message contents.
++ */
++static int m30_ipc_trace_on = -1;
++static unsigned int m30_ipc_trace_lines;
++
++static void
++m30_ipc_trace(const char *kind, const void *id, uint32_t pname,
++    uint32_t q, int rc)
++{
++	char v[8];
++
++	if (m30_ipc_trace_on < 0) {
++		m30_ipc_trace_on = 0;
++		if (PE_parse_boot_argn("m30ipc", v, sizeof(v)) &&
++		    (v[0] == '1' || v[0] == 'y' || v[0] == 'Y')) {
++			m30_ipc_trace_on = 1;
++		}
++	}
++	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 300) {
++		return;
++	}
++	m30_ipc_trace_lines++;
++	printf("M30 IPC %s id %p port 0x%x q %u rc %d\n",
++	    kind, id, pname, q, rc);
++}
++#endif
++
+ ipc_mqueue_receive_results(wait_result_t saved_wait_result)
+ {
+ 	thread_t                self = current_thread();
+ 	mach_msg_option64_t     option64 = self->ith_option;
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++	m30_ipc_trace("R", self->ith_kmsg, self->ith_receiver_name,
++	    (uint32_t)self->ith_state, (int)saved_wait_result);
++#endif
+ 
+ 	/*
+ 	 * why did we wake up?
