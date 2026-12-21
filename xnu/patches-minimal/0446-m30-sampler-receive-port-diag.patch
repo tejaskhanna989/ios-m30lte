@@ -10,21 +10,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1029,7 +1031,12 @@
- 			}
- 		}
- 	}
--	printf("STR done: %llu KiB scanned, %d strings\n", scanned >> 10, lines);
-+	/* M30 v67: name the dying process in the trailer too. The
-+	 * "STR scan of %s heap" header precedes up to 700 STR records and
-+	 * routinely wraps out of the 16 KiB ramoops ring before capture
-+	 * (both v66 captures lost CRASH/STR headers), leaving bare STR
-+	 * lines unattributable. The trailer emitted last survives. */
-+	printf("STR done %s: %llu KiB scanned, %d strings\n", name, scanned >> 10, lines);
- 	kfree_data(buf, 65536);
- }
- /*
-@@ -1107,6 +1114,28 @@
+@@ -1112,6 +1114,28 @@
  				}
  				fp = frame[0];
  			}

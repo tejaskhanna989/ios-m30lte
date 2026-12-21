@@ -5327,3 +5327,4 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Launchd audit: only CommCenter jobs removed and _PanicOnCrash renamed; MachServices not vendored; BKSSystemShellService/FBSystemShell prior symbolication (NOTES 4776) shows shell-service NSXPC send without reply.
 - Instrumentation fix: 0446-m30-sampler-receive-port-diag.patch (exception.c sampler prints waiting thread receive port name + imq_msgcount, no payload, bounded). tools/test_m30_v69_ipc_diag.py PASS. Applies cleanly to pristine buildtree.
 - Report docs/v69-ipc-blocker-report.md. No hardware lockscreen claim.
+- v69 CI run 50789771356: kernel built but 0446 was SKIPPED ("patch does not apply exception.c:1029") because it was generated against a stale local buildtree.tgz; kernel SHA equal to v68 (9355b8fe...) and lacked the rcv diagnostic. Regenerated 0446 against this run's actual buildtree artifact (downloaded), dry-run applies; re-running CI.
