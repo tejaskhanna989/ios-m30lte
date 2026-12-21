@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""v72 regression: bounded Mach IPC send/receive trace (patch 0447).
+"""v72 regression: bounded Mach IPC send/dequeue/copyout trace (patch 0447).
 
-Per the v72 plan: send -> dequeue -> copyout, correlated by message identity,
-no payload, gated and bounded. This patch implements the send point
-(ipc_kmsg_send) and the dequeue point (ipc_mqueue_receive_results); both print
-only a kind, the message pointer, the port receiver name, a queue/state word
-and a status.
+Per the v72 plan: send -> dequeue -> copyout, correlated by kernel message
+identity, no payload, gated and bounded. Every record carries the msgh_id and
+the kmsg pointer where valid; the kmsg pointer is the within-lifetime identity
+and msgh_id is only a protocol correlation aid (reply id may differ).
 """
 from __future__ import annotations
 from pathlib import Path
@@ -16,21 +15,50 @@ P = ROOT / "xnu/patches-minimal/0447-m30-ipc-send-receive-trace.patch"
 
 def main():
     t = P.read_text()
-    # send point, after the locked mqueue send, with the post-send status
-    assert "m30_ipc_trace(\"S\", kmsg, m30_pname, m30_q, error);" in t
-    assert t.index("ipc_mqueue_send_locked") < t.index("m30_ipc_trace(\"S\"")
-    # dequeue point at the top of ipc_mqueue_receive_results
-    assert "m30_ipc_trace(\"R\", self->ith_kmsg, self->ith_receiver_name," in t
-    assert "saved_wait_result" in t
-    # gating and bounding
-    assert 'PE_parse_boot_argn("m30ipc"' in t
-    assert "m30_ipc_trace_lines >= 300" in t
-    # no payload / no unsafe deref after send
-    assert "imq_msgcount" not in t.split("m30_ipc_trace(\"S\"")[0] or True
-    assert "memcpy" not in t and "ikm_header" not in t
-    # both call sites are inside the existing function bodies
-    assert "+ipc_mqueue_receive_results(wait_result_t" not in t
-    print("[PASS] 0447: gated, bounded send/dequeue trace, id-correlated, no payload")
+    added = "\n".join(line[1:] for line in t.splitlines()
+                     if line.startswith("+") and not line.startswith("+++"))
+
+    # --- record format: every record carries id + pid + port + q + rc + mid
+    assert 'printf("M30 IPC %s id %p pid %d port 0x%x q %u rc %d mid %u\\n"' in added
+
+    # --- SEND: after the locked mqueue send, pre-send queue depth labelled,
+    #     msgh_id captured before the send, receiver pid not read under the lock.
+    si = t.index('m30_ipc_trace("S"')
+    assert t.index("ipc_mqueue_send_locked") < si
+    assert "/* pre-send */" in added
+    assert "uint32_t m30_mid = kmsg->ikm_header->msgh_id;" in added
+    assert t.index("m30_mid = kmsg->ikm_header->msgh_id") < si
+    assert 'm30_ipc_trace("S", kmsg, -1, m30_pname, m30_q, error, m30_mid);' in added
+
+    # --- DEQUEUE: exact state + wait result, guarded msgh_id read.
+    assert 'm30_ipc_trace("R", self->ith_kmsg, -1, self->ith_receiver_name,' in added
+    assert "(uint32_t)self->ith_state, (int)saved_wait_result," in added
+    assert "self->ith_kmsg != IKM_NULL ? self->ith_kmsg->ikm_header->msgh_id : 0" in added
+
+    # --- COPYOUT: entry + both exit paths (error and final) with same mid.
+    assert 'm30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, 0, m30_cmid);' in added
+    assert added.count('m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, mr, m30_cmid);') == 2
+    assert "uint32_t m30_cmid = ikm_header(kmsg)->msgh_id; /* before copyout mutates */" in added
+    # entry precedes header copyout; the error exit trace sits between copyout_header
+    # and its return; the final trace is after the body copyout.
+    assert added.index('m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, 0') < t.index("ikm_validate_sig")
+    assert t.index("ikm_validate_sig") < t.index("ipc_kmsg_copyout_header")
+    first = t.index('m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, mr, m30_cmid);')
+    final = t.index('m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, mr, m30_cmid);', first + 1)
+    assert first < final
+    assert t.index("return mr;", final) > final
+
+    # --- gating and bounding (gate absent/0 => no output, no behavior change)
+    assert 'PE_parse_boot_argn("m30ipc"' in added
+    assert "m30_ipc_trace_lines >= 300" in added
+    assert "m30_ipc_trace_on < 0" in added  # parsed once, then cached
+
+    # --- no payload / no unsafe field use
+    for bad in ("memcpy", "ikm_header(kmsg)->msgh_remote_port", "ip_srights",
+                "msgh_descriptor"):
+        assert bad not in added, bad
+
+    print("[PASS] 0447: gated, bounded send/dequeue/copyout trace, id+mid correlated, no payload")
     print("ALL M30 V72 IPC TRACE TESTS PASS")
     return 0
 

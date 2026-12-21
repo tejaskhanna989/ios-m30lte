@@ -1,7 +1,15 @@
 diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 --- a/osfmk/ipc/ipc_kmsg.c
 +++ b/osfmk/ipc/ipc_kmsg.c
-@@ -107,6 +107,7 @@
+@@ -88,6 +88,7 @@
+ #include <kern/zalloc.h>
+ #include <kern/processor.h>
+ #include <kern/thread.h>
++#include <kern/task.h>
+ #include <kern/thread_group.h>
+ #include <kern/sched_prim.h>
+ #include <kern/misc_protos.h>
+@@ -107,6 +108,7 @@
  #include <ipc/ipc_types.h>
  #include <ipc/ipc_entry.h>
  #include <ipc/ipc_kmsg.h>
@@ -9,7 +17,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  #include <ipc/ipc_notify.h>
  #include <ipc/ipc_object.h>
  #include <ipc/ipc_space.h>
-@@ -2870,6 +2871,40 @@
+@@ -2870,6 +2872,40 @@
   *      MACH_SEND_INVALID_OPTIONS  Caller still has message.
   */
  mach_msg_return_t
@@ -26,8 +34,8 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 +static unsigned int m30_ipc_trace_lines;
 +
 +static void
-+m30_ipc_trace(const char *kind, const void *id, uint32_t pname,
-+    uint32_t q, int rc)
++m30_ipc_trace(const char *kind, const void *id, int pid, uint32_t pname,
++    uint32_t q, int rc, uint32_t mid)
 +{
 +	char v[8];
 +
@@ -42,20 +50,21 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 +		return;
 +	}
 +	m30_ipc_trace_lines++;
-+	printf("M30 IPC %s id %p port 0x%x q %u rc %d\n",
-+	    kind, id, pname, q, rc);
++	printf("M30 IPC %s id %p pid %d port 0x%x q %u rc %d mid %u\n",
++	    kind, id, pid, pname, q, rc, mid);
 +}
 +#endif
 +
  ipc_kmsg_send(
  	ipc_kmsg_t              kmsg,
  	mach_msg_option64_t     option64,
-@@ -3015,11 +3050,17 @@
+@@ -3015,11 +3051,18 @@
  		 * We have a valid message and a valid reference on the port.
  		 * call mqueue_send() on its message queue.
  		 */
 +		mach_port_name_t m30_pname = port->ip_receiver_name;
-+		uint32_t m30_q = port->ip_messages.imq_msgcount;
++		uint32_t m30_q = port->ip_messages.imq_msgcount; /* pre-send */
++		uint32_t m30_mid = kmsg->ikm_header->msgh_id;
 +
  		ipc_special_reply_port_msg_sent(port);
  
@@ -63,11 +72,41 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  		    (mach_msg_option_t)option64, send_timeout);
  		/* port unlocked */
 +#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
-+		m30_ipc_trace("S", kmsg, m30_pname, m30_q, error);
++		m30_ipc_trace("S", kmsg, -1, m30_pname, m30_q, error, m30_mid);
 +#endif
  	}
  
  #if IMPORTANCE_INHERITANCE
+@@ -6401,11 +6444,19 @@
+ 	mach_msg_option_t      option)
+ {
+ 	mach_msg_return_t mr;
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++	uint32_t m30_cmid = ikm_header(kmsg)->msgh_id; /* before copyout mutates */
++
++	m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, 0, m30_cmid);
++#endif
+ 
+ 	ikm_validate_sig(kmsg);
+ 
+ 	mr = ipc_kmsg_copyout_header(kmsg, space, option);
+ 	if (mr != MACH_MSG_SUCCESS) {
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++		m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, mr, m30_cmid);
++#endif
+ 		return mr;
+ 	}
+ 
+@@ -6417,6 +6468,9 @@
+ 		}
+ 	}
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++	m30_ipc_trace("C", kmsg, task_pid(current_task()), 0, 0, mr, m30_cmid);
++#endif
+ 	return mr;
+ }
+ 
 diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 --- a/osfmk/ipc/ipc_mqueue.c
 +++ b/osfmk/ipc/ipc_mqueue.c
@@ -79,7 +118,7 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
  #include <ipc/ipc_kmsg.h>
  #include <ipc/ipc_right.h>
  #include <ipc/ipc_port.h>
-@@ -776,10 +777,48 @@
+@@ -776,10 +777,49 @@
  
  
  static void
@@ -96,8 +135,8 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 +static unsigned int m30_ipc_trace_lines;
 +
 +static void
-+m30_ipc_trace(const char *kind, const void *id, uint32_t pname,
-+    uint32_t q, int rc)
++m30_ipc_trace(const char *kind, const void *id, int pid, uint32_t pname,
++    uint32_t q, int rc, uint32_t mid)
 +{
 +	char v[8];
 +
@@ -112,8 +151,8 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 +		return;
 +	}
 +	m30_ipc_trace_lines++;
-+	printf("M30 IPC %s id %p port 0x%x q %u rc %d\n",
-+	    kind, id, pname, q, rc);
++	printf("M30 IPC %s id %p pid %d port 0x%x q %u rc %d mid %u\n",
++	    kind, id, pid, pname, q, rc, mid);
 +}
 +#endif
 +
@@ -122,8 +161,9 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
  	thread_t                self = current_thread();
  	mach_msg_option64_t     option64 = self->ith_option;
 +#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
-+	m30_ipc_trace("R", self->ith_kmsg, self->ith_receiver_name,
-+	    (uint32_t)self->ith_state, (int)saved_wait_result);
++	m30_ipc_trace("R", self->ith_kmsg, -1, self->ith_receiver_name,
++	    (uint32_t)self->ith_state, (int)saved_wait_result,
++	    self->ith_kmsg != IKM_NULL ? self->ith_kmsg->ikm_header->msgh_id : 0);
 +#endif
  
  	/*
