@@ -5329,3 +5329,13 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Report docs/v69-ipc-blocker-report.md. No hardware lockscreen claim.
 - v69 CI run 50789771356: kernel built but 0446 was SKIPPED ("patch does not apply exception.c:1029") because it was generated against a stale local buildtree.tgz; kernel SHA equal to v68 (9355b8fe...) and lacked the rcv diagnostic. Regenerated 0446 against this run's actual buildtree artifact (downloaded), dry-run applies; re-running CI.
 - v69 CI final: run 50794806218 SUCCESS (commit 5dffc781). Kernel 56db9ac5... contains "rcv 0x%x q %u" (0446 compiled in) and "STR done %s" (0443). m30-boot ios-boot.img SHA256 ca5df21b0dabeec6dfa34d7b62bb1c2b1d6602389e72bcb00a2f9050a3023fea. NOT flashed. Lockscreen not claimed.
+
+## v69 BOOT flash (2026-12-21, user-authorized)
+- ios-boot.img SHA256 ca5df21b0dabeec6dfa34d7b62bb1c2b1d6602389e72bcb00a2f9050a3023fea (CI 50794806218, commit 5dffc781) flashed BOOT-only via heimdall --BOOT --no-reboot from TWRP->download; upload successful; resumed via print-pit --resume. Post-resume ADB empty, heimdall rc=1 (booting v69).
+
+## v69 pstore capture (2026-12-21 18:01 local, TWRP)
+- Pull SUCCEEDED: 16372 B, SHA256 5405665cf066894a8b47ca66efca2236f5f89b3c9683f0c509b362c30513cfc5 (on-device == pulled). Saved validation/physical-boot-test/20261221-v69-uitest/.
+- xctest=1 in all 6 IRT heartbeats (unchanged from v66/v68); 0 "M30 XCTEST: patched"; 0 SpringBoardUI assertion; 0 CRASH/STR; SWEET FB display on.
+- waits: lsd 8->2, backboardd 18->16, SpringBoard 6->6. SpringBoard t0 still _mach_msg2_trap (mach_msg chain); lsd sampled (some samples in mach_msg wait, earlier CSStore work).
+- NEW DIAG 0446 (rcv port) produced 0 " rcv 0x" fields: thread->ith_receiver_name read as 0 for the sampled waiters, so the receive-port identity is still not captured. Diagnostic compiled in (kernel contains format string) but the field is not populated at sample time; needs a different source (e.g., ipc_mqueue of the wait event) in a future patch.
+- Status: no lockscreen; no new crash; xctest counter still 1. Remaining blockers unchanged (CAMetalContextCreate retry in backboardd, SpringBoard mach wait, lsd seeding).
