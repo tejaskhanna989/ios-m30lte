@@ -5409,3 +5409,5 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   Payload cmdline verified: debug=0xc serial=3 cpus=6 keepsyms=1 maxmem=292 rd=emmcroot0
   emmcroot=USERDATA emmcprobe=1 emmcwrite=1 a5fb_noconsole=1 a5fb_keep_on=1 m30ipc=1 m30disp=1
   (existing args preserved). NOT yet flashed: device not connected to USB at build time.
+- v75 diagnostic BOOT flashed 2026-12-21/22: ios-boot.img 38a4be26... (run 50861991130), BOOT-only via Heimdall,
+  upload successful rc=0, resumed. Booting with m30ipc=1 m30disp=1. Awaiting pstore capture.
