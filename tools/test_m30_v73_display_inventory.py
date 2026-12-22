@@ -19,7 +19,7 @@ def main():
 
     # read-only: matching + counting only, no writes/device access
     assert "getMatchingServices" in added
-    assert "count %u" in added
+    assert " %s=%u" in added
     for bad in ("->setProperty", "start(", "open(", "mapDeviceMemory",
                 "write", "writeBytes", "IOMemoryDescriptor::withAddress"):
         assert bad not in added, bad
@@ -35,7 +35,12 @@ def main():
     assert "void\nm30_display_inventory(void)\n{" in added
     assert "\nstatic void\nm30_display_inventory" not in added
     assert "m30_display_inventory();" not in added
-    assert "M30 DISP done" in added, "explicit completion marker even with zero counts"
+    # v79: one bounded summary line, not one line per class
+    assert 'snprintf(line + n, sizeof(line) - n, "M30 DISP")' in added
+    assert "char line[160];" in added and 'IOLog("%s done\\n", line);' in added
+    assert added.count('IOLog("M30 DISP') == 0 and added.count("IOLog(") == 1
+    assert '"M30 DISP class %s count %u' not in added
+    assert "done" in added, "explicit completion marker even with zero counts"
     # the late, once-only call lives in the sampler patch
     sampler = (ROOT / "xnu/patches-minimal/0446-m30-sampler-receive-port-diag.patch").read_text()
     assert "m30_display_inventory();" in sampler

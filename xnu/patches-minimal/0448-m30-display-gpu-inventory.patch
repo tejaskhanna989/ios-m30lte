@@ -10,7 +10,7 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
  
  void
  IOKitInitializeTime( void )
-@@ -178,6 +180,53 @@
+@@ -178,6 +180,62 @@
  	gRootNub->configureDefaults();
  }
  
@@ -42,22 +42,31 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
 +	if (!PE_parse_boot_argn("m30disp", v, sizeof(v)) || v[0] != '1') {
 +		return;
 +	}
++	/* One bounded line: the pmsg mirror drops records over ~231 bytes. */
++	static const char * const tags[] = {
++		"acc", "gfx", "mfb", "surf", "fb", "disp", "iod", "agx", "gpu",
++		"iog", "clcd",
++	};
++	char line[160];
++	int n = 0;
++
++	n += snprintf(line + n, sizeof(line) - n, "M30 DISP");
 +	for (unsigned int i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
 +		OSDictionary * match = IOService::serviceMatching(classes[i]);
 +		OSIterator * it = match ? IOService::getMatchingServices(match) : NULL;
-+		unsigned int n = 0;
++		unsigned int count = 0;
 +		if (it != NULL) {
 +			while (it->getNextObject() != NULL) {
-+				n++;
++				count++;
 +			}
 +			it->release();
 +		}
 +		if (match) {
 +			match->release();
 +		}
-+		IOLog("M30 DISP class %s count %u\n", classes[i], n);
++		n += snprintf(line + n, sizeof(line) - n, " %s=%u", tags[i], count);
 +	}
-+	IOLog("M30 DISP done\n");
++	IOLog("%s done\n", line);
 +}
 +#endif /* ARM64_BOARD_CONFIG_M30LTE */
 +

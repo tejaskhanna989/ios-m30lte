@@ -68,7 +68,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  		queue_iterate(&task->threads, thread, thread_t, task_threads) {
  			arm_saved_state_t *ss = find_user_regs(thread);
  			char line[SMP_LINE_MAX];
-@@ -1089,16 +1130,17 @@
+@@ -1089,18 +1130,19 @@
  			if ((pass == 0) == waiting) {
  				continue;   /* pass 0: runnable, pass 1: waiting */
  			}
@@ -87,8 +87,11 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +			int tidx = tn++;
 +			n = snprintf(line, cap, "SMP %s t%d pc 0x%llx lr 0x%llx bt", name, tidx,
  			    get_saved_state_pc(ss), get_saved_state_lr(ss));
- 			frames = waiting ? 2 : 16;
+-			frames = waiting ? 2 : 16;
++			frames = waiting ? 2 : 6;
  			for (int i = 0; i < frames && fp != 0 && (fp & 7) == 0 && n < cap - 20; i++) {
+ 				uint64_t frame[2];
+ 				if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS) {
 @@ -1112,8 +1154,83 @@
  				}
  				fp = frame[0];
@@ -225,7 +228,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (outn) {
  		printf("%s", sweet_sample_out);
  	}
-@@ -1131,8 +1293,29 @@
+@@ -1131,8 +1293,26 @@
  		printf("SMP %s waits %d\n", name, waits);
  	}
  	if (skipped) {
@@ -238,19 +241,16 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +	}
 +#if defined(ARM64_BOARD_CONFIG_M30LTE)
 +	/*
-+	 * M30 v76: the display inventory printed during early IOKit matching is
-+	 * always overwritten in the 16 KiB ring. Run it late, exactly once, when
-+	 * SpringBoard is actually blocked on a receive -- after task_unlock,
-+	 * since IOKit may take its own locks. The helper keeps the m30disp=1 gate and a zero count for
-+	 * every class is still printed by its completion marker.
++	 * M30 v76/v79: the display inventory printed during early IOKit matching
++	 * is always overwritten in the 16 KiB ring. Run it late -- one bounded
++	 * summary line -- whenever SpringBoard is blocked on a receive, and only
++	 * after task_unlock, since IOKit may take its own locks. Repeating it
++	 * keeps the latest copy near the ring tail; the helper keeps the
++	 * m30disp=1 gate.
 +	 */
 +	if (sb_blocked) {
 +		extern void m30_display_inventory(void);
-+		static int m30_disp_done;
-+		if (!m30_disp_done) {
-+			m30_disp_done = 1;
-+			m30_display_inventory();
-+		}
++		m30_display_inventory();
  	}
 +#endif
  }

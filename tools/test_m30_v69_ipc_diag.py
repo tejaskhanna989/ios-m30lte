@@ -49,7 +49,10 @@ def main():
     assert "truncated++;" in t and 'truncated %d lines to %u-byte budget' in t
     # v76: display inventory runs late, exactly once, after task_unlock
     assert "extern void m30_display_inventory(void);" in t
-    assert "static int m30_disp_done;" in t and "m30_disp_done = 1;" in t
+    # v79: the summary repeats on every blocked sample (no one-shot guard) so
+    # the latest copy stays near the ring tail; runnable frames are capped at 6
+    assert "m30_disp_done" not in t
+    assert "frames = waiting ? 2 : 6;" in t
     assert t.index("task_unlock(task)") < t.index("m30_display_inventory();"), \
         "IOKit inventory must run after task_unlock"
     # v78: independent per-pass budget so runnable output cannot starve waits
