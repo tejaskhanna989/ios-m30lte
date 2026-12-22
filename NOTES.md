@@ -5432,3 +5432,11 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - v77 diagnostic retry: run 50981861759, BOOT de3b86152598d0a02133fc9293be3c5033dcb33c1288dcaed2ca867d3b53bb62,
   cmdline m30ipc=1 m30disp=1 m30smpbudget=200. Flashed BOOT-only; "BOOT upload successful"; rebooting.
   Capture plan (agreed with ChatGPT): return to TWRP ~60 s after the Apple logo, pull pstore at once.
+- v77 second capture (20261222-v77b-pset, raw pstore SHA 8b3230cddb29f178cd694bc2e77555e84eede18a7f9c4308fc986836f3514b72,
+  m30ipc=1 m30disp=1 m30smpbudget=200):
+  PROVEN: SpringBoard pid 27 uid 0x1b, t0 tid 0xd6 on own empty receive port 0x1e03 (op 27), stable over 3 samples;
+  lsd pid 98 uid 0x62; backboardd pid 57 uid 0x39 with 12-16 waiting threads; one wq type 2 (WQT_TURNSTILE) record.
+  Ring holds only samples 2-4 (~3 rounds); 11 truncation markers; backboardd skipped 6 threads/round over the 200-byte budget.
+  NOT CAPTURED: port-set membership, S sender pid, S/R/C chains, DISP inventory -> the runnable pass consumes the
+  per-process budget before the waiting pass, and early records are overwritten. Missing != proof of absence.
+  pid 27 = SpringBoard in this boot; v71 op 27 is therefore consistent with SB itself (not proven retroactively).
