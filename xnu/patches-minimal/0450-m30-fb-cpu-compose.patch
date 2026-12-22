@@ -1,0 +1,40 @@
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -35,6 +35,7 @@
+  * the first swap on (it still reaches the persistent log; panics draw).
+  */
+ #include "SweetSurface.h"
++#include "M30CPURenderCore.h"
+ 
+ extern "C" int sweet_console_muted;     /* osfmk/console/serial_console.c */
+ 
+@@ -491,12 +492,22 @@
+ 			src = 0;
+ 		}
+ 		if (src != 0 && bpe == 4) {
+-			copied += (uint64_t)w * (uint64_t)h * 4;
+-			for (int32_t y = 0; y < h; y++) {
+-				memcpy((void *)(fPixels + (uint64_t)(dy + y) * fRowBytes + (uint64_t)dx * 4),
+-				    (const void *)(src + s->offset + (uint64_t)(sy + y) * s->bytesPerRow + (uint64_t)sx * 4),
+-				    (size_t)w * 4);
+-			}
++			/*
++			 * M30 v84: compose through the CPU renderer core instead of a
++			 * raw memcpy. Opaque pixels are copied exactly as before
++			 * (source-over with alpha 255 returns the source pixel);
++			 * translucent overlays now blend instead of overwriting.
++			 * Geometry was already clipped above, and the core clips
++			 * again against both surfaces. Stride is in pixels (bpe 4).
++			 */
++			uint32_t *dst = (uint32_t *)(fPixels + (uint64_t)dy * fRowBytes +
++			    (uint64_t)dx * 4);
++			const uint32_t *srcp = (const uint32_t *)(src + s->offset +
++			    (uint64_t)sy * s->bytesPerRow + (uint64_t)sx * 4);
++			uint64_t px = m30c_blit(dst, (int)fWidth, (int)fHeight,
++			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
++			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
++			copied += px * 4;
+ 		}
+ 		s->release();
+ 	}

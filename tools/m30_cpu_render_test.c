@@ -142,6 +142,66 @@ test_format_edge_cases(void)
 	CHECK(m30c_checksum(buf, 1, 1, 1) != 0, "checksum of one pixel");
 }
 
+static void
+test_overlapping_layers(void)
+{
+	/* opaque base, then two overlapping translucent layers */
+	uint32_t fb[8 * 4];
+	for (int i = 0; i < 8 * 4; i++) {
+		fb[i] = m30c_px(0, 0, 0, 255);
+	}
+	uint32_t red[2 * 2], blue[2 * 2];
+	for (int i = 0; i < 4; i++) {
+		red[i] = m30c_px(0, 0, 255, 128);   /* BGRA: red */
+		blue[i] = m30c_px(255, 0, 0, 128);  /* BGRA: blue */
+	}
+	m30c_blit(fb, 8, 4, 8, red, 2, 2, 2, 1, 1, 2, 2, 1);
+	uint32_t once = fb[1 * 8 + 1];
+	CHECK((once >> 16 & 0xff) > 0, "red component after first layer");
+	m30c_blit(fb, 8, 4, 8, blue, 2, 2, 2, 2, 2, 2, 2, 1);
+	uint32_t twice = fb[2 * 8 + 2];
+	CHECK(once != twice, "overlapping layer changes the pixel");
+	CHECK((twice & 0xff) > 0 && (twice >> 16 & 0xff) > 0,
+	    "both layers contribute: 0x%x", twice);
+	CHECK(fb[0] == m30c_px(0, 0, 0, 255), "outside layers stays base");
+}
+
+static void
+test_transparent_overlay(void)
+{
+	uint32_t fb[4] = { m30c_px(1, 2, 3, 255), m30c_px(4, 5, 6, 255),
+			   m30c_px(7, 8, 9, 255), m30c_px(10, 11, 12, 255) };
+	uint32_t clear[4] = { 0, 0, 0, 0 };
+	uint64_t n = m30c_blit(fb, 2, 2, 2, clear, 2, 2, 2, 0, 0, 2, 2, 1);
+	CHECK(n == 4, "fully transparent layer still visits pixels");
+	CHECK(fb[0] == m30c_px(1, 2, 3, 255) && fb[3] == m30c_px(10, 11, 12, 255),
+	    "alpha 0 leaves every pixel unchanged");
+}
+
+static void
+test_clipped_presentation(void)
+{
+	int w = 4, h = 3, stride = 5;
+	uint32_t front[5 * 3], back[5 * 3];
+	for (int i = 0; i < 5 * 3; i++) {
+		front[i] = m30c_px(9, 9, 9, 255);
+		back[i] = m30c_px((uint8_t)i, 0, 0, 255);
+	}
+	/* a layer at the edge is clipped, not wrapped onto the next row */
+	uint32_t layer[3 * 3];
+	for (int i = 0; i < 9; i++) {
+		layer[i] = m30c_px(0, 255, 0, 255);
+	}
+	uint32_t pad = back[1 * 5 + 4];
+	uint64_t n = m30c_blit(back, w, h, stride, layer, 3, 3, 3, 3, 1, 3, 3, 1);
+	CHECK(n == 1 * 2, "edge layer clipped to 1x2, wrote %llu", (unsigned long long)n);
+	CHECK(back[1 * 5 + 3] == layer[0], "clipped layer at (3,1)");
+	CHECK(back[1 * 5 + 4] == pad, "no wrap into padding");
+	m30c_present(front, back, w, h, stride);
+	CHECK(m30c_checksum(front, w, h, stride) == m30c_checksum(back, w, h, stride),
+	    "presented buffer matches composed buffer");
+}
+
 int
 main(void)
 {
@@ -151,6 +211,9 @@ main(void)
 	test_stride_and_multilayer();
 	test_presentation_and_sync();
 	test_format_edge_cases();
+	test_overlapping_layers();
+	test_transparent_overlay();
+	test_clipped_presentation();
 	if (failures) {
 		printf("%d CPU RENDER TEST(S) FAILED\n", failures);
 		return 1;

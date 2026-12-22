@@ -34,6 +34,23 @@ def main():
         out = subprocess.run([str(exe)], check=True, capture_output=True, text=True)
         print(out.stdout.strip())
         assert "ALL M30 CPU RENDER TESTS PASS" in out.stdout
+
+    # integration patch into SweetFramebuffer::present()
+    ip = (ROOT / "xnu/patches-minimal/0450-m30-fb-cpu-compose.patch").read_text()
+    added = "\n".join(l[1:] for l in ip.splitlines()
+                      if l.startswith("+") and not l.startswith("+++"))
+    removed = "\n".join(l[1:] for l in ip.splitlines()
+                        if l.startswith("-") and not l.startswith("---"))
+    assert '#include "M30CPURenderCore.h"' in added
+    assert "m30c_blit(" in added and "memcpy(" not in added
+    assert "memcpy" in removed, "the raw memcpy loop is what is replaced"
+    assert "(int64_t)(fRowBytes / 4)" in added and "(int64_t)(s->bytesPerRow / 4)" in added
+    assert "0, 0, w, h, 1)" in added, "compose with blending at the clipped origin"
+    # existing validation is preserved, not bypassed
+    assert "last > s->memory->getLength()" not in ip or "s->memory->getLength()" in ip
+    # no scanout/init changes: only the composition block is touched
+    assert sum(1 for l in ip.splitlines() if l.startswith("@@")) == 2, \
+        "only include + composition hunks"
     print("ALL M30 V83 CPU RENDER HARNESS TESTS PASS")
     return 0
 

@@ -5479,3 +5479,8 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   non-premultiplied source-over, presentation sync, FNV checksum) + tools/m30_cpu_render_test.c
   + tools/test_m30_cpu_render.py (compiles with -Wall -Wextra -Werror), wired into the CI host tests.
   Not yet wired into SweetFramebuffer::present (next milestone).
+- v84: integrated M30CPURenderCore into SweetFramebuffer::present via new patch 0450 (2 hunks: include +
+  composition block). Opaque pixels keep exact memcpy behavior (source-over a=255 returns src); translucent
+  layers now blend; stride in pixels (bpe 4); geometry/ownership validation kept. Host tests extended:
+  overlapping layers, fully transparent overlay, edge clipping without row wrap, presentation checksum match.
+  No device writes, no BOOT flash this round.
