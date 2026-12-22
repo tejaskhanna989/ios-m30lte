@@ -50,8 +50,13 @@ def main():
 
     # --- gating and bounding (gate absent/0 => no output, no behavior change)
     assert 'PE_parse_boot_argn("m30ipc"' in added
-    assert "m30_ipc_trace_lines >= 300" in added
+    assert "m30_ipc_trace_lines >= 60" in added
     assert "m30_ipc_trace_on < 0" in added  # parsed once, then cached
+    # ring-friendly: only the three investigated processes are traced
+    assert "m30_ipc_trace_wanted()" in added
+    assert '"SpringBoard"' in added and '"backboardd"' in added and '"lsd"' in added
+    assert "get_bsdtask_info(current_task())" in added and "proc_name_address(p)" in added
+    assert "extern char *proc_name_address(struct proc *p);" in added
 
     # --- no payload / no unsafe field use
     for bad in ("memcpy", "ikm_header(kmsg)->msgh_remote_port", "ip_srights",

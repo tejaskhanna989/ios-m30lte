@@ -17,7 +17,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  #include <ipc/ipc_notify.h>
  #include <ipc/ipc_object.h>
  #include <ipc/ipc_space.h>
-@@ -2869,6 +2871,41 @@
+@@ -2869,6 +2871,73 @@
   *		MACH_SEND_INVALID_DEST	   Caller still has message.
   *      MACH_SEND_INVALID_OPTIONS  Caller still has message.
   */
@@ -34,6 +34,35 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 +static int m30_ipc_trace_on = -1;
 +static unsigned int m30_ipc_trace_lines;
 +
++/* osfmk cannot include bsd/sys/proc.h; declare what is needed locally. */
++extern char *proc_name_address(struct proc *p);
++
++/*
++ * The pmsg ring is only 16 KiB, so tracing every send in the system is
++ * useless: the cap is consumed in the first moments and the ring is
++ * overwritten. Only record traffic involving the three processes whose IPC
++ * we are investigating. current_task() is the sender for S and the receiver
++ * for R/C, so this covers the SpringBoard check-in send, backboardd's
++ * dequeue/copyout and reply send, and lsd.
++ */
++static int
++m30_ipc_trace_wanted(void)
++{
++	struct proc *p = (struct proc *)get_bsdtask_info(current_task());
++	const char *n;
++
++	if (p == NULL) {
++		return 0;
++	}
++	n = proc_name_address(p);
++	if (n == NULL) {
++		return 0;
++	}
++	return strncmp(n, "SpringBoard", 12) == 0 ||
++	       strncmp(n, "backboardd", 11) == 0 ||
++	       strncmp(n, "lsd", 4) == 0;
++}
++
 +static void
 +m30_ipc_trace(const char *kind, const void *id, int pid, uint32_t pname,
 +    uint32_t q, int rc, uint32_t mid)
@@ -47,7 +76,10 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 +			m30_ipc_trace_on = 1;
 +		}
 +	}
-+	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 300) {
++	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 60) {
++		return;
++	}
++	if (!m30_ipc_trace_wanted()) {
 +		return;
 +	}
 +	m30_ipc_trace_lines++;
@@ -59,7 +91,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  mach_msg_return_t
  ipc_kmsg_send(
  	ipc_kmsg_t              kmsg,
-@@ -3015,11 +3052,18 @@
+@@ -3015,11 +3084,18 @@
  		 * We have a valid message and a valid reference on the port.
  		 * call mqueue_send() on its message queue.
  		 */
@@ -78,7 +110,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  	}
  
  #if IMPORTANCE_INHERITANCE
-@@ -6401,11 +6445,19 @@
+@@ -6401,11 +6477,19 @@
  	mach_msg_option_t      option)
  {
  	mach_msg_return_t mr;
@@ -98,7 +130,7 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
  		return mr;
  	}
  
-@@ -6417,6 +6469,9 @@
+@@ -6417,6 +6501,9 @@
  		}
  	}
  
@@ -111,15 +143,16 @@ diff --git a/osfmk/ipc/ipc_kmsg.c b/osfmk/ipc/ipc_kmsg.c
 diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 --- a/osfmk/ipc/ipc_mqueue.c
 +++ b/osfmk/ipc/ipc_mqueue.c
-@@ -86,6 +86,7 @@
+@@ -86,6 +86,8 @@
  
  #include <ipc/port.h>
  #include <ipc/ipc_mqueue.h>
++#include <string.h>
 +#include <pexpert/pexpert.h>
  #include <ipc/ipc_kmsg.h>
  #include <ipc/ipc_right.h>
  #include <ipc/ipc_port.h>
-@@ -775,11 +776,51 @@
+@@ -775,11 +777,83 @@
  }
  
  
@@ -136,6 +169,35 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 +static int m30_ipc_trace_on = -1;
 +static unsigned int m30_ipc_trace_lines;
 +
++/* osfmk cannot include bsd/sys/proc.h; declare what is needed locally. */
++extern char *proc_name_address(struct proc *p);
++
++/*
++ * The pmsg ring is only 16 KiB, so tracing every send in the system is
++ * useless: the cap is consumed in the first moments and the ring is
++ * overwritten. Only record traffic involving the three processes whose IPC
++ * we are investigating. current_task() is the sender for S and the receiver
++ * for R/C, so this covers the SpringBoard check-in send, backboardd's
++ * dequeue/copyout and reply send, and lsd.
++ */
++static int
++m30_ipc_trace_wanted(void)
++{
++	struct proc *p = (struct proc *)get_bsdtask_info(current_task());
++	const char *n;
++
++	if (p == NULL) {
++		return 0;
++	}
++	n = proc_name_address(p);
++	if (n == NULL) {
++		return 0;
++	}
++	return strncmp(n, "SpringBoard", 12) == 0 ||
++	       strncmp(n, "backboardd", 11) == 0 ||
++	       strncmp(n, "lsd", 4) == 0;
++}
++
 +static void
 +m30_ipc_trace(const char *kind, const void *id, int pid, uint32_t pname,
 +    uint32_t q, int rc, uint32_t mid)
@@ -149,7 +211,10 @@ diff --git a/osfmk/ipc/ipc_mqueue.c b/osfmk/ipc/ipc_mqueue.c
 +			m30_ipc_trace_on = 1;
 +		}
 +	}
-+	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 300) {
++	if (!m30_ipc_trace_on || m30_ipc_trace_lines >= 60) {
++		return;
++	}
++	if (!m30_ipc_trace_wanted()) {
 +		return;
 +	}
 +	m30_ipc_trace_lines++;
