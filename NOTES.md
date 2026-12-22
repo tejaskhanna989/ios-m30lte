@@ -5469,3 +5469,13 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   DSIM 0x14870000 IRQ 125, DPP 0x148B1000-4000, sysmmu_dpu 0x148C0000, pd_dispaud 0x11c84020.
   Conclusion: framebuffer-only cannot bring up CA; Metal is required; full path needs Exynos PMU/clk
   driver, Mali kbase port, IOAccelerator ABI, and a Metal userspace driver (huge, uncertain).
+- v83 CPU software-rendering audit + implementation:
+  PROVEN in QuartzCore 20H392: CA::WindowServer::Server::render_update/render_surface call sw_renderer(),
+  which installs the CA::OGL::SWContext vtable (+0x10) after logging "Software renderer! Simulating crash!"
+  and "Failed to initialize Metal or OpenGLES contexts!". The crash text is a log only: no crash branch.
+  So the WindowServer already uses the CPU renderer; Metal is not required by that renderer.
+  Kernel-side IOSurface ABI subset (sel 13/0/4/34/35, traps 0-5) already exists in SweetSurface.
+  Implemented: xnu/iokit/Kernel/arm/M30CPURenderCore.h (pure clipped BGRA blit with correct
+  non-premultiplied source-over, presentation sync, FNV checksum) + tools/m30_cpu_render_test.c
+  + tools/test_m30_cpu_render.py (compiles with -Wall -Wextra -Werror), wired into the CI host tests.
+  Not yet wired into SweetFramebuffer::present (next milestone).
