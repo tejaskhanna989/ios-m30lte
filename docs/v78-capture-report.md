@@ -16,7 +16,7 @@ service initialization, Mach IPC, or userspace startup.
 | v75 | 517eb3f6… | SpringBoard pid 26 on own port 0x1f03; lsd 98; bb 57 | IPC, DISP (ring) |
 | v77a (budget 100) | 63c9ffc8… | v77 kernel ran (truncation markers) | every wait field |
 | v77b (budget 200) | 8b3230cd… | SpringBoard pid 27 on own port 0x1e03; pidmap 27→SpringBoard, 98→lsd | sets, IPC, DISP |
-| v78 | pending | | |
+| v78 (budget 200, per-pass) | eedd3cc4… | waiting pass survives: 10 wq records, pidmap 27→SpringBoard, 100→lsd | sets, IPC, DISP (ring shared with boot logs, ~3 rounds) |
 
 ## Proven
 
@@ -30,6 +30,15 @@ service initialization, Mach IPC, or userspace startup.
 - The v78 sampler gives each pass its own budget, so waiting records cannot be
   starved by runnable backtraces; the DISP inventory is triggered by
   SpringBoard's blocked receive instead of an early backboardd sample.
+
+## v79 changes (authorized)
+
+- One compressed DISP summary line (`M30 DISP acc=… gfx=… … done`) printed on
+  every SpringBoard-blocked sample, so the latest copy is always near the ring
+  tail; it stays under the ~231-byte pmsg record limit.
+- Runnable backtraces capped at 6 frames (waiting threads keep 2 frames plus the
+  port/port-set/pidmap fields).
+- Next capture: return to TWRP ~45-50 s after the Apple logo.
 
 ## Unknown (not proof of absence)
 
