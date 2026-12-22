@@ -5411,3 +5411,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   (existing args preserved). NOT yet flashed: device not connected to USB at build time.
 - v75 diagnostic BOOT flashed 2026-12-21/22: ios-boot.img 38a4be26... (run 50861991130), BOOT-only via Heimdall,
   upload successful rc=0, resumed. Booting with m30ipc=1 m30disp=1. Awaiting pstore capture.
+- v75 capture 20261222-v75-uitest (pstore SHA 517eb3f6b05ea485fec91d20c62bab26ccb89a986dfcf548a4a10ce89b7cfbd8):
+  SpringBoard pid 26 uid 0x1a; t0 tid 0xd5 waiting on own receive port 0x1f03 (q 0, owner 26);
+  t1/t2 wq type 1 (WQT_QUEUE). lsd pid 98 uid 0x62. backboardd pid 57 uid 0x39;
+  backboardd waits wq type 5 (WQT_PORT_SET) and 1 (WQT_QUEUE), not a single-port receive.
+  PID 27 from v71 is NOT identifiable (pids differ per boot, no table in that capture) -> UNKNOWN.
+  No M30 IPC / M30 DISP records survived: 16 KiB ring + global trace cap. Ring limitation, not proof.
