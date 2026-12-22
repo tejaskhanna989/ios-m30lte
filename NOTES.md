@@ -5446,3 +5446,10 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - v79 CI SUCCESS: run 50987215850 (72bfdd2c). Diagnostic build run 50990433765:
   BOOT 4c6345c8d284822a77f41f9eb505b77e5c9f9ccc42a2809e8e05c134711fbdb5, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
   Flashed BOOT-only ("BOOT upload successful"), rebooting. Capture target: TWRP 45-50 s after Apple logo.
+- v79 capture (20261222-v79-pset, raw pstore SHA 853013527f8a77806371785a09fc612e9de66c0f9fd3df6ada58f7a8eded9a24):
+  SpringBoard pid 27 uid 0x1b t0 on own port 0x1e03 (op 27); pidmap 27 SpringBoard, 97 lsd uid 0x61;
+  8 wq type 1 + 2 wq type 2; NO set / IPC / DISP records.
+  HYPOTHESIS (not proven): the m30disp and m30ipc gates call PE_parse_boot_argn late (at sample/send time),
+  unlike m30smpbudget which is parsed at sampler start and demonstrably works; if boot args are unavailable
+  late, both gates stay off. Kernel artifact does contain the M30 DISP / M30 IPC strings.
+  Candidate fix: parse the gates early in sweet_sample_thread and export cached flags.
