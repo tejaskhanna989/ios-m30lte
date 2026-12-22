@@ -1,0 +1,69 @@
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -383,6 +383,7 @@
+ }
+ 
+ static uint32_t sweet_fb_swaps_logged;
++static uint32_t sweet_fb_present_logged;
+ static uint64_t sweet_fb_swap_count;
+ 
+ /* Copy each enabled layer's surface into the panel memory (no scaling). */
+@@ -409,6 +410,9 @@
+ {
+ 	uint32_t mask = get32(rec, 0x104);
+ 	uint64_t copied = 0;
++	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
++	uint64_t px_sum = 0;
++	bool log = sweet_fb_swaps_logged < 16;
+ 
+ 
+ 	if (!fConsolePaused) {
+@@ -436,6 +440,7 @@
+ 		if (!(mask & (1u << layer)) || id == 0) {
+ 			continue;
+ 		}
++		surfaces++;
+ 		SweetSurface *s = sweet_surface_copy(id);
+ 		if (sweet_fb_swaps_logged < 16) {
+ 			sweet_fb_swaps_logged++;
+@@ -445,6 +450,9 @@
+ 			    get32(a, 12), dx, dy, w, h);
+ 		}
+ 		if (s == NULL || s == fSurface) {
++			if (s == NULL) {
++				invalid++;
++			}
+ 			OSSafeReleaseNULL(s);
+ 			continue;
+ 		}
+@@ -491,6 +499,9 @@
+ 		    s->memory == NULL || last > s->memory->getLength()) {
+ 			src = 0;
+ 		}
++		if (src == 0 || bpe != 4) {
++			rejected++;
++		}
+ 		if (src != 0 && bpe == 4) {
+ 			/*
+ 			 * M30 v84: compose through the CPU renderer core instead of a
+@@ -508,9 +519,19 @@
+ 			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
+ 			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
+ 			copied += px * 4;
++			layers++;
++			if (log) {
++				px_sum ^= m30c_checksum(dst, w, h, (int64_t)(fRowBytes / 4));
++			}
+ 		}
+ 		s->release();
+ 	}
++	if (sweet_fb_present_logged < 16) {
++		sweet_fb_present_logged++;
++		IOLog("SWEET FB: present surfaces %u layers %u invalid %u rejected %u composed %llu px checksum 0x%llx dst %ux%u rb %u\n",
++		    surfaces, layers, invalid, rejected, copied / 4, px_sum,
++		    fWidth, fHeight, fRowBytes);
++	}
+ 	return copied;
+ }
+ 

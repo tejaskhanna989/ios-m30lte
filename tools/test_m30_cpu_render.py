@@ -49,8 +49,20 @@ def main():
     # existing validation is preserved, not bypassed
     assert "last > s->memory->getLength()" not in ip or "s->memory->getLength()" in ip
     # no scanout/init changes: only the composition block is touched
-    assert sum(1 for l in ip.splitlines() if l.startswith("@@")) == 2, \
-        "only include + composition hunks"
+    assert sum(1 for l in ip.splitlines() if l.startswith("@@")) == 3, \
+        "header creation + include + composition hunks"
+    assert "new file mode" in ip and "+++ b/iokit/Kernel/arm/M30CPURenderCore.h" in ip, \
+        "the core header must be installed into the buildtree by the patch"
+    # v85 present() diagnostics: aggregate, bounded, no per-pixel logging
+    dp = (ROOT / "xnu/patches-minimal/0451-m30-fb-present-diag.patch").read_text()
+    dadded = "\n".join(l[1:] for l in dp.splitlines()
+                       if l.startswith("+") and not l.startswith("+++"))
+    for field in ("surfaces", "layers", "invalid", "rejected", "checksum"):
+        assert field in dadded, field
+    assert "sweet_fb_present_logged < 16" in dadded, "bounded"
+    assert "m30c_checksum(" in dadded
+    assert dadded.count("IOLog(") == 1, "one aggregate line, never per pixel"
+    assert "for (" not in dadded, "no per-pixel loop in the diagnostic"
     print("ALL M30 V83 CPU RENDER HARNESS TESTS PASS")
     return 0
 
