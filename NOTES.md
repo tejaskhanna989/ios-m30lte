@@ -5443,3 +5443,6 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - v78 CI SUCCESS: run 50983188190 (034121f8). Diagnostic build run 50985459906:
   BOOT e3d788ce477a243058cd96beec6626e6d00edfad11a8cba44588f3227df61f55, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
   Flashed BOOT-only ("BOOT upload successful"), rebooting. Capture plan: TWRP ~60 s after Apple logo.
+- v79 CI SUCCESS: run 50987215850 (72bfdd2c). Diagnostic build run 50990433765:
+  BOOT 4c6345c8d284822a77f41f9eb505b77e5c9f9ccc42a2809e8e05c134711fbdb5, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
+  Flashed BOOT-only ("BOOT upload successful"), rebooting. Capture target: TWRP 45-50 s after Apple logo.
