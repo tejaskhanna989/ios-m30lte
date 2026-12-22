@@ -5494,3 +5494,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   17 out 3084 B, 84, 50...), so backboardd is actively driving the framebuffer user client.
   NO "SWEET FB: present" and NO "SWEET FB: swap" lines survived the 16 KiB ring.
   Cannot yet distinguish "present() never called" from "lines overwritten"; pstore clean=False (wrapped).
+- v86 capture (20261222-v86-pset, raw pstore SHA 2d0d2a122ce6b609374e2461d3e044976aac05c5199fb51f793f22407979c82e):
+  "SWEET FB: display on" present, but ZERO "SWEET FB: stats", "present" and "swap" lines.
+  Since the stats line prints on the 1st and every 256th present, repeated lines would survive ring wrapping
+  if present() ran at all -> real WindowServer surfaces did NOT reach SweetFramebuffer::present() in this boot.
+  backboardd still calls IOMobileFramebuffer selectors (12,79,6,27,17,84,50...). Next: trace which selector
+  should set fPending/fDirty and why no swap reaches the vsync flush.
