@@ -5440,3 +5440,6 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   NOT CAPTURED: port-set membership, S sender pid, S/R/C chains, DISP inventory -> the runnable pass consumes the
   per-process budget before the waiting pass, and early records are overwritten. Missing != proof of absence.
   pid 27 = SpringBoard in this boot; v71 op 27 is therefore consistent with SB itself (not proven retroactively).
+- v78 CI SUCCESS: run 50983188190 (034121f8). Diagnostic build run 50985459906:
+  BOOT e3d788ce477a243058cd96beec6626e6d00edfad11a8cba44588f3227df61f55, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
+  Flashed BOOT-only ("BOOT upload successful"), rebooting. Capture plan: TWRP ~60 s after Apple logo.
