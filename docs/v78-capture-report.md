@@ -1,0 +1,49 @@
+# v78 capture: BackBoard / SpringBoard receive attribution
+
+Status: kernel v78 in CI; final capture pending. Not flashed at the time of writing.
+
+## Question
+
+Is BackBoard waiting for a message that nobody sends, or is a message sent but
+never reaching its consumer? The answer decides whether the next fix belongs in
+service initialization, Mach IPC, or userspace startup.
+
+## Evidence so far (each capture is a separate boot)
+
+| capture | raw pstore SHA-256 | proven | not captured |
+|---|---|---|---|
+| v71 | dcb38cd6… | lsd port 0xa03 (self), backboardd wq 5/1 | IPC port identity |
+| v75 | 517eb3f6… | SpringBoard pid 26 on own port 0x1f03; lsd 98; bb 57 | IPC, DISP (ring) |
+| v77a (budget 100) | 63c9ffc8… | v77 kernel ran (truncation markers) | every wait field |
+| v77b (budget 200) | 8b3230cd… | SpringBoard pid 27 on own port 0x1e03; pidmap 27→SpringBoard, 98→lsd | sets, IPC, DISP |
+| v78 | pending | | |
+
+## Proven
+
+- SpringBoard's blocked thread waits on a receive port that SpringBoard itself
+  owns, queue empty, across every capture where the field survived.
+- PID numbers shift by one between boots (SpringBoard 26 then 27), so PID 27 in
+  the v71 capture is consistent with SpringBoard itself; it is not proof and
+  not backboardd.
+- backboardd waits on a port SET (`WQT_PORT_SET`) and general queues
+  (`WQT_QUEUE`), plus turnstiles (`WQT_TURNSTILE`), not on a single port.
+- The v78 sampler gives each pass its own budget, so waiting records cannot be
+  starved by runnable backtraces; the DISP inventory is triggered by
+  SpringBoard's blocked receive instead of an early backboardd sample.
+
+## Unknown (not proof of absence)
+
+- Which process owns the port SpringBoard waits on *at the moment of the wait*
+  beyond the sampled fields, and whether a matching message was ever sent.
+- Whether backboardd ever sends the reply (`S` sender pid), whether it is
+  dequeued (`R`), and whether copyout succeeds (`C`).
+- GPU/display service counts from the DISP inventory.
+- LaunchServices seeding completion (userspace markers cannot appear in pstore).
+
+## Interpretation rules
+
+- Missing records mean the ring overwrote them or the budget truncated them,
+  never that the subsystem did nothing.
+- kmsg pointer is the only cross-stage identity; msgh_id is displayed but never
+  used alone to pair a request with a reply.
+- No lockscreen claim without physical UI evidence.
