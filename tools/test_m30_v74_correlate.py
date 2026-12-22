@@ -14,8 +14,8 @@ spec.loader.exec_module(corr)
 
 
 def run(text: str) -> str:
-    threads, ipc = corr.parse(text)
-    return corr.report(threads, ipc)
+    threads, ipc, sets = corr.parse(text)
+    return corr.report(threads, ipc, sets)
 
 
 def check(name: str, cond: bool, detail: str = ""):
@@ -54,6 +54,11 @@ def main():
     check("two sends on one port stay separate chains",
           r.count("`0x1`:") == 1 and r.count("`0x2`:") == 1)
     check("backboardd wait type reported", "backboardd has 1 sampled threads" in r)
+
+    r = run("XNU: SMP backboardd set 0x106 t4 n 2 q 0 empty-queues: 0x903/0 0x904/0\n")
+    check("port-set record parsed",
+          "backboardd t4 set 0x106: members 2, queued 0 (empty-queues)" in r)
+    check("cross-process name comparison warned", "task-local" in r)
 
     print("ALL M30 V74 CORRELATION TESTS PASS")
     return 0

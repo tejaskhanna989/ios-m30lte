@@ -55,6 +55,10 @@ def main():
     assert "frames = waiting ? 2 : 6;" in t
     assert t.index("task_unlock(task)") < t.index("m30_display_inventory();"), \
         "IOKit inventory must run after task_unlock"
+    # v80: gates cached at sampler start, visible beside blocked samples
+    assert "int m30_boot_ipc = -1;" in t and "int m30_boot_disp = -1;" in t
+    assert 'printf("M30 DIAG ipc=%d disp=%d budget=%u\\n", m30_boot_ipc,' in t
+    assert t.index('M30 DIAG ipc=') > t.index("task_unlock(task)")
     # v78: independent per-pass budget so runnable output cannot starve waits
     loop = t.index("for (int pass = 0; pass < 2; pass++)")
     assert loop < t.index("used = 0;", loop) < t.index("queue_iterate", loop)

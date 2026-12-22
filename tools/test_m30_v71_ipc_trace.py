@@ -52,9 +52,9 @@ def main():
     assert t.index("return mr;", final) > final
 
     # --- gating and bounding (gate absent/0 => no output, no behavior change)
-    assert 'PE_parse_boot_argn("m30ipc"' in added
+    assert "extern int m30_boot_ipc;" in added and "PE_parse_boot_argn" not in added
     assert "m30_ipc_trace_lines >= 60" in added
-    assert "m30_ipc_trace_on < 0" in added  # parsed once, then cached
+    assert "m30_boot_ipc != 1" in added  # cached at sampler start
     # ring-friendly: only the three investigated processes are traced
     assert "m30_ipc_trace_wanted()" in added
     assert '"SpringBoard"' in added and '"backboardd"' in added and '"lsd"' in added

@@ -30,6 +30,11 @@ SMP_RE = re.compile(
     r"(?: ev (?P<ev>0x[0-9a-f]+))?"
     r"(?: rcv (?P<rcv>0x[0-9a-f]+) q (?P<q>\d+) op (?P<op>-?\d+))?"
 )
+SET_RE = re.compile(
+    r"XNU: SMP (?P<proc>\S+) set (?P<name>0x[0-9a-f]+) t(?P<thr>\d+) n (?P<n>\d+)"
+    r" q (?P<q>\d+)(?P<kind> empty-queues| empty)?"
+    r":(?P<members>(?: 0x[0-9a-f]+/\d+)*)(?: \+(?P<more>\d+))?"
+)
 IPC_RE = re.compile(
     r"XNU: M30 IPC (?P<kind>[SRC]) id (?P<id>0x[0-9a-f]+) pid (?P<pid>-?\d+)"
     r" port (?P<port>0x[0-9a-f]+) q (?P<q>\d+) rc (?P<rc>-?\d+) mid (?P<mid>\d+)"
@@ -51,6 +56,18 @@ class Thread:
 
 
 @dataclass
+class PortSet:
+    proc: str
+    name: str
+    thr: int
+    n: int
+    q: int
+    kind: str
+    members: list[tuple[str, int]]
+    more: int
+
+
+@dataclass
 class Ipc:
     kind: str
     id: str
@@ -65,6 +82,7 @@ class Ipc:
 def parse(text: str):
     threads: list[Thread] = []
     ipc: list[Ipc] = []
+    sets: list[PortSet] = []
     for line in text.splitlines():
         m = SMP_RE.search(line)
         if m:
@@ -78,15 +96,25 @@ def parse(text: str):
                 rcv_owner=int(m.group("op")) if m.group("op") else None,
             ))
             continue
+        m = SET_RE.search(line)
+        if m:
+            sets.append(PortSet(
+                m.group("proc"), m.group("name"), int(m.group("thr")),
+                int(m.group("n")), int(m.group("q")), (m.group("kind") or "").strip(),
+                [tuple(x.split("/")) for x in m.group("members").split()] if m.group("members") else [],
+                int(m.group("more") or 0)))
+            continue
         m = IPC_RE.search(line)
         if m:
             ipc.append(Ipc(m.group("kind"), m.group("id"), int(m.group("pid")),
                            m.group("port"), int(m.group("q")), int(m.group("rc")),
                            int(m.group("mid")), len(ipc)))
-    return threads, ipc
+    return threads, ipc, sets
 
 
-def report(threads: list[Thread], ipc: list[Ipc]) -> str:
+def report(threads: list[Thread], ipc: list[Ipc],
+    sets: list[PortSet] | None = None) -> str:
+    sets = sets or []
     out = ["# M30 pstore correlation", ""]
 
     procs: dict[str, list[Thread]] = {}
@@ -105,6 +133,21 @@ def report(threads: list[Thread], ipc: list[Ipc]) -> str:
         out.append("")
     if not threads:
         out += ["No SMP thread records found.", ""]
+
+    out += ["## Port sets", ""]
+    if not sets:
+        out += ["No port-set records (not proof that no set was in use).", ""]
+    else:
+        for ps in sets:
+            mem = ", ".join(f"{n}/q{q}" for n, q in ps.members) + (
+                f" +{ps.more}" if ps.more else "")
+            out.append(f"- {ps.proc} t{ps.thr} set {ps.name}: members {ps.n}, "
+                       f"queued {ps.q}{(' (' + ps.kind + ')') if ps.kind else ''}"
+                       f"{(': ' + mem) if mem else ''}")
+        out += ["",
+                "Port names are task-local: a name in one process's record is not "
+                "comparable to the same-looking name in another process's record. "
+                "Only kmsg identity joins a send to its receive.", ""]
 
     out += ["## IPC chains", ""]
     if not ipc:

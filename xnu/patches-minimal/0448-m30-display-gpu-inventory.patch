@@ -37,9 +37,9 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
 +		"IOSurfaceRoot", "IOFramebuffer", "AppleDisplay", "IODisplay",
 +		"AGXAccelerator", "AppleMobileGPU", "IOGPU", "AppleCLCD2",
 +	};
-+	char v[8];
++	extern int m30_boot_disp; /* cached at sampler start (M30 v80) */
 +
-+	if (!PE_parse_boot_argn("m30disp", v, sizeof(v)) || v[0] != '1') {
++	if (m30_boot_disp != 1) {
 +		return;
 +	}
 +	/* One bounded line: the pmsg mirror drops records over ~231 bytes. */

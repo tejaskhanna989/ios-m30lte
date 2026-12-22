@@ -1,0 +1,21 @@
+diff --git a/bsd/dev/sweet_sample.c b/bsd/dev/sweet_sample.c
+--- a/bsd/dev/sweet_sample.c
++++ b/bsd/dev/sweet_sample.c
+@@ -76,6 +76,17 @@
+ 		return;
+ 	}
+ 	(void)PE_parse_boot_argn("m30smpbudget", &sweet_sample_budget, sizeof(sweet_sample_budget));
++	{
++		/* M30 v80: parse the diagnostic gates once, here, and cache them.
++		 * Parsing them late (at sample/send time) silently failed. */
++		extern int m30_boot_ipc, m30_boot_disp;
++		int on = 0;
++		m30_boot_ipc = PE_parse_boot_argn("m30ipc", &on, sizeof(on)) ? on : 0;
++		on = 0;
++		m30_boot_disp = PE_parse_boot_argn("m30disp", &on, sizeof(on)) ? on : 0;
++		printf("M30 DIAG ipc=%d disp=%d budget=%u\n", m30_boot_ipc,
++		    m30_boot_disp, sweet_sample_budget);
++	}
+ 	printf("SMP --- sampler start names=%s budget=%u\n", sweet_sample_names, sweet_sample_budget);
+ 	/* Short warm-up: the durable 4 MiB log keeps every sample, so sample
+ 	 * often from early boot to catch the point where threads stop. */

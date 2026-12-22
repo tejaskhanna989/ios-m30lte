@@ -14,8 +14,9 @@ def main():
 
     # gated on the M30 board and on a boot arg, default silent
     assert "ARM64_BOARD_CONFIG_M30LTE" in t
-    assert 'PE_parse_boot_argn("m30disp", v, sizeof(v))' in added
-    assert "v[0] != '1'" in added
+    assert "extern int m30_boot_disp;" in added
+    assert "m30_boot_disp != 1" in added
+    assert "PE_parse_boot_argn" not in added, "no late boot-arg parsing"
 
     # read-only: matching + counting only, no writes/device access
     assert "getMatchingServices" in added

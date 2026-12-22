@@ -12,7 +12,20 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1061,6 +1065,37 @@
+@@ -1053,6 +1057,12 @@
+  * never run while holding a task lock (console-lock inversion). */
+ static char sweet_sample_out[4096];
+ 
++/* M30 v80: cached boot-arg gates, set once at sampler start. */
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++int m30_boot_ipc = -1;
++int m30_boot_disp = -1;
++#endif
++
+ void sweet_sample_task(const char *name, int pid, task_t task);
+ 
+ void
+@@ -1061,6 +1071,37 @@
  	vm_map_t map = get_task_map(task);
  	uint64_t slide = 0;
  	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
@@ -50,7 +63,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	thread_t thread;
  	extern uint64_t mach_absolute_time(void);
  	vm_shared_region_t sr = vm_shared_region_get(task);
-@@ -1069,10 +1104,16 @@
+@@ -1069,10 +1110,16 @@
  		slide = sr->sr_slide;
  		vm_shared_region_deallocate(sr);
  	}
@@ -68,7 +81,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  		queue_iterate(&task->threads, thread, thread_t, task_threads) {
  			arm_saved_state_t *ss = find_user_regs(thread);
  			char line[SMP_LINE_MAX];
-@@ -1089,18 +1130,19 @@
+@@ -1089,18 +1136,19 @@
  			if ((pass == 0) == waiting) {
  				continue;   /* pass 0: runnable, pass 1: waiting */
  			}
@@ -92,7 +105,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			for (int i = 0; i < frames && fp != 0 && (fp & 7) == 0 && n < cap - 20; i++) {
  				uint64_t frame[2];
  				if (vm_map_read_user(map, fp, frame, sizeof(frame)) != KERN_SUCCESS) {
-@@ -1112,8 +1154,83 @@
+@@ -1112,8 +1160,83 @@
  				}
  				fp = frame[0];
  			}
@@ -176,7 +189,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			}
  			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
  				memcpy(sweet_sample_out + outn, line, n);
-@@ -1124,6 +1241,51 @@
+@@ -1124,6 +1247,51 @@
  		}
  	}
  	task_unlock(task);
@@ -228,7 +241,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (outn) {
  		printf("%s", sweet_sample_out);
  	}
-@@ -1131,8 +1293,26 @@
+@@ -1131,8 +1299,28 @@
  		printf("SMP %s waits %d\n", name, waits);
  	}
  	if (skipped) {
@@ -250,6 +263,8 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +	 */
 +	if (sb_blocked) {
 +		extern void m30_display_inventory(void);
++		printf("M30 DIAG ipc=%d disp=%d budget=%u\n", m30_boot_ipc,
++		    m30_boot_disp, budget);
 +		m30_display_inventory();
  	}
 +#endif
