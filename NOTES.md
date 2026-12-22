@@ -5456,3 +5456,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - v80 CI SUCCESS: run 50992218011 (b4007069). Diagnostic build run 50995081768:
   BOOT 6ccf054bdb2bcd73096ecb96ea417571abc61c0a13ace1b1baeea9b213a4b8f6, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
   Payload contains "M30 DIAG ipc=%d disp=%d budget=%u". Flashed BOOT-only ("BOOT upload successful"), rebooting.
+- v81 read-only driver inventory (docs/v81-driver-inventory-report.md), from v80 kernelcache Mach-O + ADT:
+  0 symbols for AGX/AppleMobileGPU/IOGPU/IOAccelerator/Mali; only GPU-adjacent kext id com.apple.iokit.IOSurface.
+  Custom shims: SweetFramebuffer (IOMobileFramebuffer), SweetSurface/IOCoreSurfaceRoot, SweetHID/AKS/AMFI/CPU/PRNG/WDT/HFS.
+  ADT has arm-io/disp0 (m30lte,display, 1080x2340) and m30lte-fbcon (0xec000000) only; no GPU/decon node.
+  Most likely: CAMetalContextCreate has no accelerator service to open (Mali-G71 has no Apple driver).
+  Confidence high for absence in kernel/ADT; medium that it is the sole lockscreen cause (IPC link unproven).
