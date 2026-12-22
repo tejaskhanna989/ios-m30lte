@@ -5423,3 +5423,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   cmdline verified: ... m30ipc=1 m30disp=1 m30smpbudget=100 (existing args preserved). Flashed BOOT-only
   2026-12-22, then device left download mode (booting). Note: upload line was cut by tail; success inferred from
   leaving download mode and to be confirmed by new-format records in the next pstore.
+- v77 first diagnostic capture (20261222-v77-pset, pstore SHA 63c9ffc8666fa771e55fd59e1233d27d173cd73a88a9a169adfc3c15edbf4180):
+  m30smpbudget=100 truncated every wait line (12 "truncated 1 lines to 100-byte budget"); zero wq/port/set/pidmap/IPC/DISP
+  records. The "truncated" marker proves the v77 kernel ran. Budget too small: port block needs n < cap-48.
+- Durable 4 MiB console ring unavailable this boot: last 1025 USERDATA blocks pulled read-only, header block all zero.
+  Also tools/m30lte-log.py expects "M30LTELOG" while patch 0047 writes "SWEETLOG" -> stale tool, nothing to decode.
+- Retry planned with m30smpbudget=200 and an earlier TWRP return (~1 min after Apple logo) so late DISP/port-set lines survive.
