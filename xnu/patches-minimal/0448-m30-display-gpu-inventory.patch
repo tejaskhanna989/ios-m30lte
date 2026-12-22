@@ -10,13 +10,13 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
  
  void
  IOKitInitializeTime( void )
-@@ -178,6 +180,49 @@
+@@ -178,6 +180,53 @@
  	gRootNub->configureDefaults();
  }
  
 +#if defined(ARM64_BOARD_CONFIG_M30LTE)
 +/*
-+ * M30 v73: read-only display/GPU inventory (boot-arg "m30disp=1").
++ * M30 v73/v76: read-only display/GPU inventory (boot-arg "m30disp=1").
 + *
 + * Enumerates the IOKit services that back Metal, the WindowServer and
 + * IOSurface.  A zero count for IOAccelerator / IOMobileFramebuffer /
@@ -24,8 +24,12 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
 + * service registration, not a Metal framework incompatibility: there is no
 + * Apple GPU driver for the Exynos 7904's Mali-G71.  Counts only, no device
 + * access, no state change.
++ *
++ * Called once from the process sampler when backboardd is sampled (after
++ * task_unlock): the early IOKit-matching call site was always overwritten in
++ * the 16 KiB pmsg ring.
 + */
-+static void
++void
 +m30_display_inventory(void)
 +{
 +	static const char * const classes[] = {
@@ -60,14 +64,3 @@ diff --git a/iokit/Kernel/IOStartIOKit.cpp b/iokit/Kernel/IOStartIOKit.cpp
  void
  StartIOKitMatching(void)
  {
-@@ -188,6 +233,10 @@
- 		panic("Failed to start IOService matching");
- 	}
- 
-+#if defined(ARM64_BOARD_CONFIG_M30LTE)
-+	m30_display_inventory();
-+#endif
-+
- #if !NO_KEXTD
- 	if (OSKext::iokitDaemonAvailable()) {
- 		/* Add a busy count to keep the registry busy until the IOKit daemon has

@@ -31,8 +31,15 @@ def main():
     # iterators/dictionaries released, no leak
     assert "it->release();" in added and "match->release();" in added
 
-    # runs after matching started, not before
-    assert t.index("Failed to start IOService matching") < t.index("m30_display_inventory();")
+    # v76: the helper is exposed and no longer called during early matching
+    assert "void\nm30_display_inventory(void)\n{" in added
+    assert "\nstatic void\nm30_display_inventory" not in added
+    assert "m30_display_inventory();" not in added
+    assert "M30 DISP done" in added, "explicit completion marker even with zero counts"
+    # the late, once-only call lives in the sampler patch
+    sampler = (ROOT / "xnu/patches-minimal/0446-m30-sampler-receive-port-diag.patch").read_text()
+    assert "m30_display_inventory();" in sampler
+    assert sampler.index("task_unlock(task)") < sampler.index("m30_display_inventory();")
 
     print("[PASS] 0448: gated, bounded, read-only GPU/display service inventory")
     print("ALL M30 V73 DISPLAY INVENTORY TESTS PASS")

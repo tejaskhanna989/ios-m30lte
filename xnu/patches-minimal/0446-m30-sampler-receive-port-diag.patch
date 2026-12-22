@@ -1,17 +1,18 @@
 diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -821,6 +821,9 @@
+@@ -821,6 +821,10 @@
  }
  
  #if defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
 +#include <ipc/ipc_mqueue.h>
 +#include <ipc/ipc_port.h>
++#include <ipc/ipc_pset.h>
 +#include <kern/waitq.h>
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1061,6 +1064,18 @@
+@@ -1061,6 +1065,36 @@
  	vm_map_t map = get_task_map(task);
  	uint64_t slide = 0;
  	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
@@ -20,6 +21,24 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +	 * process identity only after task_unlock, so no process-list lock is
 +	 * ever taken while inspecting IPC objects. Bounded and pass-local.
 +	 */
++	/* M30 v76: validate m30smpbudget (default 2000 stays unchanged). */
++	uint32_t budget = sweet_sample_budget;
++	if (budget < 64) {
++		budget = 64;
++	}
++	if (budget > sizeof(sweet_sample_out)) {
++		budget = sizeof(sweet_sample_out);
++	}
++	int truncated = 0;
++	/*
++	 * M30 v77: port-set waits are referenced under task_lock but traversed
++	 * only after task_unlock, so no IPC set lock is taken while holding a
++	 * task lock. Bounded.
++	 */
++	ipc_pset_t pend_pset[4];
++	mach_port_name_t pend_name[4];
++	int pend_tn[4];
++	int pend_n = 0;
 +	int owner_pids[8];
 +	int owner_n = 0;
 +	/* osfmk does not include bsd/sys/proc.h; other osfmk files declare these
@@ -30,7 +49,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	thread_t thread;
  	extern uint64_t mach_absolute_time(void);
  	vm_shared_region_t sr = vm_shared_region_get(task);
-@@ -1069,7 +1084,7 @@
+@@ -1069,7 +1103,7 @@
  		slide = sr->sr_slide;
  		vm_shared_region_deallocate(sr);
  	}
@@ -39,7 +58,28 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  
  	task_lock(task);
  	for (int pass = 0; pass < 2; pass++) {
-@@ -1112,6 +1127,61 @@
+@@ -1089,16 +1123,17 @@
+ 			if ((pass == 0) == waiting) {
+ 				continue;   /* pass 0: runnable, pass 1: waiting */
+ 			}
+-			if (used >= (int)sweet_sample_budget) {
++			if (used >= (int)budget) {
+ 				skipped++;
+ 				continue;
+ 			}
+-			cap = (int)sweet_sample_budget - used;
++			cap = (int)budget - used;
+ 			if (cap > SMP_LINE_MAX) {
+ 				cap = SMP_LINE_MAX;
+ 			}
+ 			fp = get_saved_state_fp(ss);
+-			n = snprintf(line, cap, "SMP %s t%d pc 0x%llx lr 0x%llx bt", name, tn++,
++			int tidx = tn++;
++			n = snprintf(line, cap, "SMP %s t%d pc 0x%llx lr 0x%llx bt", name, tidx,
+ 			    get_saved_state_pc(ss), get_saved_state_lr(ss));
+ 			frames = waiting ? 2 : 16;
+ 			for (int i = 0; i < frames && fp != 0 && (fp & 7) == 0 && n < cap - 20; i++) {
+@@ -1112,8 +1147,75 @@
  				}
  				fp = frame[0];
  			}
@@ -90,6 +130,17 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +						n += snprintf(line + n, cap - n,
 +						    " wq type %d ev 0x%llx", wqt,
 +						    (unsigned long long)thread->wait_event);
++						if (wqt == WQT_PORT_SET && wq.wqs_set != NULL &&
++						    pend_n < 4) {
++							ipc_pset_t ps = ips_from_waitq(wq);
++							if (ps != IPS_NULL && ips_active(ps)) {
++								ips_reference(ps);
++								pend_pset[pend_n] = ps;
++								pend_name[pend_n] = thread->ith_receiver_name;
++								pend_tn[pend_n] = tidx;
++								pend_n++;
++							}
++						}
 +					}
 +				}
 +			}
@@ -100,11 +151,44 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +			}
  			if (n >= cap) {
  				n = cap - 1;
++				truncated++;
  			}
-@@ -1124,6 +1194,16 @@
+ 			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
+ 				memcpy(sweet_sample_out + outn, line, n);
+@@ -1124,6 +1226,46 @@
  		}
  	}
  	task_unlock(task);
++	for (int i = 0; i < pend_n; i++) {
++		ipc_pset_t ps = pend_pset[i];
++		mach_port_name_t mem[6];
++		uint32_t mq[6];
++		int mc = 0, total = 0;
++
++		ips_mq_lock(ps);
++		waitq_set_foreach_member_locked(&ps->ips_wqset, ^(struct waitq *mwq){
++			ipc_port_t mp = ip_from_waitq(mwq);
++			if (mc < 6) {
++				mem[mc] = mp->ip_receiver_name;
++				mq[mc] = (uint32_t)mp->ip_messages.imq_msgcount;
++			}
++			total += (int)mp->ip_messages.imq_msgcount;
++			mc++;
++		});
++		ips_mq_unlock(ps);
++
++		printf("SMP %s set 0x%x t%d n %d q %d%s:", name, pend_name[i],
++		    pend_tn[i], mc, total,
++		    mc == 0 ? " empty" : (total == 0 ? " empty-queues" : ""));
++		for (int j = 0; j < mc && j < 6; j++) {
++			printf(" 0x%x/%u", mem[j], mq[j]);
++		}
++		if (mc > 6) {
++			printf(" +%d", mc - 6);
++		}
++		printf("\n");
++		ips_release(ps);
++	}
 +	for (int i = 0; i < owner_n; i++) {
 +		proc_t op = proc_find(owner_pids[i]);
 +		if (op != NULL) {
@@ -118,3 +202,34 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (outn) {
  		printf("%s", sweet_sample_out);
  	}
+@@ -1131,8 +1273,29 @@
+ 		printf("SMP %s waits %d\n", name, waits);
+ 	}
+ 	if (skipped) {
+-		printf("SMP %s skipped %d over %u-byte budget\n", name, skipped, sweet_sample_budget);
++		printf("SMP %s skipped %d over %u-byte budget\n", name, skipped, budget);
++	}
++	if (truncated) {
++		printf("SMP %s truncated %d lines to %u-byte budget\n", name,
++		    truncated, budget);
++	}
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	/*
++	 * M30 v76: the display inventory printed during early IOKit matching is
++	 * always overwritten in the 16 KiB ring. Run it late, exactly once, from
++	 * the backboardd sample -- after task_unlock, since IOKit may take its
++	 * own locks. The helper keeps the m30disp=1 gate and a zero count for
++	 * every class is still printed by its completion marker.
++	 */
++	if (strcmp(name, "backboardd") == 0) {
++		extern void m30_display_inventory(void);
++		static int m30_disp_done;
++		if (!m30_disp_done) {
++			m30_disp_done = 1;
++			m30_display_inventory();
++		}
+ 	}
++#endif
+ }
+ 
+ #endif /* ARM64_BOARD_CONFIG_SWEET || ARM64_BOARD_CONFIG_A5XELTE */

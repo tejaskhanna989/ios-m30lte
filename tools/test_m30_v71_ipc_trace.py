@@ -28,7 +28,10 @@ def main():
     assert "/* pre-send */" in added
     assert "uint32_t m30_mid = ikm_header(kmsg)->msgh_id;" in added
     assert t.index("m30_mid = ikm_header(kmsg)->msgh_id") < si
-    assert 'm30_ipc_trace("S", kmsg, -1, m30_pname, m30_q, error, m30_mid);' in added
+    assert 'm30_ipc_trace("S", kmsg, m30_spid, m30_pname, m30_q, error, m30_mid);' in added
+    # v77: sender pid captured before any IPC lock, not inside the locked path
+    assert "int m30_spid = task_pid(current_task());" in added
+    assert t.index("m30_spid = task_pid") < t.index("ipc_mqueue_send_locked")
 
     # --- DEQUEUE: exact state + wait result, guarded msgh_id read.
     assert 'm30_ipc_trace("R", self->ith_kmsg, -1, self->ith_receiver_name,' in added

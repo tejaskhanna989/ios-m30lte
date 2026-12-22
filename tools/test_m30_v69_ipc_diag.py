@@ -22,11 +22,15 @@ def main():
     assert "WQT_PORT" in t and "ip_from_waitq(wq.wq_q)" in t
     assert "ip_receiver_name" in t and "imq_msgcount" in t
     assert "proc_pid" in t and "task_get_proc_raw" in t, "must name the owning process"
-    assert "thread->ith_receiver_name" not in t, "v69 source must not be repeated unchanged"
+    # ith_receiver_name is only used to label a port set, not as the v69 wait source
+    assert "pend_name[pend_n] = thread->ith_receiver_name;" in t
+    assert t.count("thread->ith_receiver_name") == 1
     assert "rcv 0x%x q %u op %d" in t
     assert "wq type %d ev 0x%llx" in t, "non-port waitq must report type + raw wait event, never converted"
     assert "thread->wait_event" in t
-    assert "memcpy" not in t and "kmsg" not in t, "no payload dumping"
+    added = "\n".join(line[1:] for line in t.splitlines()
+                      if line.startswith("+") and not line.startswith("+++"))
+    assert "memcpy" not in added and "kmsg" not in added, "no payload dumping"
     assert "n < cap - 48" in t and "cap - n" in t, "bounded line"
     # v74: stable process identity and post-unlock owner resolution
     assert "get_task_uniqueid(task)" in t
@@ -39,6 +43,26 @@ def main():
     assert 'SMP pidmap %d %s uid 0x%llx' in t and 'SMP pidmap %d <gone>' in t
     assert t.index("task_unlock(task)") < t.index('printf("SMP pidmap'), \
         "owner resolution must happen after task_unlock (no process lock during IPC)"
+    # v76: validated SMP budget and an explicit truncation marker
+    assert "uint32_t budget = sweet_sample_budget;" in t
+    assert "if (budget < 64)" in t and "budget = sizeof(sweet_sample_out);" in t
+    assert "truncated++;" in t and 'truncated %d lines to %u-byte budget' in t
+    # v76: display inventory runs late, exactly once, after task_unlock
+    assert "extern void m30_display_inventory(void);" in t
+    assert 'strcmp(name, "backboardd")' in t
+    assert "static int m30_disp_done;" in t and "m30_disp_done = 1;" in t
+    assert t.index("task_unlock(task)") < t.index("m30_display_inventory();"), \
+        "IOKit inventory must run after task_unlock"
+    # v77: port-set membership referenced under lock, traversed after unlock
+    assert "waitq_set_foreach_member_locked" in t
+    assert "ips_reference(ps)" in t and "ips_release(ps)" in t
+    assert "ips_mq_lock(ps)" in t and "ips_mq_unlock(ps)" in t
+    assert "pend_pset[4]" in t and "mc < 6" in t, "bounded set/member output"
+    assert "empty-queues" in t and '" empty"' in t
+    assert t.index("task_unlock(task)") < t.index("ips_mq_lock(ps)"), \
+        "no IPC set lock while holding task_lock"
+    assert t.index("m30_display_inventory();") > t.index("sweet_sample_out", t.index("task_unlock(task)")), \
+        "inventory call is at the end of the sample"
     print("[PASS] 0446: waitq port/queue/owner + v74 pid attribution, bounded, no payload")
 
     c = CAP.read_text()
