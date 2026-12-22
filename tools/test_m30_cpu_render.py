@@ -63,7 +63,7 @@ def main():
     assert "m30c_checksum(" in dadded
     assert dadded.count("IOLog(") == 3, "stats + per-present + trace summaries, never per pixel"
     assert "stats presents" in dadded and "% 256" in dadded, "periodic evidence"
-    for c in ("sel4", "sel5", "sel6", "sel12", "swaps", "vsync arm", "vsync fire",
+    for c in ("sel4", "sel5", "sel6", "sel12", "swaps", "vsync arm", "fire %llu",
               "flush", "ticks %u", "dirty set", "clr", "present %llu"):
         assert c in dadded, c
     assert "count % fb->fFlushTicks" not in dadded, "cadence must not be changed"
