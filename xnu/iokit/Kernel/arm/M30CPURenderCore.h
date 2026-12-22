@@ -137,4 +137,55 @@ m30c_checksum(const uint32_t *buf, int w, int h, int64_t stride)
 	return hash;
 }
 
+
+/*
+ * Cumulative presentation accounting. Counters are unsigned 64-bit and wrap
+ * defined-ly; the retained geometry/stride/checksum describe the latest event.
+ */
+typedef struct {
+	uint64_t presents;      /* present() entries */
+	uint64_t surfaces;      /* surfaces received */
+	uint64_t rejected;      /* invalid surfaces / unsupported format */
+	uint64_t blits;         /* m30c_blit calls */
+	uint64_t layers;        /* layers actually composited */
+	uint64_t completed;     /* presentations finished */
+	uint32_t width, height; /* latest destination geometry */
+	uint32_t src_stride;    /* latest source stride, pixels */
+	uint32_t dst_stride;    /* latest destination stride, pixels */
+	uint64_t checksum;      /* XOR of composited layer checksums */
+} m30c_stats_t;
+
+static inline void
+m30c_stats_present(m30c_stats_t *st, int w, int h, int src_stride,
+    int dst_stride)
+{
+	st->presents++;
+	st->width = (uint32_t)w;
+	st->height = (uint32_t)h;
+	st->src_stride = (uint32_t)src_stride;
+	st->dst_stride = (uint32_t)dst_stride;
+}
+
+static inline void
+m30c_stats_rejected(m30c_stats_t *st)
+{
+	st->surfaces++;
+	st->rejected++;
+}
+
+static inline void
+m30c_stats_layer(m30c_stats_t *st, uint64_t checksum)
+{
+	st->surfaces++;
+	st->blits++;
+	st->layers++;
+	st->checksum ^= checksum;
+}
+
+static inline void
+m30c_stats_complete(m30c_stats_t *st)
+{
+	st->completed++;
+}
+
 #endif /* _M30_CPU_RENDER_CORE_H */

@@ -202,6 +202,28 @@ test_clipped_presentation(void)
 	    "presented buffer matches composed buffer");
 }
 
+static void
+test_counters(void)
+{
+	m30c_stats_t s = { 0 };
+	m30c_stats_present(&s, 1080, 2340, 1088, 1080);
+	m30c_stats_layer(&s, 0xabc);
+	m30c_stats_layer(&s, 0xdef);
+	m30c_stats_rejected(&s);
+	m30c_stats_complete(&s);
+	CHECK(s.presents == 1 && s.completed == 1, "present accounting");
+	CHECK(s.surfaces == 3, "surfaces = 2 layers + 1 rejected, got %llu",
+	    (unsigned long long)s.surfaces);
+	CHECK(s.layers == 2 && s.blits == 2, "layer/blit accounting");
+	CHECK(s.rejected == 1, "rejected accounting");
+	CHECK(s.checksum == (0xabc ^ 0xdef), "checksum XOR");
+	CHECK(s.width == 1080 && s.dst_stride == 1080 && s.src_stride == 1088,
+	    "latest geometry retained");
+	s.presents = ~0ULL;
+	m30c_stats_present(&s, 1, 2, 3, 4);
+	CHECK(s.presents == 0, "unsigned 64-bit counters wrap defined-ly");
+}
+
 int
 main(void)
 {
@@ -214,6 +236,7 @@ main(void)
 	test_overlapping_layers();
 	test_transparent_overlay();
 	test_clipped_presentation();
+	test_counters();
 	if (failures) {
 		printf("%d CPU RENDER TEST(S) FAILED\n", failures);
 		return 1;

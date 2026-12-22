@@ -61,7 +61,10 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 1, "one aggregate line, never per pixel"
+    assert dadded.count("IOLog(") == 2, "stats + per-present summary, never per pixel"
+    assert "stats presents" in dadded and "% 256" in dadded, "periodic evidence"
+    for c in ("s.surfaces", "s.rejected", "s.blits", "s.layers", "s.completed"):
+        assert f"m30c_stats" in dadded
     assert "for (" not in dadded, "no per-pixel loop in the diagnostic"
     print("ALL M30 V83 CPU RENDER HARNESS TESTS PASS")
     return 0
