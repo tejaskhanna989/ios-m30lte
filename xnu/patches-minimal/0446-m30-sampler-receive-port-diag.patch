@@ -12,7 +12,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  #include <vm/vm_shared_region.h>
  #include <arm/thread.h>
  #include <string.h>             /* strstr() used by m30 crash reason capture */
-@@ -1061,6 +1065,36 @@
+@@ -1061,6 +1065,37 @@
  	vm_map_t map = get_task_map(task);
  	uint64_t slide = 0;
  	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
@@ -39,6 +39,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +	mach_port_name_t pend_name[4];
 +	int pend_tn[4];
 +	int pend_n = 0;
++	int sb_blocked = 0; /* SpringBoard observed on a port/port-set receive */
 +	int owner_pids[8];
 +	int owner_n = 0;
 +	/* osfmk does not include bsd/sys/proc.h; other osfmk files declare these
@@ -49,7 +50,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	thread_t thread;
  	extern uint64_t mach_absolute_time(void);
  	vm_shared_region_t sr = vm_shared_region_get(task);
-@@ -1069,7 +1103,7 @@
+@@ -1069,10 +1104,16 @@
  		slide = sr->sr_slide;
  		vm_shared_region_deallocate(sr);
  	}
@@ -58,7 +59,16 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  
  	task_lock(task);
  	for (int pass = 0; pass < 2; pass++) {
-@@ -1089,16 +1123,17 @@
++		/*
++		 * M30 v78: each pass has its own budget, so runnable output
++		 * (16 frames per thread) can never exhaust the waiting pass and
++		 * starve the port/port-set/pidmap evidence.
++		 */
++		used = 0;
+ 		queue_iterate(&task->threads, thread, thread_t, task_threads) {
+ 			arm_saved_state_t *ss = find_user_regs(thread);
+ 			char line[SMP_LINE_MAX];
+@@ -1089,16 +1130,17 @@
  			if ((pass == 0) == waiting) {
  				continue;   /* pass 0: runnable, pass 1: waiting */
  			}
@@ -79,7 +89,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			    get_saved_state_pc(ss), get_saved_state_lr(ss));
  			frames = waiting ? 2 : 16;
  			for (int i = 0; i < frames && fp != 0 && (fp & 7) == 0 && n < cap - 20; i++) {
-@@ -1112,8 +1147,75 @@
+@@ -1112,8 +1154,83 @@
  				}
  				fp = frame[0];
  			}
@@ -102,6 +112,9 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +					int wqt = waitq_type(wq);
 +					if (wqt == WQT_PORT) {
 +						ipc_port_t p = ip_from_waitq(wq.wq_q);
++						if (strcmp(name, "SpringBoard") == 0) {
++							sb_blocked = 1;
++						}
 +						int opid = -1;
 +						ipc_space_t sp = p->ip_receiver;
 +						if (sp != IS_NULL && sp->is_task != TASK_NULL) {
@@ -130,6 +143,11 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +						n += snprintf(line + n, cap - n,
 +						    " wq type %d ev 0x%llx", wqt,
 +						    (unsigned long long)thread->wait_event);
++						if (wqt == WQT_PORT_SET) {
++							if (strcmp(name, "SpringBoard") == 0) {
++								sb_blocked = 1;
++							}
++						}
 +						if (wqt == WQT_PORT_SET && wq.wqs_set != NULL &&
 +						    pend_n < 4) {
 +							ipc_pset_t ps = ips_from_waitq(wq);
@@ -155,7 +173,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			}
  			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
  				memcpy(sweet_sample_out + outn, line, n);
-@@ -1124,6 +1226,51 @@
+@@ -1124,6 +1241,51 @@
  		}
  	}
  	task_unlock(task);
@@ -207,7 +225,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (outn) {
  		printf("%s", sweet_sample_out);
  	}
-@@ -1131,8 +1278,29 @@
+@@ -1131,8 +1293,29 @@
  		printf("SMP %s waits %d\n", name, waits);
  	}
  	if (skipped) {
@@ -221,12 +239,12 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +#if defined(ARM64_BOARD_CONFIG_M30LTE)
 +	/*
 +	 * M30 v76: the display inventory printed during early IOKit matching is
-+	 * always overwritten in the 16 KiB ring. Run it late, exactly once, from
-+	 * the backboardd sample -- after task_unlock, since IOKit may take its
-+	 * own locks. The helper keeps the m30disp=1 gate and a zero count for
++	 * always overwritten in the 16 KiB ring. Run it late, exactly once, when
++	 * SpringBoard is actually blocked on a receive -- after task_unlock,
++	 * since IOKit may take its own locks. The helper keeps the m30disp=1 gate and a zero count for
 +	 * every class is still printed by its completion marker.
 +	 */
-+	if (strcmp(name, "backboardd") == 0) {
++	if (sb_blocked) {
 +		extern void m30_display_inventory(void);
 +		static int m30_disp_done;
 +		if (!m30_disp_done) {

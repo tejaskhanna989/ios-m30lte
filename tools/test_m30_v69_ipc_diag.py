@@ -49,10 +49,16 @@ def main():
     assert "truncated++;" in t and 'truncated %d lines to %u-byte budget' in t
     # v76: display inventory runs late, exactly once, after task_unlock
     assert "extern void m30_display_inventory(void);" in t
-    assert 'strcmp(name, "backboardd")' in t
     assert "static int m30_disp_done;" in t and "m30_disp_done = 1;" in t
     assert t.index("task_unlock(task)") < t.index("m30_display_inventory();"), \
         "IOKit inventory must run after task_unlock"
+    # v78: independent per-pass budget so runnable output cannot starve waits
+    loop = t.index("for (int pass = 0; pass < 2; pass++)")
+    assert loop < t.index("used = 0;", loop) < t.index("queue_iterate", loop)
+    # v78: the inventory follows SpringBoard's blocked receive, once
+    assert "int sb_blocked = 0;" in t
+    assert t.count('strcmp(name, "SpringBoard")') == 2  # port and port-set
+    assert "if (sb_blocked) {" in t and 'strcmp(name, "backboardd")' not in t
     # v77: port-set membership referenced under lock, traversed after unlock
     assert "waitq_set_foreach_member_locked" in t
     assert "ips_reference(ps)" in t and "ips_release(ps)" in t
