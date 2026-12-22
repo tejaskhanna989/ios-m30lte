@@ -5462,3 +5462,10 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   ADT has arm-io/disp0 (m30lte,display, 1080x2340) and m30lte-fbcon (0xec000000) only; no GPU/decon node.
   Most likely: CAMetalContextCreate has no accelerator service to open (Mali-G71 has no Apple driver).
   Confidence high for absence in kernel/ADT; medium that it is the sole lockscreen cause (IPC link unproven).
+- v82 Mali-G71 feasibility report (docs/v82-mali-g71-feasibility-report.md), read-only:
+  from Samsung exynos7904 tree (branch 11): GPU 0x11500000/0x5000, IRQ 158 GPU/159 JOB/160 MMU,
+  pd_g3d @0x11c840a0 (cal 0xB1380004), ACPM G3D DVFS + AGPU_QCH gate, PMU status 0x40A4 mask 0xF,
+  min 343 MHz, DVFS to 1.3 GHz, max 845 MHz; no GPU SMMU. Display: DECON 0x14860000 IRQ 112-115,
+  DSIM 0x14870000 IRQ 125, DPP 0x148B1000-4000, sysmmu_dpu 0x148C0000, pd_dispaud 0x11c84020.
+  Conclusion: framebuffer-only cannot bring up CA; Metal is required; full path needs Exynos PMU/clk
+  driver, Mali kbase port, IOAccelerator ABI, and a Metal userspace driver (huge, uncertain).
