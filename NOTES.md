@@ -5489,3 +5489,8 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   surfaces, layers, invalid, rejected, composed px, XOR presentation checksum, dst geometry/stride (<16 lines).
   CI SUCCESS run 51006762209 (e275155a). BOOT 8934184c4e4918a54359b110dd1c53ab30638775d6ea0825c9f5811d7f2a6595
   flashed BOOT-only ("BOOT upload successful"), rebooting. Awaiting pstore capture.
+- v85 capture (20261222-v85-pset, raw pstore SHA 6feed9d01bf47f2b88adf55b846b2f4e7bc7fe0a9b8992ad6c80fee0f0a32755):
+  "SWEET FB: display on" and backboardd IOMobileFramebuffer selectors logged (sel 12, 79, 6, 27 in 3084 B,
+  17 out 3084 B, 84, 50...), so backboardd is actively driving the framebuffer user client.
+  NO "SWEET FB: present" and NO "SWEET FB: swap" lines survived the 16 KiB ring.
+  Cannot yet distinguish "present() never called" from "lines overwritten"; pstore clean=False (wrapped).
