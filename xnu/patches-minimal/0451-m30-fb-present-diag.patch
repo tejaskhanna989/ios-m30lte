@@ -7,7 +7,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
 +/* M30 v87: cumulative submission-path counters, reported periodically. */
 +static struct {
-+	uint64_t calls, sel[128], swaps;
++	uint64_t calls, reports, sel[128], swaps;
 +	uint64_t vsync_arm, vsync_fire, flush_true;
 +	uint64_t dirty_set, dirty_clear;
 +} sweet_trace;
@@ -145,7 +145,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +653,19 @@
+@@ -593,6 +653,24 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -153,7 +153,12 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		sweet_trace.sel[selector]++;
 +	}
 +	sweet_trace.calls++;
-+	if (sweet_trace.calls == 1 || (sweet_trace.calls % 256) == 0) {
++	/* Report densely enough to survive the 16 KiB ring: first call, every
++	 * 32 calls, and on the swap selectors (bounded overall). */
++	if ((sweet_trace.calls == 1 || (sweet_trace.calls % 32) == 0 ||
++	    selector == 4 || selector == 5 || selector == 6) &&
++	    sweet_trace.reports < 128) {
++		sweet_trace.reports++;
 +		IOLog("SWEET FB: trace calls %llu sel4 %llu sel5 %llu sel6 %llu sel12 %llu swaps %llu vsync arm %llu fire %llu flush %llu ticks %u dirty set %llu clr %llu present %llu\n",
 +		    sweet_trace.calls, sweet_trace.sel[4], sweet_trace.sel[5],
 +		    sweet_trace.sel[6], sweet_trace.sel[12], sweet_trace.swaps,
@@ -165,7 +170,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +733,7 @@
+@@ -660,6 +738,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */
