@@ -5417,3 +5417,9 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   backboardd waits wq type 5 (WQT_PORT_SET) and 1 (WQT_QUEUE), not a single-port receive.
   PID 27 from v71 is NOT identifiable (pids differ per boot, no table in that capture) -> UNKNOWN.
   No M30 IPC / M30 DISP records survived: 16 KiB ring + global trace cap. Ring limitation, not proof.
+- v77 CI SUCCESS: run 50976234165 (76e685e6). Kernel c0ca9e09c54de4d73f58c02d34dfaa09c7674489a614b52691157265d9d92123,
+  BOOT 281ddc96e7768099ca09028520be0161881cbef2828a9b87ba0cf58708cac2cd.
+- v77 diagnostic build: run 50978920481, BOOT 4a282112b5cc91f29d0b7225a452f2922f87840a74d52005d9bbe5c6b45c65aa,
+  cmdline verified: ... m30ipc=1 m30disp=1 m30smpbudget=100 (existing args preserved). Flashed BOOT-only
+  2026-12-22, then device left download mode (booting). Note: upload line was cut by tail; success inferred from
+  leaving download mode and to be confirmed by new-format records in the next pstore.
