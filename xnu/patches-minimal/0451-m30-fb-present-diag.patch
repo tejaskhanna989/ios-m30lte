@@ -175,7 +175,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +668,40 @@
+@@ -593,6 +668,41 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -197,26 +197,27 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	    sweet_trace.reports < 128) {
 +		sweet_trace.reports++;
 +		sweet_trace.seq++;
-+		IOLog("SWEET FB: trace #%llu %s calls %llu sel3 %llu sel4 %llu sel5 %llu sel6 %llu sel12 %llu sel17 %llu in %lld out %lld sel27 %llu in %lld out %lld sel50 %llu sel79 %llu sel84 %llu swaps %llu vsync arm %llu fire %llu flush %llu ticks %u dirty set %llu clr %llu present %llu cb entry %llu locked %llu arm tries %llu lock waits %llu avg %llu max %llu\n",
++		IOLog("SWEET FB: trace #%llu %s sel calls %llu 3:%llu 4:%llu 5:%llu 6:%llu 12:%llu 17:%llu(in %lld out %lld) 27:%llu(in %lld out %lld) 50:%llu 79:%llu 84:%llu swaps %llu dirty %llu/%llu flush %llu ticks %u present %llu\n",
 +		    sweet_trace.seq, sweet_trace.calls == 1 ? "first" : "cumulative",
 +		    sweet_trace.calls, sweet_trace.sel[3], sweet_trace.sel[4],
 +		    sweet_trace.sel[5], sweet_trace.sel[6], sweet_trace.sel[12],
 +		    sweet_trace.sel[17], sweet_trace.in17, sweet_trace.out17,
 +		    sweet_trace.sel[27], sweet_trace.in27, sweet_trace.out27,
 +		    sweet_trace.sel[50], sweet_trace.sel[79], sweet_trace.sel[84],
-+		    sweet_trace.swaps, sweet_trace.vsync_arm,
-+		    sweet_trace.vsync_fire, sweet_trace.flush_true,
-+		    fFB ? fFB->fFlushTicks : 0, sweet_trace.dirty_set,
-+		    sweet_trace.dirty_clear, sweet_fb_stats.presents,
-+		    sweet_trace.cb_entry, sweet_trace.cb_locked,
++		    sweet_trace.swaps, sweet_trace.dirty_set, sweet_trace.dirty_clear,
++		    sweet_trace.flush_true, fFB ? fFB->fFlushTicks : 0,
++		    sweet_fb_stats.presents);
++		IOLog("SWEET FB: trace #%llu cb entry %llu locked %llu arm tries %llu lock waits %llu ticks %llu avg %llu max %llu\n",
++		    sweet_trace.seq, sweet_trace.cb_entry, sweet_trace.cb_locked,
 +		    sweet_trace.arm_attempt, sweet_trace.lock_waits,
++		    sweet_trace.lock_ticks,
 +		    sweet_trace.lock_waits ? sweet_trace.lock_ticks / sweet_trace.lock_waits : 0,
 +		    sweet_trace.lock_max);
 +	}
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +769,7 @@
+@@ -660,6 +770,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */
