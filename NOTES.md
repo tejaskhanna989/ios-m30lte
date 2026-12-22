@@ -5453,3 +5453,6 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   unlike m30smpbudget which is parsed at sampler start and demonstrably works; if boot args are unavailable
   late, both gates stay off. Kernel artifact does contain the M30 DISP / M30 IPC strings.
   Candidate fix: parse the gates early in sweet_sample_thread and export cached flags.
+- v80 CI SUCCESS: run 50992218011 (b4007069). Diagnostic build run 50995081768:
+  BOOT 6ccf054bdb2bcd73096ecb96ea417571abc61c0a13ace1b1baeea9b213a4b8f6, cmdline m30ipc=1 m30disp=1 m30smpbudget=200.
+  Payload contains "M30 DIAG ipc=%d disp=%d budget=%u". Flashed BOOT-only ("BOOT upload successful"), rebooting.
