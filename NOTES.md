@@ -5484,3 +5484,8 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   layers now blend; stride in pixels (bpe 4); geometry/ownership validation kept. Host tests extended:
   overlapping layers, fully transparent overlay, edge clipping without row wrap, presentation checksum match.
   No device writes, no BOOT flash this round.
+- v85: v84 CI failed because M30CPURenderCore.h was not in the dxb buildtree (only in repo). Fixed by folding the
+  header creation into patch 0450 (verified byte-identical install). 0451 adds bounded present() diagnostics:
+  surfaces, layers, invalid, rejected, composed px, XOR presentation checksum, dst geometry/stride (<16 lines).
+  CI SUCCESS run 51006762209 (e275155a). BOOT 8934184c4e4918a54359b110dd1c53ab30638775d6ea0825c9f5811d7f2a6595
+  flashed BOOT-only ("BOOT upload successful"), rebooting. Awaiting pstore capture.
