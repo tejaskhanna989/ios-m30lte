@@ -5429,3 +5429,6 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Durable 4 MiB console ring unavailable this boot: last 1025 USERDATA blocks pulled read-only, header block all zero.
   Also tools/m30lte-log.py expects "M30LTELOG" while patch 0047 writes "SWEETLOG" -> stale tool, nothing to decode.
 - Retry planned with m30smpbudget=200 and an earlier TWRP return (~1 min after Apple logo) so late DISP/port-set lines survive.
+- v77 diagnostic retry: run 50981861759, BOOT de3b86152598d0a02133fc9293be3c5033dcb33c1288dcaed2ca867d3b53bb62,
+  cmdline m30ipc=1 m30disp=1 m30smpbudget=200. Flashed BOOT-only; "BOOT upload successful"; rebooting.
+  Capture plan (agreed with ChatGPT): return to TWRP ~60 s after the Apple logo, pull pstore at once.
