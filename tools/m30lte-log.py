@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode the M30LTE persistent console log (kernel patch 0047).
+"""Decode the M30LTE persistent console log (kernel patch 0047, magic SWEETLOG).
 
   m30-log.py AREA.bin [OUT.txt]
 
@@ -12,8 +12,8 @@ import struct, sys
 
 data = open(sys.argv[1], 'rb').read()
 magic, version, size, total, seq = struct.unpack_from('<8sIIQQ', data, 0)
-if magic != b'M30LTELOG':
-    sys.exit('no M30LTELOG header (log never flushed, or wrong area)')
+if magic not in (b'SWEETLOG', b'M30LTELOG'):
+    sys.exit('no SWEETLOG/M30LTELOG header (log never flushed, or wrong area)')
 ring = data[4096:4096 + size]
 if total <= size:
     text = ring[:total]
