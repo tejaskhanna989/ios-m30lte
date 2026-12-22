@@ -64,7 +64,9 @@ def main():
     assert dadded.count("IOLog(") == 3, "stats + per-present + trace summaries, never per pixel"
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
-    for c in ("sel4", "sel5", "sel6", "sel12", "swaps", "vsync arm", "fire %llu",
+    for c in ("trace #%llu %s", "sel3 %llu", "sel17 %llu in %lld out %lld",
+              "sel27 %llu in %lld out %lld", "sel50 %llu", "sel79 %llu",
+              "sel84 %llu", "sel4", "sel5", "sel6", "sel12", "swaps", "vsync arm", "fire %llu",
               "flush", "ticks %u", "dirty set", "clr", "present %llu"):
         assert c in dadded, c
     assert "count % fb->fFlushTicks" not in dadded, "cadence must not be changed"

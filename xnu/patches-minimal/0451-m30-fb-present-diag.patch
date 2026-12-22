@@ -1,13 +1,14 @@
 diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
 --- a/iokit/Kernel/arm/SweetFramebuffer.cpp
 +++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
-@@ -37,6 +37,14 @@
+@@ -37,6 +37,15 @@
  #include "SweetSurface.h"
  #include "M30CPURenderCore.h"
  
 +/* M30 v87: cumulative submission-path counters, reported periodically. */
 +static struct {
-+	uint64_t calls, reports, sel[128], swaps;
++	uint64_t calls, reports, seq, sel[128], swaps;
++	int64_t in17, out17, in27, out27;
 +	uint64_t vsync_arm, vsync_fire, flush_true;
 +	uint64_t dirty_set, dirty_clear;
 +} sweet_trace;
@@ -16,7 +17,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  extern "C" int sweet_console_muted;     /* osfmk/console/serial_console.c */
  
  #if defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
-@@ -300,16 +308,22 @@
+@@ -300,16 +309,22 @@
  				}
  			}
  		}
@@ -40,7 +41,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		}
  	}
  	IOLockUnlock(fb->fLock);
-@@ -352,6 +366,7 @@
+@@ -352,6 +367,7 @@
  		fb->fPerfWindowStart = finished;
  	}
  #endif
@@ -48,7 +49,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	sender->setTimeoutUS(SWEET_FB_VSYNC_US);
  }
  
-@@ -383,6 +398,8 @@
+@@ -383,6 +399,8 @@
  }
  
  static uint32_t sweet_fb_swaps_logged;
@@ -57,7 +58,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  static uint64_t sweet_fb_swap_count;
  
  /* Copy each enabled layer's surface into the panel memory (no scaling). */
-@@ -398,6 +415,8 @@
+@@ -398,6 +416,8 @@
  	IOLockLock(fLock);
  	memcpy(fPending, rec, SWEET_FB_SWAP_REC_SIZE);
  	fDirty = true;
@@ -66,7 +67,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +429,12 @@
+@@ -410,6 +430,12 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -79,7 +80,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +461,7 @@
+@@ -436,6 +462,7 @@
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
@@ -87,7 +88,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		SweetSurface *s = sweet_surface_copy(id);
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +471,10 @@
+@@ -445,6 +472,10 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -98,7 +99,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +521,10 @@
+@@ -491,6 +522,10 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
@@ -109,7 +110,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (src != 0 && bpe == 4) {
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +542,35 @@
+@@ -508,9 +543,35 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
@@ -145,7 +146,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +653,24 @@
+@@ -593,6 +654,36 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -153,24 +154,36 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		sweet_trace.sel[selector]++;
 +	}
 +	sweet_trace.calls++;
++	if (selector == 17) {
++		sweet_trace.in17 = args->structureInputSize;
++		sweet_trace.out17 = args->structureOutputSize;
++	} else if (selector == 27) {
++		sweet_trace.in27 = args->structureInputSize;
++		sweet_trace.out27 = args->structureOutputSize;
++	}
 +	/* Report densely enough to survive the 16 KiB ring: first call, every
 +	 * 32 calls, and on the swap selectors (bounded overall). */
 +	if ((sweet_trace.calls == 1 || (sweet_trace.calls % 32) == 0 ||
 +	    selector == 4 || selector == 5 || selector == 6) &&
 +	    sweet_trace.reports < 128) {
 +		sweet_trace.reports++;
-+		IOLog("SWEET FB: trace calls %llu sel4 %llu sel5 %llu sel6 %llu sel12 %llu swaps %llu vsync arm %llu fire %llu flush %llu ticks %u dirty set %llu clr %llu present %llu\n",
-+		    sweet_trace.calls, sweet_trace.sel[4], sweet_trace.sel[5],
-+		    sweet_trace.sel[6], sweet_trace.sel[12], sweet_trace.swaps,
-+		    sweet_trace.vsync_arm, sweet_trace.vsync_fire,
-+		    sweet_trace.flush_true, fFB ? fFB->fFlushTicks : 0,
-+		    sweet_trace.dirty_set, sweet_trace.dirty_clear,
-+		    sweet_fb_stats.presents);
++		sweet_trace.seq++;
++		IOLog("SWEET FB: trace #%llu %s calls %llu sel3 %llu sel4 %llu sel5 %llu sel6 %llu sel12 %llu sel17 %llu in %lld out %lld sel27 %llu in %lld out %lld sel50 %llu sel79 %llu sel84 %llu swaps %llu vsync arm %llu fire %llu flush %llu ticks %u dirty set %llu clr %llu present %llu\n",
++		    sweet_trace.seq, sweet_trace.calls == 1 ? "first" : "cumulative",
++		    sweet_trace.calls, sweet_trace.sel[3], sweet_trace.sel[4],
++		    sweet_trace.sel[5], sweet_trace.sel[6], sweet_trace.sel[12],
++		    sweet_trace.sel[17], sweet_trace.in17, sweet_trace.out17,
++		    sweet_trace.sel[27], sweet_trace.in27, sweet_trace.out27,
++		    sweet_trace.sel[50], sweet_trace.sel[79], sweet_trace.sel[84],
++		    sweet_trace.swaps, sweet_trace.vsync_arm,
++		    sweet_trace.vsync_fire, sweet_trace.flush_true,
++		    fFB ? fFB->fFlushTicks : 0, sweet_trace.dirty_set,
++		    sweet_trace.dirty_clear, sweet_fb_stats.presents);
 +	}
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +738,7 @@
+@@ -660,6 +751,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */
