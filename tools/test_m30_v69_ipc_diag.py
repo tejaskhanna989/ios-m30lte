@@ -57,7 +57,7 @@ def main():
     assert "waitq_set_foreach_member_locked" in t
     assert "ips_reference(ps)" in t and "ips_release(ps)" in t
     assert "ips_mq_lock(ps)" in t and "ips_mq_unlock(ps)" in t
-    assert "pend_pset[4]" in t and "mc < 6" in t, "bounded set/member output"
+    assert "pend_pset[4]" in t and "ip->n < 6" in t, "bounded set/member output"
     assert "empty-queues" in t and '" empty"' in t
     assert t.index("task_unlock(task)") < t.index("ips_mq_lock(ps)"), \
         "no IPC set lock while holding task_lock"

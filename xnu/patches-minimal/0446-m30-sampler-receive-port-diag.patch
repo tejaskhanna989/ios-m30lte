@@ -155,36 +155,41 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  			}
  			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
  				memcpy(sweet_sample_out + outn, line, n);
-@@ -1124,6 +1226,46 @@
+@@ -1124,6 +1226,51 @@
  		}
  	}
  	task_unlock(task);
 +	for (int i = 0; i < pend_n; i++) {
 +		ipc_pset_t ps = pend_pset[i];
-+		mach_port_name_t mem[6];
-+		uint32_t mq[6];
-+		int mc = 0, total = 0;
++		/* Blocks cannot capture arrays; accumulate through a pointer. */
++		struct m30_set_info {
++			int n;
++			int q;
++			mach_port_name_t name[6];
++			uint32_t depth[6];
++		} info = { };
++		struct m30_set_info *ip = &info;
 +
 +		ips_mq_lock(ps);
 +		waitq_set_foreach_member_locked(&ps->ips_wqset, ^(struct waitq *mwq){
 +			ipc_port_t mp = ip_from_waitq(mwq);
-+			if (mc < 6) {
-+				mem[mc] = mp->ip_receiver_name;
-+				mq[mc] = (uint32_t)mp->ip_messages.imq_msgcount;
++			if (ip->n < 6) {
++				ip->name[ip->n] = mp->ip_receiver_name;
++				ip->depth[ip->n] = (uint32_t)mp->ip_messages.imq_msgcount;
 +			}
-+			total += (int)mp->ip_messages.imq_msgcount;
-+			mc++;
++			ip->q += (int)mp->ip_messages.imq_msgcount;
++			ip->n++;
 +		});
 +		ips_mq_unlock(ps);
 +
 +		printf("SMP %s set 0x%x t%d n %d q %d%s:", name, pend_name[i],
-+		    pend_tn[i], mc, total,
-+		    mc == 0 ? " empty" : (total == 0 ? " empty-queues" : ""));
-+		for (int j = 0; j < mc && j < 6; j++) {
-+			printf(" 0x%x/%u", mem[j], mq[j]);
++		    pend_tn[i], info.n, info.q,
++		    info.n == 0 ? " empty" : (info.q == 0 ? " empty-queues" : ""));
++		for (int j = 0; j < info.n && j < 6; j++) {
++			printf(" 0x%x/%u", info.name[j], info.depth[j]);
 +		}
-+		if (mc > 6) {
-+			printf(" +%d", mc - 6);
++		if (info.n > 6) {
++			printf(" +%d", info.n - 6);
 +		}
 +		printf("\n");
 +		ips_release(ps);
@@ -202,7 +207,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (outn) {
  		printf("%s", sweet_sample_out);
  	}
-@@ -1131,8 +1273,29 @@
+@@ -1131,8 +1278,29 @@
  		printf("SMP %s waits %d\n", name, waits);
  	}
  	if (skipped) {
