@@ -148,7 +148,7 @@ def main():
     # --- cross-file contract: everything 0451 reads is defined ----------
     referenced = set(re.findall(
         r"extern\s+[^;]*?\b(m30_(?:tes|tc|at)_\w+)[^;]*;", fb))
-    referenced -= {"m30_tc_snapshot"}   # the report helper, not a counter
+    referenced -= {"m30_tc_snapshot", "m30_tc_snapshot_try"}   # the report helper, not a counter
     assert referenced, "0451 must reference the published counters"
     defined = set(re.findall(r"^(?:uint64_t|int64_t)\s+(m30_\w+)\s*\[",
                              tes + "\n" + tc + "\n" + at, re.MULTILINE))
@@ -185,6 +185,21 @@ def main():
         for p in (P_FB, P_TES, P_TC, P_AT):
             subprocess.run([patch, "-p1", "--dry-run", "-s", "-i", str(p)],
                            cwd=tree, check=True)
+
+    # --- v94b: independent watchdog report ----------------------------
+    for c in ("SWEET WD #%llu now %llu sel %llu cb %llu done %llu dirty "
+              "%llu/%llu flush %llu present %llu intr %llu exp %llu",
+              "SWEET WD #%llu armq %llu eq %llu go %llu soft %llu hard %llu "
+              "edl %llu late %llu infl %llu since %llu pend %llu dl %llu "
+              "tail %llu run %llu fin %llu"):
+        assert c in fb, c
+    for c in ("thread_call_allocate_with_options(&sweet_wd_action",
+              "THREAD_CALL_PRIORITY_HIGH", "THREAD_CALL_OPTIONS_ONCE",
+              "SWEET_WD_MAX_TICKS", "SWEET_WD_MAX_CHANGES",
+              "sweet_wd_ticks % 30", "thread_call_enter_delayed(sweet_wd_call",
+              "sweet_wd_call != NULL"):
+        assert c in fb, c
+    assert "fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);\n+\tsweet_wd_start();" in P_FB.read_text()
 
     print("[PASS] 0452/0453/0454: bounded, payload-free counters; no hot-path logging")
     print("[PASS] 0451: reports timer/callout fields in bounded records")

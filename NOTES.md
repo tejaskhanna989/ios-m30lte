@@ -5564,3 +5564,38 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   The naive brace depth at `switch (selector)` now equals the 0450 base (2).
 - Host suites re-run: test_m30_callout_snapshot.py, test_m30_v93_timer_callout.py,
   test_m30_cpu_render.py, test_m30_v68_pstore.py all PASS.
+
+## v94b locked-snapshot capture: tick rate and stall reconciliation (2026-12-23)
+- Capture validation/physical-boot-test/20261223-v94b-pset, raw SHA c6b91f3a..., BOOT 29d9973d... (340b4986).
+- Tick frequency = 62.5 MHz (16 ns/tick). Derivation: _arm_delayed_call_timer's
+  hard-soft leeway is 62500 ticks in every report; for a kernel callout
+  timer_call_slop() takes the kernel coalescing max, timer_coalesce_kt_ns_max =
+  1 ms (timer_call.c:266-275, 1903-1925), so 62500 ticks = 1 ms. Cross-check:
+  SWEET_FB_VSYNC_US 16667 => 1041687 ticks; the observed soft-deadline step per
+  vsync callback is ~1.10 M ticks (~17.6 ms), i.e. the interval plus ~0.9 ms
+  of callback/scheduling time. A 24/26 MHz timebase would imply a 42-46 ms
+  vsync period, inconsistent with the cheap early callback.
+- The v94b capture does NOT prove a missed expiry. The outstanding callout at
+  #4-#8 is soft 4397641969 hard 4397704469. #8 now 4397645747 is 3778 ticks
+  (60 us) past soft but 58722 ticks (940 us) BEFORE hard; reports #4-#8 span
+  only 683959 ticks (10.9 ms). Reports ceased at sel 29 because externalMethod
+  stopped, not because the deadline was missed.
+- Earlier "frozen cb_entry" evidence was OVERSTATED. v93 hold timestamps #4
+  4492340272 -> #5 4493405399 span 1065127 ticks = 17.0 ms, about one vsync
+  period; v92 has no timestamp to convert. Those captures prove a stall between
+  the first and last selector-triggered reports, not a permanent stall.
+- One-swap analysis: ticks 2 => fFlushTicks=2, so a dirty frame flushes on the
+  next even vsync and then fDirty clears (SweetFramebuffer.cpp vsyncFired);
+  kSweetFBSwapWait is a no-op in externalMethod. A single swap cannot explain a
+  dead vsync; the vsync client notification is the feedback path BackBoard
+  would lose if callbacks stop.
+- Added an independent watchdog (0451): a raw ONCE thread_call in
+  THREAD_CALL_PRIORITY_HIGH (own group lock and delayed_timers entry, not
+  fVsync's KernelHigh group, not its workloop, not externalMethod), 1 s period,
+  600 ticks max, heartbeat every 30 ticks + first 3 + up to 40 changes. It
+  prints a bounded pair of lines with now, sel, cb, done, dirty, flush, present,
+  intr, exp, busy, armq/eq/go, soft/hard/edl, late, inflight/since, pend,
+  dl/tail/run/fin. It uses m30_tc_snapshot_try() (0453), a ticket try-lock, so
+  it still reports if the KernelHigh group lock is the stuck object.
+- Host suites: test_m30_v93_timer_callout.py, test_m30_cpu_render.py,
+  test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.

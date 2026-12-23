@@ -1,8 +1,7 @@
 diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
-index 5235e40..74284b5 100644
 --- a/osfmk/kern/thread_call.c
 +++ b/osfmk/kern/thread_call.c
-@@ -148,6 +148,127 @@ static struct thread_call_group {
+@@ -148,6 +148,157 @@
  
  typedef struct thread_call_group        *thread_call_group_t;
  
@@ -68,7 +67,7 @@ index 5235e40..74284b5 100644
 +uint64_t m30_tc_snap[kM30TcCount];
 +uint64_t m30_tc_snap_state[8];
 +uint64_t m30_tc_snap_stage[2];
-+uint64_t m30_tc_snap_extra[4];
++uint64_t m30_tc_snap_extra[5];
 +uint64_t m30_tc_delay_inflight;
 +uint64_t m30_tc_delay_entry_time;
 +
@@ -84,13 +83,10 @@ index 5235e40..74284b5 100644
 +	}
 +}
 +
-+void
-+m30_tc_snapshot(void)
++static void
++m30_tc_copy_locked(thread_call_group_t group)
 +{
-+	thread_call_group_t group = &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH];
 +	thread_call_flavor_t flavor = TCF_ABSOLUTE;
-+
-+	spl_t s = disable_ints_and_lock(group);
 +
 +	for (unsigned int i = 0; i < kM30TcCount; i++) {
 +		m30_tc_snap[i] = m30_tc_kh[i];
@@ -114,8 +110,41 @@ index 5235e40..74284b5 100644
 +	m30_tc_snap_state[5] = group->delayed_timers[flavor].tc_async_dequeue;
 +	m30_tc_snap_state[6] = ml_get_cpu_number_local();
 +	m30_tc_snap_extra[3] = group->pending_count;
++}
 +
++void
++m30_tc_snapshot(void)
++{
++	thread_call_group_t group = &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH];
++
++	spl_t s = disable_ints_and_lock(group);
++	m30_tc_copy_locked(group);
++	m30_tc_snap_extra[4] = 0;
 +	enable_ints_and_unlock(group, s);
++}
++
++/*
++ * Non-blocking variant for the independent watchdog: if the KernelHigh
++ * group lock is the thing that never came back, the watchdog must still
++ * report a heartbeat instead of blocking on it.  Returns 1 if copied.
++ */
++int
++m30_tc_snapshot_try(void)
++{
++	thread_call_group_t group = &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH];
++
++	spl_t s = splsched();
++	m30_tc_snap_extra[0] = mach_absolute_time();
++	if (!lck_ticket_lock_try_nopreempt(&group->tcg_lock, &thread_call_lck_grp)) {
++		m30_tc_snap_extra[4] = 1;
++		splx(s);
++		return 0;
++	}
++	m30_tc_copy_locked(group);
++	m30_tc_snap_extra[4] = 0;
++	lck_ticket_unlock_nopreempt(&group->tcg_lock);
++	splx(s);
++	return 1;
 +}
 +
 +static inline void
@@ -130,7 +159,7 @@ index 5235e40..74284b5 100644
  #define INTERNAL_CALL_COUNT             768
  #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
  #define THREAD_CALL_ADD_RATIO           4
-@@ -720,6 +841,8 @@ _pending_call_enqueue(thread_call_t call,
+@@ -720,6 +871,8 @@
  
  		assert(call->tc_queue == NULL);
  
@@ -139,7 +168,7 @@ index 5235e40..74284b5 100644
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -767,6 +890,8 @@ _delayed_call_enqueue(
+@@ -767,6 +920,8 @@
  		assert(call->tc_queue == NULL);
  		thread_call_set_flavor(call, flavor);
  
@@ -148,7 +177,7 @@ index 5235e40..74284b5 100644
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -829,15 +954,28 @@ _arm_delayed_call_timer(thread_call_t           new_call,
+@@ -829,15 +984,28 @@
      thread_call_group_t     group,
      thread_call_flavor_t    flavor)
  {
@@ -177,7 +206,7 @@ index 5235e40..74284b5 100644
  		return false;
  	}
  
-@@ -860,6 +998,9 @@ _arm_delayed_call_timer(thread_call_t           new_call,
+@@ -860,6 +1028,9 @@
  	 */
  	uint64_t leeway = call->tc_pqlink.deadline - call->tc_soft_deadline;
  
@@ -187,7 +216,7 @@ index 5235e40..74284b5 100644
  	timer_call_enter_with_leeway(&group->delayed_timers[flavor], (timer_call_param_t)flavor,
  	    fire_at, leeway,
  	    TIMER_CALL_SYS_CRITICAL | TIMER_CALL_LEEWAY,
-@@ -1281,7 +1422,9 @@ thread_call_enter_delayed_internal(
+@@ -1281,7 +1452,9 @@
  
  	thread_call_group_t group = thread_call_get_group(call);
  
@@ -197,7 +226,7 @@ index 5235e40..74284b5 100644
  
  	/*
  	 * kevent and IOTES let you change flavor for an existing timer, so we have to
-@@ -1322,7 +1465,9 @@ thread_call_enter_delayed_internal(
+@@ -1322,7 +1495,9 @@
  
  	bool result = _delayed_call_enqueue(call, group, deadline, flavor);
  
@@ -207,7 +236,7 @@ index 5235e40..74284b5 100644
  
  #if CONFIG_DTRACE
  	DTRACE_TMR5(thread_callout__create, thread_call_func_t, call->tc_func,
-@@ -1363,11 +1508,17 @@ thread_call_cancel_locked(thread_call_t call)
+@@ -1363,11 +1538,17 @@
  		}
  
  		canceled = _call_dequeue(call, group);
@@ -225,7 +254,7 @@ index 5235e40..74284b5 100644
  		}
  	}
  
-@@ -1573,6 +1724,8 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
+@@ -1573,6 +1754,8 @@
  	bool signal = call->tc_flags & THREAD_CALL_SIGNAL;
  	bool alloc = call->tc_flags & THREAD_CALL_ALLOC;
  
@@ -234,7 +263,7 @@ index 5235e40..74284b5 100644
  	call->tc_finish_count++;
  
  	if (!signal && alloc) {
-@@ -1589,6 +1742,7 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
+@@ -1589,6 +1772,7 @@
  
  	if ((!alloc || call->tc_refs != 0) &&
  	    (old_flags & THREAD_CALL_RESCHEDULE) != 0) {
@@ -242,7 +271,7 @@ index 5235e40..74284b5 100644
  		assert(old_flags & THREAD_CALL_ONCE);
  		thread_call_flavor_t flavor = thread_call_get_flavor(call);
  
-@@ -1606,14 +1760,19 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
+@@ -1606,14 +1790,19 @@
  
  		if (call->tc_pqlink.deadline) {
  			_delayed_call_enqueue(call, group, call->tc_pqlink.deadline, flavor);
@@ -262,7 +291,7 @@ index 5235e40..74284b5 100644
  		}
  	}
  
-@@ -1995,8 +2154,14 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+@@ -1995,8 +2184,14 @@
  	thread_call_t   call;
  	uint64_t        now;
  
@@ -277,7 +306,7 @@ index 5235e40..74284b5 100644
  	if (flavor == TCF_CONTINUOUS) {
  		now = mach_continuous_time();
  	} else if (flavor == TCF_ABSOLUTE) {
-@@ -2017,6 +2182,7 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+@@ -2017,6 +2212,7 @@
  		 *       and therefore be ready to expire.
  		 */
  		if (call->tc_soft_deadline > now) {
@@ -285,7 +314,7 @@ index 5235e40..74284b5 100644
  			break;
  		}
  
-@@ -2038,6 +2204,8 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+@@ -2038,6 +2234,8 @@
  			old_queue = thread_call_dequeue(call);
  			assert(old_queue == &group->delayed_queues[flavor]);
  
@@ -294,7 +323,7 @@ index 5235e40..74284b5 100644
  			do {
  				thread_call_func_t  func   = call->tc_func;
  				thread_call_param_t param0 = call->tc_param0;
-@@ -2054,10 +2222,18 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+@@ -2054,10 +2252,18 @@
  			/* call may have been freed by the finish */
  		} else {
  			_pending_call_enqueue(call, group, now);
@@ -313,7 +342,7 @@ index 5235e40..74284b5 100644
  
  	thread_call_unlock(group);
  }
-@@ -2108,7 +2284,9 @@ thread_call_delayed_timer_rescan(thread_call_group_t group,
+@@ -2108,7 +2314,9 @@
  		}
  	}
  

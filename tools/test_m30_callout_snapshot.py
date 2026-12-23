@@ -37,13 +37,22 @@ def main():
                       if l.startswith("+") and not l.startswith("+++"))
     # the snapshot copies under the group lock and reports the in-flight age
     assert "m30_tc_snapshot(void)" in added
+    assert "m30_tc_snapshot_try(void)" in added
+    assert "lck_ticket_lock_unlock_try" not in added
+    assert "lck_ticket_lock_try_nopreempt" in added
+    assert "lck_ticket_unlock_nopreempt" in added
+    assert "m30_tc_snap_extra[4] = 1;" in added
+    assert "m30_tc_snap_extra[4] = 0;" in added
     assert "disable_ints_and_lock(group);" in added
     assert "m30_tc_snap_extra[0] = mach_absolute_time();" in added
     assert "m30_tc_snap_extra[1] = m30_tc_delay_inflight;" in added
     assert "m30_tc_delay_inflight = 1;" in added
     assert "m30_tc_delay_inflight = 0;" in added
+    fb = (ROOT / "xnu/patches-minimal/0451-m30-fb-present-diag.patch").read_text()
+    assert "m30_tc_snapshot_try" in fb
+    assert "busy %llu" in fb
     print("[PASS] 0453 reports a locked snapshot with a timestamp and "
-          "in-flight window")
+          "in-flight window; the watchdog uses the try-lock variant")
     return 0
 
 

@@ -61,7 +61,7 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 18, \
+    assert dadded.count("IOLog(") == 20, \
         "stats + per-present + bounded selector/callback/timer/callout records"
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
@@ -69,7 +69,7 @@ def main():
               "27:%llu(in %lld out %lld)", "50:%llu", "79:%llu",
               "84:%llu", "4:%llu", "5:%llu", "6:%llu", "12:%llu", "swaps",
               "flush", "ticks %u", "dirty %llu/%llu", "present %llu",
-              "tc armq", "tc dl entry", "at cpu", "at last"):
+              "tc armq", "tc dl entry", "at cpu", "at last", "SWEET WD", "late %llu", "infl %llu"):
         assert c in dadded, c
     assert "count % fb->fFlushTicks" not in dadded, "cadence must not be changed"
     for c in ("s.surfaces", "s.rejected", "s.blits", "s.layers", "s.completed"):
