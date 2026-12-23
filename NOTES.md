@@ -5599,3 +5599,10 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   it still reports if the KernelHigh group lock is the stuck object.
 - Host suites: test_m30_v93_timer_callout.py, test_m30_cpu_render.py,
   test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.
+
+## v94b CI fix: move snapshot_try after the lock-group declaration (2026-12-23)
+- CI run 51341800701 failed: thread_call.c:281 use of undeclared 'thread_call_lck_grp'.
+  The try-lock helper was in the v93 block at pristine line 148, before
+  LCK_GRP_DECLARE(thread_call_lck_grp) at line 209. Moved it to just after
+  enable_ints_and_unlock (pristine ~244); 0453 now has a separate hunk at
+  @@ -244,6 +371,30 @@. All four host suites pass.

@@ -1,7 +1,7 @@
 diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 --- a/osfmk/kern/thread_call.c
 +++ b/osfmk/kern/thread_call.c
-@@ -148,6 +148,157 @@
+@@ -148,6 +148,133 @@
  
  typedef struct thread_call_group        *thread_call_group_t;
  
@@ -123,6 +123,22 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 +	enable_ints_and_unlock(group, s);
 +}
 +
++static inline void
++m30_tc_set_stage(thread_call_group_t group, unsigned int stage)
++{
++	if (group == &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH]) {
++		m30_tc_stage[0] = stage;
++		m30_tc_stage[1] = mach_absolute_time();
++	}
++}
++
+ #define INTERNAL_CALL_COUNT             768
+ #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
+ #define THREAD_CALL_ADD_RATIO           4
+@@ -244,6 +371,30 @@
+ 	splx(s);
+ }
+ 
 +/*
 + * Non-blocking variant for the independent watchdog: if the KernelHigh
 + * group lock is the thing that never came back, the watchdog must still
@@ -147,18 +163,9 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 +	return 1;
 +}
 +
-+static inline void
-+m30_tc_set_stage(thread_call_group_t group, unsigned int stage)
-+{
-+	if (group == &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH]) {
-+		m30_tc_stage[0] = stage;
-+		m30_tc_stage[1] = mach_absolute_time();
-+	}
-+}
-+
- #define INTERNAL_CALL_COUNT             768
- #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
- #define THREAD_CALL_ADD_RATIO           4
+ static thread_call_group_t
+ thread_call_get_group(thread_call_t call)
+ {
 @@ -720,6 +871,8 @@
  
  		assert(call->tc_queue == NULL);
