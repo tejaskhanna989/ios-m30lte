@@ -5663,3 +5663,27 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Host suites: test_m30_v93_timer_callout.py (now dry-runs 0454's two files and 0455
   on a reconstructed 0054+0449 sweet_sample.c), test_m30_cpu_render.py,
   test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.
+
+## v94stage capture: stage 7 was benign; clear the stage on ISR exit (2026-12-23)
+- Capture validation/physical-boot-test/20261223-v94stage-pset, raw SHA 076b97af..., BOOT f9c922fd... (f2e001b3).
+- Stage numbering from 0454: 1 intr entry, 2 expire entry, 3 callback enter, 4 callback
+  return, 5 expire return, 6 early pop, 7 resync setPop, 8 resync skip (rtcPop equal),
+  9 resync skip (has_expired). The surviving line "stage 7 at 4411028548 age
+  145813 f 0x0 soft 4411224927 hard 0 intr 19196 exp 13758" is a resync setPop mark;
+  f/hard are 0 because that mark passes no callback or hard deadline.
+- It is NOT a wedge. At 62.5 MHz: mark at 4411028548 = 70.58 s, age 145813 ticks
+  = 2.33 ms. Trace #7 now 4543762462 = 72.70 s, i.e. 132611602 ticks (2.12 s) later,
+  and intr 19196 -> 19855 / exp 13758 -> 14275 in between. CPU0's timer ISR kept
+  running for 2.1 s after the mark; the mark was simply the last stage before an
+  idle gap, because stages were never cleared.
+- The same outstanding vsync callout is in #3-#7: soft 4543779194, hard
+  4543841694, now #7 4543762462 = 1.268 ms before hard. The watchdog last ran at
+  4510208463 (72.16 s); age at #7 is 33553999 ticks (0.537 s) < its 1 s period, next
+  tick 4572708463 (73.16 s). So no capture yet proves a missed expiry; every
+  capture ends within about one period before the next deadline. The absence of
+  later ring records still suggests logging stopped near the hard deadline, but
+  that is not proven from the counters alone.
+- Diagnostic fix (0454): clear the stage to 0 when timer_intr returns, and document
+  that a nonzero sampled stage with a large age is a real hang rather than an idle
+  gap. No timer behavior change.
+- Host suites: v93 contract/dry-run, CPU render, callout snapshot and v68 pstore PASS.

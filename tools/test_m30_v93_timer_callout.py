@@ -143,7 +143,8 @@ def main():
               "m30_at_mark(1, abstime, 0, 0);", "m30_at_mark(2, abstime, 0, 0);",
               "m30_at_mark(3, call->tc_soft_deadline,",
               "m30_at_mark(4, mach_absolute_time(),",
-              "m30_at_mark(5, mytimer->deadline, 0, 0);"):
+              "m30_at_mark(5, mytimer->deadline, 0, 0);",
+              "m30_at_mark(0, 0, 0, 0);"):
         assert c in at, c
     # the decisions themselves are unchanged: same comparisons, same calls
     for c in ("if (deadline < cpu_data_ptr->rtclock_timer.deadline) {",

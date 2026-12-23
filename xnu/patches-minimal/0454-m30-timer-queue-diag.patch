@@ -1,7 +1,7 @@
 diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
 --- a/osfmk/arm/arm_timer.c
 +++ b/osfmk/arm/arm_timer.c
-@@ -56,6 +56,67 @@
+@@ -56,6 +56,69 @@
  #include <arm/cpu_internal.h>
  
  /*
@@ -35,9 +35,11 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
 +/*
 + * Per-CPU timer stage for the cross-CPU sampler report:
 + * [0] stage, [1] timestamp, [2] soft deadline, [3] callback, [4] hard deadline.
-+ * Stages: 1 intr entry, 2 expire entry, 3 callback enter, 4 callback return,
-+ * 5 expire return, 6 early pop, 7 resync setPop, 8 resync skip (rtcPop equal),
-+ * 9 resync skip (has_expired).
++ * Stages: 0 not in the timer ISR (cleared on return), 1 intr entry,
++ * 2 expire entry, 3 callback enter, 4 callback return, 5 expire return,
++ * 6 early pop, 7 resync setPop, 8 resync skip (rtcPop equal),
++ * 9 resync skip (has_expired).  A nonzero stage whose age is large is a
++ * real hang, not an idle gap.
 + */
 +uint64_t m30_at_stage[8][5];
 +
@@ -69,7 +71,7 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
   *      Event timer interrupt.
   *
   * XXX a drawback of this implementation is that events serviced earlier must not set deadlines
-@@ -74,6 +135,9 @@
+@@ -74,6 +137,9 @@
  	cpu_data_ptr = getCpuDatap();
  	mytimer = &cpu_data_ptr->rtclock_timer; /* Point to the event timer */
  	abstime = mach_absolute_time(); /* Get the time now */
@@ -79,7 +81,7 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  
  	/* is it time for an idle timer event? */
  	if ((cpu_data_ptr->idle_timer_deadline > 0) && (cpu_data_ptr->idle_timer_deadline <= abstime)) {
-@@ -95,14 +159,21 @@
+@@ -95,14 +161,21 @@
  	/* has a pending clock timer expired? */
  	if (mytimer->deadline <= abstime) {     /* Have we expired the
  		                                 * deadline? */
@@ -101,7 +103,15 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  	}
  
  	processor = PERCPU_GET_RELATIVE(processor, cpu_data, cpu_data_ptr);
-@@ -173,13 +244,24 @@
+@@ -115,6 +188,7 @@
+ 	cpu_data_ptr->rtcPop = EndOfAllTime;
+ 	/* schedule our next deadline */
+ 	timer_resync_deadlines();
++	m30_at_mark(0, 0, 0, 0);
+ }
+ 
+ /*
+@@ -173,13 +247,24 @@
  		deadline = run_deadline;
  	}
  
@@ -126,7 +136,7 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  	}
  	splx(s);
  }
-@@ -212,13 +294,23 @@
+@@ -212,13 +297,23 @@
  	cpu_data_t                              *cpu_data_ptr = getCpuDatap();
  	mpqueue_head_t          *queue;
  
@@ -150,7 +160,7 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  		queue = &cpu_datap(master_cpu)->rtclock_timer.queue;
  	}
  
-@@ -231,8 +323,11 @@
+@@ -231,8 +326,11 @@
  	uint64_t                deadline,
  	uint64_t                new_deadline)
  {
