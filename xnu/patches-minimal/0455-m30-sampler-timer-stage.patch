@@ -1,45 +1,51 @@
 diff --git a/bsd/dev/sweet_sample.c b/bsd/dev/sweet_sample.c
 --- a/bsd/dev/sweet_sample.c
 +++ b/bsd/dev/sweet_sample.c
-@@ -96,6 +96,42 @@
+@@ -95,6 +95,48 @@
  	for (int i = 0; i < 720; i++) {
  		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
  		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
 +		{
 +			/*
-+			 * M30 v94ww: the generic timer keeps running after the
-+			 * delayed callouts stop, so report CPU0's last timer
-+			 * stage and the KernelHigh callout state from here, on
-+			 * whatever CPU the sampler landed.  m30_tc_snapshot_try
-+			 * never blocks: busy 1 means the group lock was held.
++			 * M30 v95: report CPU0 explicitly (stage tuple via the
++			 * seq-guarded snapshot, never a field-by-field mix) AND
++			 * the last-assigning CPU index/counters, labelled.  On
++			 * snapshot_try failure the copied fields are zeroed by
++			 * the try itself; print a short busy record instead of
++			 * stale armq/late values.
 +			 */
 +			extern uint64_t m30_at_cpu[8][14];
 +			extern uint64_t m30_at_last[8];
-+			extern uint64_t m30_at_stage[8][5];
 +			extern uint64_t m30_tc_snap[22];
 +			extern uint64_t m30_tc_snap_state[8];
 +			extern uint64_t m30_tc_snap_extra[5];
 +			extern int m30_tc_snapshot_try(void);
++			extern int m30_at_snapshot_stage(unsigned int, uint64_t *);
 +
 +			uint64_t now = mach_absolute_time();
-+			unsigned int c0 = m30_at_last[0] < 8 ?
++			uint64_t st0[5] = { 0, 0, 0, 0, 0 };
++			unsigned int cpuL = m30_at_last[0] < 8 ?
 +			    (unsigned int)m30_at_last[0] : 0;
-+			(void)m30_tc_snapshot_try();
-+			printf("M30 TMR ticks 0x%llx c0 stage %llu at %llu age %llu f 0x%llx soft %llu hard %llu intr %llu exp %llu\n",
-+			    now, m30_at_stage[c0][0], m30_at_stage[c0][1],
-+			    (m30_at_stage[c0][1] && now > m30_at_stage[c0][1]) ?
-+			    now - m30_at_stage[c0][1] : 0,
-+			    m30_at_stage[c0][3], m30_at_stage[c0][2],
-+			    m30_at_stage[c0][4], m30_at_cpu[c0][0],
-+			    m30_at_cpu[c0][1]);
-+			printf("M30 TC armq %llu soft %llu hard %llu eq %llu edl %llu infl %llu since %llu pend %llu dl %llu tail %llu run %llu fin %llu busy %llu\n",
-+			    m30_tc_snap_state[0], m30_tc_snap_state[1],
-+			    m30_tc_snap_state[2], m30_tc_snap_state[3],
-+			    m30_tc_snap_state[4], m30_tc_snap_extra[1],
-+			    m30_tc_snap_extra[1] ? m30_tc_snap_extra[2] : 0,
-+			    m30_tc_snap_extra[3], m30_tc_snap[13],
-+			    m30_tc_snap[15], m30_tc_snap[3], m30_tc_snap[6],
-+			    m30_tc_snap_extra[4]);
++			int tc_ok = m30_tc_snapshot_try();
++			(void)m30_at_snapshot_stage(0, st0);
++			printf("M30 TMR ticks 0x%llx cpuL %u st0 %llu at %llu age %llu f 0x%llx soft %llu hard %llu intr0 %llu exp0 %llu intrL %llu expL %llu\n",
++			    now, cpuL, st0[0], st0[1],
++			    (st0[1] && now > st0[1]) ? now - st0[1] : 0,
++			    st0[3], st0[2], st0[4], m30_at_cpu[0][0],
++			    m30_at_cpu[0][1], m30_at_cpu[cpuL][0],
++			    m30_at_cpu[cpuL][1]);
++			if (!tc_ok) {
++				printf("M30 TC busy 1\n");
++			} else {
++				printf("M30 TC armq %llu soft %llu hard %llu eq %llu edl %llu infl %llu since %llu pend %llu dl %llu tail %llu run %llu fin %llu busy %llu\n",
++				    m30_tc_snap_state[0], m30_tc_snap_state[1],
++				    m30_tc_snap_state[2], m30_tc_snap_state[3],
++				    m30_tc_snap_state[4], m30_tc_snap_extra[1],
++				    m30_tc_snap_extra[1] ? m30_tc_snap_extra[2] : 0,
++				    m30_tc_snap_extra[3], m30_tc_snap[13],
++				    m30_tc_snap[15], m30_tc_snap[3], m30_tc_snap[6],
++				    m30_tc_snap_extra[4]);
++			}
 +		}
  		(void)tsleep(&chan, PZERO, "sweetsmp", 10 * hz);
  	}

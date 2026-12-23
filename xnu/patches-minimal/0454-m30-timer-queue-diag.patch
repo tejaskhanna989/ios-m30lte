@@ -1,7 +1,7 @@
 diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
 --- a/osfmk/arm/arm_timer.c
 +++ b/osfmk/arm/arm_timer.c
-@@ -56,6 +56,69 @@
+@@ -56,6 +56,125 @@
  #include <arm/cpu_internal.h>
  
  /*
@@ -42,6 +42,21 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
 + * real hang, not an idle gap.
 + */
 +uint64_t m30_at_stage[8][5];
++/* Coherence: m30_at_seq[cpu] is odd while a mark writes the tuple, even
++ * (and bumped again) when done.  Readers retry once on odd/changed seq
++ * so a printed stage tuple is always one real mark, never a mix. */
++uint64_t m30_at_seq[8];
++/* Per-CPU in-ISR flag: set at timer_intr entry, cleared at its mark(0)
++ * exit.  Stages 7/8/9 (timer_resync_deadlines) are only recorded while
++ * set, so thread-context resyncs cannot leave stale ISR-looking marks. */
++uint64_t m30_at_isr[8];
++
++static inline unsigned int
++m30_at_cpu_now(void)
++{
++	unsigned int cpu = ml_get_cpu_number_local();
++	return cpu < M30_AT_NCPU ? cpu : 0;
++}
 +
 +void
 +m30_at_mark(unsigned int stage, uint64_t soft, uint64_t func, uint64_t hard)
@@ -49,12 +64,53 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
 +	unsigned int cpu = ml_get_cpu_number_local();
 +
 +	if (cpu < M30_AT_NCPU) {
++		m30_at_seq[cpu]++;
 +		m30_at_stage[cpu][0] = stage;
 +		m30_at_stage[cpu][1] = mach_absolute_time();
 +		m30_at_stage[cpu][2] = soft;
 +		m30_at_stage[cpu][3] = func;
 +		m30_at_stage[cpu][4] = hard;
++		m30_at_seq[cpu]++;
 +	}
++}
++
++int
++m30_at_snapshot_stage(unsigned int cpu, uint64_t *out)
++{
++	uint64_t s0, s1;
++	unsigned int i;
++
++	if (cpu >= M30_AT_NCPU || out == NULL) {
++		return 0;
++	}
++	for (i = 0; i < 5; i++) {
++		out[i] = 0;
++	}
++	s0 = m30_at_seq[cpu];
++	if (s0 & 1) {
++		s0 = m30_at_seq[cpu]; /* one retry */
++		if (s0 & 1) {
++			return 0;
++		}
++	}
++	for (i = 0; i < 5; i++) {
++		out[i] = m30_at_stage[cpu][i];
++	}
++	s1 = m30_at_seq[cpu];
++	if (s1 != s0) {
++		/* changed under us: retry the read once */
++		s0 = m30_at_seq[cpu];
++		if (s0 & 1) {
++			return 0;
++		}
++		for (i = 0; i < 5; i++) {
++			out[i] = m30_at_stage[cpu][i];
++		}
++		if (m30_at_seq[cpu] != s0) {
++			return 0;
++		}
++	}
++	return 1;
 +}
 +
 +static inline void
@@ -71,17 +127,18 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
   *      Event timer interrupt.
   *
   * XXX a drawback of this implementation is that events serviced earlier must not set deadlines
-@@ -74,6 +137,9 @@
+@@ -74,6 +193,10 @@
  	cpu_data_ptr = getCpuDatap();
  	mytimer = &cpu_data_ptr->rtclock_timer; /* Point to the event timer */
  	abstime = mach_absolute_time(); /* Get the time now */
++	m30_at_isr[m30_at_cpu_now()] = 1;
 +	m30_at_count(kM30AtIntr);
 +	m30_at_last[5] = abstime;
 +	m30_at_mark(1, abstime, 0, 0);
  
  	/* is it time for an idle timer event? */
  	if ((cpu_data_ptr->idle_timer_deadline > 0) && (cpu_data_ptr->idle_timer_deadline <= abstime)) {
-@@ -95,14 +161,21 @@
+@@ -95,14 +218,21 @@
  	/* has a pending clock timer expired? */
  	if (mytimer->deadline <= abstime) {     /* Have we expired the
  		                                 * deadline? */
@@ -103,15 +160,16 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  	}
  
  	processor = PERCPU_GET_RELATIVE(processor, cpu_data, cpu_data_ptr);
-@@ -115,6 +188,7 @@
+@@ -115,6 +245,8 @@
  	cpu_data_ptr->rtcPop = EndOfAllTime;
  	/* schedule our next deadline */
  	timer_resync_deadlines();
 +	m30_at_mark(0, 0, 0, 0);
++	m30_at_isr[m30_at_cpu_now()] = 0;
  }
  
  /*
-@@ -173,13 +247,24 @@
+@@ -173,13 +305,30 @@
  		deadline = run_deadline;
  	}
  
@@ -123,20 +181,26 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  		int             decr;
  
 +		m30_at_count(kM30AtPopSet);
-+		m30_at_mark(7, deadline, 0, 0);
++		if (m30_at_isr[m30_at_cpu_now()]) {
++			m30_at_mark(7, deadline, 0, 0);
++		}
  		decr = setPop(deadline);
  
  		KDBG_RELEASE(DECR_SET_DEADLINE | DBG_FUNC_NONE, decr, 2);
 +	} else if (deadline > 0) {
 +		m30_at_count(kM30AtPopSkipEq);
-+		m30_at_mark(8, deadline, 0, 0);
++		if (m30_at_isr[m30_at_cpu_now()]) {
++			m30_at_mark(8, deadline, 0, 0);
++		}
 +	} else {
 +		m30_at_count(kM30AtPopSkipExp);
-+		m30_at_mark(9, deadline, 0, 0);
++		if (m30_at_isr[m30_at_cpu_now()]) {
++			m30_at_mark(9, deadline, 0, 0);
++		}
  	}
  	splx(s);
  }
-@@ -212,13 +297,23 @@
+@@ -212,13 +361,23 @@
  	cpu_data_t                              *cpu_data_ptr = getCpuDatap();
  	mpqueue_head_t          *queue;
  
@@ -160,7 +224,7 @@ diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
  		queue = &cpu_datap(master_cpu)->rtclock_timer.queue;
  	}
  
-@@ -231,8 +326,11 @@
+@@ -231,8 +390,11 @@
  	uint64_t                deadline,
  	uint64_t                new_deadline)
  {
@@ -187,7 +251,19 @@ diff --git a/osfmk/kern/timer_call.c b/osfmk/kern/timer_call.c
  #include <kern/thread.h>
  #include <kern/thread_group.h>
  #include <kern/policy_internal.h>
-@@ -1014,7 +1019,11 @@
+@@ -961,6 +966,11 @@
+ 		}
+ 
+ 		if (call->tc_soft_deadline <= cur_deadline) {
++			/* Early stage 3 (B1): record func+soft BEFORE lock_try/
++			 * dequeue/prep, so a wedge there still shows f != 0. */
++			m30_at_mark(3, call->tc_soft_deadline,
++			    (uint64_t)(uintptr_t)call->tc_func,
++			    call->tc_pqlink.deadline);
+ 			timer_call_func_t               func;
+ 			timer_call_param_t              param0, param1;
+ 
+@@ -1014,7 +1024,11 @@
  			 */
  			uint64_t *ttdp = &current_processor()->timer_call_ttd;
  			*ttdp = call->tc_ttd;

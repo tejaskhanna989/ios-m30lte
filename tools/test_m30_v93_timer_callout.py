@@ -123,7 +123,8 @@ def main():
     assert "m30_tc_snap_extra[2] = m30_tc_delay_entry_time;" in tc
     assert "disable_ints_and_lock(group);" in tc
     # the report snapshots before printing any thread_call field
-    assert fb.index("m30_tc_snapshot();") < fb.index("m30_tc_snap[0]")
+    assert fb.index("m30_tc_snapshot_try()") < fb.index("m30_tc_snap[0]")
+    assert "m30_tc_snapshot();" not in fb, "selector trace must not block on the group lock (B6)"
 
     # --- 0454: generic timer queue (per-CPU hardware deadline) ---------
     raw_at = P_AT.read_text()
@@ -153,11 +154,21 @@ def main():
               "timer_set_deadline(new_deadline);"):
         assert c in raw_at, c
     assert raw_at.count("timer_set_deadline(") == 2, "no extra programming"
+    # v95: coherent stage tuples (seq guard) + ISR-gated resync marks +
+    # early stage-3 before dequeue/prep carrying func
+    for c in ("uint64_t m30_at_seq[8];", "uint64_t m30_at_isr[8];",
+              "m30_at_seq[cpu]++;", "m30_at_snapshot_stage(unsigned int cpu, uint64_t *out)",
+              "m30_at_isr[m30_at_cpu_now()] = 1;", "m30_at_isr[m30_at_cpu_now()] = 0;",
+              "if (m30_at_isr[m30_at_cpu_now()]) {"):
+        assert c in at, c
+    assert at.count("m30_at_mark(3, call->tc_soft_deadline,") == 2, "early + invoke stage 3"
+    # cross-file: the snapshot helper is a function, not a counter array
+    assert "m30_at_snapshot_stage" in fb
 
     # --- cross-file contract: everything 0451 reads is defined ----------
     referenced = set(re.findall(
         r"extern\s+[^;]*?\b(m30_(?:tes|tc|at)_\w+)[^;]*;", fb))
-    referenced -= {"m30_tc_snapshot", "m30_tc_snapshot_try"}   # the report helper, not a counter
+    referenced -= {"m30_tc_snapshot", "m30_tc_snapshot_try", "m30_at_snapshot_stage"}   # report helpers, not counters
     assert referenced, "0451 must reference the published counters"
     defined = set(re.findall(r"^(?:uint64_t|int64_t)\s+(m30_\w+)\s*\[",
                              tes + "\n" + tc + "\n" + at, re.MULTILINE))
@@ -230,26 +241,30 @@ def main():
 
     # --- v94b: independent watchdog report ----------------------------
     for c in ("SWEET WD #%llu now %llu sel %llu cb %llu done %llu dirty "
-              "%llu/%llu flush %llu present %llu intr %llu exp %llu",
+              "%llu/%llu flush %llu present %llu",
+              "SWEET WD #%llu cpuL %llu intrL %llu expL %llu intr0 %llu exp0 %llu busy %llu",
               "SWEET WD #%llu armq %llu eq %llu go %llu soft %llu hard %llu "
-              "edl %llu late %llu infl %llu since %llu pend %llu dl %llu "
-              "tail %llu run %llu fin %llu"):
+              "edl %llu late %llu infl %llu since %llu pend %llu",
+              "SWEET WD #%llu dl %llu tail %llu run %llu fin %llu st0 %llu"):
         assert c in fb, c
     for c in ("thread_call_allocate_with_options(&sweet_wd_action",
               "THREAD_CALL_PRIORITY_HIGH", "THREAD_CALL_OPTIONS_ONCE",
               "SWEET_WD_MAX_TICKS", "SWEET_WD_MAX_CHANGES",
               "sweet_wd_ticks % 10", "thread_call_enter_delayed(sweet_wd_call",
-              "sweet_wd_call != NULL", "sweet_wd_last_time = now;", "sweet_wd_last_tick = sweet_wd_ticks;"):
+              "sweet_wd_call != NULL", "sweet_wd_last_time = now;", "sweet_wd_last_tick = sweet_wd_ticks;",
+              "#define SWEET_WD_MAX_TICKS   1200", "m30_at_snapshot_stage(0, st0)",
+              "m30_at_cpu[0][0]", "m30_at_cpu[0][1]"):
         assert c in fb, c
     assert "fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);\n+\tsweet_wd_start();" in P_FB.read_text()
 
     # --- 0455: sampler-side timer stage report (survives CPU0 hang) -----
     smp = added(P_SMP)
     assert "bsd/dev/sweet_sample.c" in P_SMP.read_text()
-    for c in ("M30 TMR ticks 0x%llx c0 stage %llu at %llu age %llu",
+    for c in ("M30 TMR ticks 0x%llx cpuL %u st0 %llu at %llu age %llu",
               "M30 TC armq %llu soft %llu hard %llu eq %llu edl %llu",
-              "m30_at_stage[c0][0]", "m30_at_stage[c0][3]",
-              "m30_tc_snapshot_try();", "busy %llu"):
+              "m30_at_snapshot_stage(0, st0)", "m30_at_cpu[0][0]",
+              "m30_at_cpu[cpuL][0]", "int tc_ok = m30_tc_snapshot_try();",
+              "M30 TC busy 1", "busy %llu"):
         assert c in smp, c
 
     print("[PASS] 0452/0453/0454: bounded, payload-free counters; no hot-path logging")

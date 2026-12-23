@@ -61,7 +61,7 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 21, \
+    assert dadded.count("IOLog(") == 27, \
         "stats + per-present + bounded selector/callback/timer/callout records"
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
@@ -80,10 +80,22 @@ def main():
     # setTimeoutUS" (attempt > done) from "stuck after arming" (tail > post).
     for c in ("arm_done", "arm_post", "cb_tail", "cb_off"):
         assert c in dadded, c
-    assert dadded.count("sweet_trace.arm_attempt++") == 2
-    assert dadded.count("sweet_trace.arm_done++") == 2
-    assert dadded.index("arm_attempt++") < dadded.index("setTimeoutUS") < \
+    # v95 (Workstream A): re-arm ONLY at vsyncFired entry, before the lock
+    assert dadded.count("sender->setTimeoutUS") == 1, "entry re-arm only"
+    assert dadded.count("sweet_trace.arm_attempt++") == 1
+    assert dadded.count("sweet_trace.arm_done++") == 1
+    assert dadded.index("arm_attempt++") < dadded.index("sender->setTimeoutUS") < \
         dadded.index("arm_done++"), "arm_done must follow the call"
+    # no allocation under fLock in vsyncFired: static record, present after unlock
+    assert "IOMallocData" not in dadded.split("vsyncFired")[1].split("addClient")[0] if "vsyncFired" in dadded else True
+    for c in ("static uint8_t sweet_flush_rec[SWEET_FB_SWAP_REC_SIZE];", "sweet_trace.rec_small++",
+              "IOLockTryLock(fb->fLock)", "sweet_trace.lock_try_fail++",
+              "SWEET FB: vsync count %llu dirty %d powerOff %d flushTicks %u flush %d clients %u ready %llu",
+              "sweet_trace.dirty_seen < 8", "(count % 600) == 0",
+              "c->fFunc[SWEET_FB_NOTIFY_VSYNC]", "c->fPort != MACH_PORT_NULL",
+              "sel2 50:%llu", "at c0 intr %llu exp %llu st %llu",
+              "tc busy 1"):
+        assert c in dadded, c
 
     # v93: the IOTimerEventSource / thread_call counters are only read here
     # and reported; nothing logs from the hot paths.
@@ -93,8 +105,8 @@ def main():
         assert c in dadded, c
     assert "m30_tes_self[i] == (uint64_t)(uintptr_t)m30_fb_vsync_ptr" in dadded, \
         "attribute the timer counters to this framebuffer's own timer"
-    assert dadded.count("for (") == 1, \
-        "only the bounded 8-slot lookup loops; no per-pixel loop"
+    assert dadded.count("for (") == 2, \
+        "8-slot lookup + bounded fClients ready-count; no per-pixel loop"
     assert "i < 8" in dadded, "fixed-size slot table"
 
     print("ALL M30 V83 CPU RENDER HARNESS TESTS PASS")

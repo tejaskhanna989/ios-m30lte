@@ -135,7 +135,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  #define INTERNAL_CALL_COUNT             768
  #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
  #define THREAD_CALL_ADD_RATIO           4
-@@ -244,6 +371,30 @@
+@@ -244,6 +371,43 @@
  	splx(s);
  }
  
@@ -152,6 +152,19 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 +	spl_t s = splsched();
 +	m30_tc_snap_extra[0] = mach_absolute_time();
 +	if (!lck_ticket_lock_try_nopreempt(&group->tcg_lock, &thread_call_lck_grp)) {
++		/* Busy: zero every copied field so readers never print a stale
++		 * armq/late pair next to busy=1 (B5.2). */
++		for (unsigned int i = 0; i < kM30TcCount; i++) {
++			m30_tc_snap[i] = 0;
++		}
++		for (unsigned int i = 0; i < 8; i++) {
++			m30_tc_snap_state[i] = 0;
++		}
++		m30_tc_snap_stage[0] = 0;
++		m30_tc_snap_stage[1] = 0;
++		m30_tc_snap_extra[1] = 0;
++		m30_tc_snap_extra[2] = 0;
++		m30_tc_snap_extra[3] = 0;
 +		m30_tc_snap_extra[4] = 1;
 +		splx(s);
 +		return 0;
@@ -166,7 +179,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  static thread_call_group_t
  thread_call_get_group(thread_call_t call)
  {
-@@ -720,6 +871,8 @@
+@@ -720,6 +884,8 @@
  
  		assert(call->tc_queue == NULL);
  
@@ -175,7 +188,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -767,6 +920,8 @@
+@@ -767,6 +933,8 @@
  		assert(call->tc_queue == NULL);
  		thread_call_set_flavor(call, flavor);
  
@@ -184,7 +197,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -829,15 +984,28 @@
+@@ -829,15 +997,28 @@
      thread_call_group_t     group,
      thread_call_flavor_t    flavor)
  {
@@ -213,7 +226,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		return false;
  	}
  
-@@ -860,6 +1028,9 @@
+@@ -860,6 +1041,9 @@
  	 */
  	uint64_t leeway = call->tc_pqlink.deadline - call->tc_soft_deadline;
  
@@ -223,7 +236,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  	timer_call_enter_with_leeway(&group->delayed_timers[flavor], (timer_call_param_t)flavor,
  	    fire_at, leeway,
  	    TIMER_CALL_SYS_CRITICAL | TIMER_CALL_LEEWAY,
-@@ -1281,7 +1452,9 @@
+@@ -1281,7 +1465,9 @@
  
  	thread_call_group_t group = thread_call_get_group(call);
  
@@ -233,7 +246,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  
  	/*
  	 * kevent and IOTES let you change flavor for an existing timer, so we have to
-@@ -1322,7 +1495,9 @@
+@@ -1322,7 +1508,9 @@
  
  	bool result = _delayed_call_enqueue(call, group, deadline, flavor);
  
@@ -243,7 +256,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  
  #if CONFIG_DTRACE
  	DTRACE_TMR5(thread_callout__create, thread_call_func_t, call->tc_func,
-@@ -1363,11 +1538,17 @@
+@@ -1363,11 +1551,17 @@
  		}
  
  		canceled = _call_dequeue(call, group);
@@ -261,7 +274,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		}
  	}
  
-@@ -1573,6 +1754,8 @@
+@@ -1573,6 +1767,8 @@
  	bool signal = call->tc_flags & THREAD_CALL_SIGNAL;
  	bool alloc = call->tc_flags & THREAD_CALL_ALLOC;
  
@@ -270,7 +283,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  	call->tc_finish_count++;
  
  	if (!signal && alloc) {
-@@ -1589,6 +1772,7 @@
+@@ -1589,6 +1785,7 @@
  
  	if ((!alloc || call->tc_refs != 0) &&
  	    (old_flags & THREAD_CALL_RESCHEDULE) != 0) {
@@ -278,7 +291,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		assert(old_flags & THREAD_CALL_ONCE);
  		thread_call_flavor_t flavor = thread_call_get_flavor(call);
  
-@@ -1606,14 +1790,19 @@
+@@ -1606,14 +1803,19 @@
  
  		if (call->tc_pqlink.deadline) {
  			_delayed_call_enqueue(call, group, call->tc_pqlink.deadline, flavor);
@@ -298,7 +311,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		}
  	}
  
-@@ -1995,8 +2184,14 @@
+@@ -1995,8 +2197,14 @@
  	thread_call_t   call;
  	uint64_t        now;
  
@@ -313,7 +326,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  	if (flavor == TCF_CONTINUOUS) {
  		now = mach_continuous_time();
  	} else if (flavor == TCF_ABSOLUTE) {
-@@ -2017,6 +2212,7 @@
+@@ -2017,6 +2225,7 @@
  		 *       and therefore be ready to expire.
  		 */
  		if (call->tc_soft_deadline > now) {
@@ -321,7 +334,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  			break;
  		}
  
-@@ -2038,6 +2234,8 @@
+@@ -2038,6 +2247,8 @@
  			old_queue = thread_call_dequeue(call);
  			assert(old_queue == &group->delayed_queues[flavor]);
  
@@ -330,7 +343,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  			do {
  				thread_call_func_t  func   = call->tc_func;
  				thread_call_param_t param0 = call->tc_param0;
-@@ -2054,10 +2252,18 @@
+@@ -2054,10 +2265,18 @@
  			/* call may have been freed by the finish */
  		} else {
  			_pending_call_enqueue(call, group, now);
@@ -349,7 +362,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  
  	thread_call_unlock(group);
  }
-@@ -2108,7 +2314,9 @@
+@@ -2108,7 +2327,9 @@
  		}
  	}
  

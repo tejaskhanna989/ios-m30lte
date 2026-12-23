@@ -48,8 +48,14 @@ def main():
     assert "m30_tc_snap_extra[1] = m30_tc_delay_inflight;" in added
     assert "m30_tc_delay_inflight = 1;" in added
     assert "m30_tc_delay_inflight = 0;" in added
+    # v95 (B5.2): try-failure zeroes the copied snapshot; readers print busy
+    assert "for (unsigned int i = 0; i < kM30TcCount; i++) {" in added
+    assert "m30_tc_snap[i] = 0;" in added and "m30_tc_snap_state[i] = 0;" in added
+    assert "m30_tc_snap_extra[1] = 0;" in added and "m30_tc_snap_extra[3] = 0;" in added
     fb = (ROOT / "xnu/patches-minimal/0451-m30-fb-present-diag.patch").read_text()
     assert "m30_tc_snapshot_try" in fb
+    assert "m30_tc_snapshot();" not in fb, "selector trace uses try only (B6)"
+    assert "tc busy 1" in fb
     assert "busy %llu" in fb
     print("[PASS] 0453 reports a locked snapshot with a timestamp and "
           "in-flight window; the watchdog uses the try-lock variant")

@@ -5687,3 +5687,25 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   that a nonzero sampled stage with a large age is a real hang rather than an idle
   gap. No timer behavior change.
 - Host suites: v93 contract/dry-run, CPU render, callout snapshot and v68 pstore PASS.
+
+## v95 diagnostics hardening (B1/B2/B4-B7 + WS-A interrupt lifecycle, 2026-12-23)
+- Patches regenerated (diagnostics only, no cadence/behavior change except
+  WS-A re-arm-at-entry + alloc-outside-lock restructures in vsyncFired):
+  0451 (arm-at-entry only, IOLockTryLock probe counter, static flush record
+  instead of IOMallocData under fLock, C vsync dirty log first-8+every-600,
+  WD max ticks 1200, CPU0-explicit WD/selector prints, coherent stage0,
+  selector trace try-snapshot + busy line, split long trace/WD lines),
+  0453 (snapshot_try failure zeroes copied fields), 0454 (seq-guarded
+  m30_at_stage + m30_at_snapshot_stage(), ISR-gated stages 7/8/9, early
+  stage-3 in timer_call before lock_try/dequeue carrying func+soft),
+  0455 (sampler CPU0 explicit via snapshot_stage(0) + labelled cpuL,
+  short busy record on try failure). 0450/0452 unchanged.
+- Verification: all patches dry-run/apply cleanly against pinned sources in
+  stage rebuild; SweetFramebuffer brace depth at switch(selector)=2, final
+  depth identical to 0450 baseline (1, pre-existing string brace).
+- Host suites: test_m30_v93_timer_callout, test_m30_cpu_render,
+  test_m30_callout_snapshot PASS; all other runnable test_m30_* suites PASS.
+  18 suites fail pre-existing: missing milestone_artifacts/CI buildtrees and
+  validation pmsg files absent from this checkout (untouched by this change).
+- Not pushed, not flashed. Next: CI kernel build via gh, then device capture
+  to distinguish timer-stall vs power-off veto vs notify-arming (C's log).
