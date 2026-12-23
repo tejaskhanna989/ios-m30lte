@@ -61,7 +61,7 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 17, \
+    assert dadded.count("IOLog(") == 18, \
         "stats + per-present + bounded selector/callback/timer/callout records"
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
@@ -88,7 +88,8 @@ def main():
     # v93: the IOTimerEventSource / thread_call counters are only read here
     # and reported; nothing logs from the hot paths.
     for c in ("m30_tes_ctr", "m30_tes_last_count", "m30_tes_last_gen",
-              "m30_tes_wake", "m30_tes_wake_race", "m30_tc_kh"):
+              "m30_tes_wake", "m30_tes_wake_race", "m30_tc_snap",
+              "m30_tc_snap_state", "m30_tc_snap_extra", "m30_tc_snapshot"):
         assert c in dadded, c
     assert "m30_tes_self[i] == (uint64_t)(uintptr_t)m30_fb_vsync_ptr" in dadded, \
         "attribute the timer counters to this framebuffer's own timer"

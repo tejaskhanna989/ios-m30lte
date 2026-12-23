@@ -112,6 +112,17 @@ def main():
         assert c in tc, c
     assert "m30_tc_count(group, kM30TcDelayEntry);" in tc
     assert "m30_tc_count(group, kM30TcTimerRun);" in tc
+    # v94: the callback in-flight window and the locked snapshot make the
+    # entry/run ordering meaningful (the raw reads are from mixed epochs).
+    assert "uint64_t m30_tc_snap[kM30TcCount];" in tc
+    assert "m30_tc_snapshot(void)" in tc
+    assert "m30_tc_delay_inflight = 1;" in tc
+    assert "m30_tc_delay_inflight = 0;" in tc
+    assert "m30_tc_snap_extra[1] = m30_tc_delay_inflight;" in tc
+    assert "m30_tc_snap_extra[2] = m30_tc_delay_entry_time;" in tc
+    assert "disable_ints_and_lock(group);" in tc
+    # the report snapshots before printing any thread_call field
+    assert fb.index("m30_tc_snapshot();") < fb.index("m30_tc_snap[0]")
 
     # --- 0454: generic timer queue (per-CPU hardware deadline) ---------
     assert "osfmk/arm/arm_timer.c" in P_AT.read_text()
@@ -137,6 +148,7 @@ def main():
     # --- cross-file contract: everything 0451 reads is defined ----------
     referenced = set(re.findall(
         r"extern\s+[^;]*?\b(m30_(?:tes|tc|at)_\w+)[^;]*;", fb))
+    referenced -= {"m30_tc_snapshot"}   # the report helper, not a counter
     assert referenced, "0451 must reference the published counters"
     defined = set(re.findall(r"^(?:uint64_t|int64_t)\s+(m30_\w+)\s*\[",
                              tes + "\n" + tc + "\n" + at, re.MULTILINE))

@@ -1,7 +1,7 @@
 diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
 --- a/iokit/Kernel/arm/SweetFramebuffer.cpp
 +++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
-@@ -37,6 +37,40 @@
+@@ -37,6 +37,42 @@
  #include "SweetSurface.h"
  #include "M30CPURenderCore.h"
  
@@ -31,9 +31,11 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +extern int64_t  m30_tes_last_gen[8] __attribute__((weak));
 +extern uint64_t m30_tes_wake[8] __attribute__((weak));
 +extern uint64_t m30_tes_wake_race[8] __attribute__((weak));
-+extern uint64_t m30_tc_kh[] __attribute__((weak));
-+extern uint64_t m30_tc_state[8] __attribute__((weak));
-+extern uint64_t m30_tc_stage[2] __attribute__((weak));
++extern uint64_t m30_tc_snap[] __attribute__((weak));
++extern uint64_t m30_tc_snap_state[8] __attribute__((weak));
++extern uint64_t m30_tc_snap_stage[2] __attribute__((weak));
++extern uint64_t m30_tc_snap_extra[4] __attribute__((weak));
++extern void m30_tc_snapshot(void) __attribute__((weak));
 +extern uint64_t m30_at_cpu[8][14] __attribute__((weak));
 +extern uint64_t m30_at_last[8] __attribute__((weak));
 +}
@@ -42,7 +44,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  extern "C" int sweet_console_muted;     /* osfmk/console/serial_console.c */
  
  #if defined(ARM64_BOARD_CONFIG_SWEET) || defined(ARM64_BOARD_CONFIG_A5XELTE)
-@@ -272,6 +306,9 @@
+@@ -272,6 +308,9 @@
  {
  	AppleCLCD *fb = (AppleCLCD *)owner;
  	uint64_t now = mach_absolute_time();
@@ -52,7 +54,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	uint64_t count = ++fb->fVsyncCount;
  	uint64_t values[6] = {
  		(uint32_t)count, (uint32_t)(count >> 32),
-@@ -279,7 +316,15 @@
+@@ -279,7 +318,15 @@
  		0, 0,
  	};
  
@@ -68,7 +70,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	for (unsigned int i = 0; i < fb->fClients->getCount(); i++) {
  		IOMobileFramebufferUserClient *client =
  		    (IOMobileFramebufferUserClient *)fb->fClients->getObject(i);
-@@ -300,16 +345,27 @@
+@@ -300,16 +347,27 @@
  				}
  			}
  		}
@@ -97,7 +99,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		}
  	}
  	IOLockUnlock(fb->fLock);
-@@ -352,7 +408,14 @@
+@@ -352,7 +410,14 @@
  		fb->fPerfWindowStart = finished;
  	}
  #endif
@@ -113,7 +115,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  }
  
  void
-@@ -383,6 +446,8 @@
+@@ -383,6 +448,8 @@
  }
  
  static uint32_t sweet_fb_swaps_logged;
@@ -122,7 +124,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  static uint64_t sweet_fb_swap_count;
  
  /* Copy each enabled layer's surface into the panel memory (no scaling). */
-@@ -398,6 +463,8 @@
+@@ -398,6 +465,8 @@
  	IOLockLock(fLock);
  	memcpy(fPending, rec, SWEET_FB_SWAP_REC_SIZE);
  	fDirty = true;
@@ -131,7 +133,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +477,12 @@
+@@ -410,6 +479,12 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -144,7 +146,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +509,7 @@
+@@ -436,6 +511,7 @@
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
@@ -152,7 +154,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		SweetSurface *s = sweet_surface_copy(id);
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +519,10 @@
+@@ -445,6 +521,10 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -163,7 +165,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +569,10 @@
+@@ -491,6 +571,10 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
@@ -174,7 +176,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (src != 0 && bpe == 4) {
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +590,35 @@
+@@ -508,9 +592,35 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
@@ -210,7 +212,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +701,112 @@
+@@ -593,6 +703,122 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -277,33 +279,43 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		    tes_slot >= 0 && m30_tes_last_gen != NULL ? m30_tes_last_gen[tes_slot] : 0,
 +		    tes_slot >= 0 && m30_tes_wake != NULL ? m30_tes_wake[tes_slot] : 0,
 +		    tes_slot >= 0 && m30_tes_wake_race != NULL ? m30_tes_wake_race[tes_slot] : 0);
-+		if (m30_tc_kh != NULL) {
++		if (m30_tc_snapshot != NULL) {
++			m30_tc_snapshot();
++		}
++		if (m30_tc_snap != NULL) {
 +			IOLog("SWEET FB: trace #%llu tc enter %llu locked %llu arm %llu\n",
-+			    sweet_trace.seq, m30_tc_kh[0], m30_tc_kh[1], m30_tc_kh[2]);
++			    sweet_trace.seq, m30_tc_snap[0], m30_tc_snap[1], m30_tc_snap[2]);
 +			IOLog("SWEET FB: trace #%llu tc run %llu pend %llu sig %llu\n",
-+			    sweet_trace.seq, m30_tc_kh[3], m30_tc_kh[4], m30_tc_kh[5]);
++			    sweet_trace.seq, m30_tc_snap[3], m30_tc_snap[4], m30_tc_snap[5]);
 +			IOLog("SWEET FB: trace #%llu tc fin %llu rs %llu rein %llu/%llu rep %llu\n",
-+			    sweet_trace.seq, m30_tc_kh[6], m30_tc_kh[7], m30_tc_kh[8],
-+			    m30_tc_kh[9], m30_tc_kh[10]);
++			    sweet_trace.seq, m30_tc_snap[6], m30_tc_snap[7], m30_tc_snap[8],
++			    m30_tc_snap[9], m30_tc_snap[10]);
 +			IOLog("SWEET FB: trace #%llu tc enq d/p %llu/%llu\n",
-+			    sweet_trace.seq, m30_tc_kh[11], m30_tc_kh[12]);
++			    sweet_trace.seq, m30_tc_snap[11], m30_tc_snap[12]);
 +			IOLog("SWEET FB: trace #%llu tc armq %llu soft %llu hard %llu eq %llu edl %llu ax %llu cpu %llu go %llu\n",
 +			    sweet_trace.seq,
-+			    m30_tc_state != NULL ? m30_tc_state[0] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[1] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[2] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[3] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[4] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[5] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[6] : 0,
-+			    m30_tc_state != NULL ? m30_tc_state[7] : 0);
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[0] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[1] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[2] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[3] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[4] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[5] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[6] : 0,
++			    m30_tc_snap_state != NULL ? m30_tc_snap_state[7] : 0);
 +			IOLog("SWEET FB: trace #%llu tc dl entry %llu early %llu tail %llu/%llu empty %llu nmin %llu cx %llu/%llu/%llu hold %llu@%llu\n",
-+			    sweet_trace.seq, m30_tc_kh[13], m30_tc_kh[14],
-+			    m30_tc_kh[15], m30_tc_kh[16], m30_tc_kh[17],
-+			    m30_tc_kh[18], m30_tc_kh[19], m30_tc_kh[20],
-+			    m30_tc_kh[21],
-+			    m30_tc_stage != NULL ? m30_tc_stage[0] : 0,
-+			    m30_tc_stage != NULL ? m30_tc_stage[1] : 0);
++			    sweet_trace.seq, m30_tc_snap[13], m30_tc_snap[14],
++			    m30_tc_snap[15], m30_tc_snap[16], m30_tc_snap[17],
++			    m30_tc_snap[18], m30_tc_snap[19], m30_tc_snap[20],
++			    m30_tc_snap[21],
++			    m30_tc_snap_stage != NULL ? m30_tc_snap_stage[0] : 0,
++			    m30_tc_snap_stage != NULL ? m30_tc_snap_stage[1] : 0);
++			IOLog("SWEET FB: trace #%llu tc now %llu inflight %llu since %llu pend %llu\n",
++			    sweet_trace.seq,
++			    m30_tc_snap_extra != NULL ? m30_tc_snap_extra[0] : 0,
++			    m30_tc_snap_extra != NULL ? m30_tc_snap_extra[1] : 0,
++			    m30_tc_snap_extra != NULL && m30_tc_snap_extra[1] != 0 ? m30_tc_snap_extra[2] : 0,
++			    m30_tc_snap_extra != NULL ? m30_tc_snap_extra[3] : 0);
++		}
 +			if (m30_at_cpu != NULL && m30_at_last != NULL) {
 +				uint64_t ac = m30_at_last[0] < 8 ? m30_at_last[0] : 0;
 +				IOLog("SWEET FB: trace #%llu at cpu %llu intr %llu exp %llu early %llu rs %llu pop %llu/%llu/%llu asg %llu/%llu/%llu/%llu cx %llu/%llu\n",
@@ -323,7 +335,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +874,7 @@
+@@ -660,6 +886,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */

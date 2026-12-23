@@ -5531,3 +5531,25 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Host tests: tools/test_m30_v93_timer_callout.py and
   tools/test_m30_cpu_render.py PASS (patch dry-runs against pinned sources
   included). No flash, no partition write, no CI.
+
+## v94 capture reconciliation (2026-12-23, no device ops, no flash)
+- Capture: validation/physical-boot-test/20261223-v94-pset, raw SHA 6cb6a005..., BOOT 743d4a02... (CI 51304070252).
+- Latest report #5: at cpu 0 intr 19710 exp 14187 early 5523 rs 83839 pop 44345/37050/2444
+  asg 19158/4360/14798/0 cx 272/33; last assign adl 4494509324 h/pop/expret 4493478464,
+  intr@ 4493401937; tc armq 0 eq 0 go 0; tc dl entry 4095 early 0 tail 4095/0 empty 8190
+  nmin 0 cx 0/0/0 hold 0; tc run 4094.
+- Refuted: "ISR never entered" (intr/exp increase across reports) and "cancellation"
+  (the KernelHigh thread_call cancel counters stay 0/0/0).
+- NOT proven: "expiry blocked on group lock". The report itself is a mixed-epoch read:
+  tail 4095 > run 4094 is impossible in one consistent epoch, and the trace reads each
+  field in a separate IOLog while the callback runs. tail 4095 is consistent with callback
+  4095 completing its tail arm during the report; if so the call was moved to pending and
+  the open state is "worker did not execute it yet", which is not one of the four states.
+- Correction (source-backed by the capture): 0453 now exports m30_tc_snapshot(), which
+  copies every thread_call counter, the arm state, the last group-lock stage and the
+  delayed-callback in-flight window under the KernelHigh group lock, plus a timestamp.
+  0451 calls it before printing. A blocked callback now shows inflight 1 with a growing
+  now-entry age; a completed one shows inflight 0. No kernel scheduling change.
+- Host tests: tools/test_m30_callout_snapshot.py (compiled C model of the mixed-epoch read
+  vs the locked snapshot), tools/test_m30_v93_timer_callout.py and
+  tools/test_m30_cpu_render.py PASS.
