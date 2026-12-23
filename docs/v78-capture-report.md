@@ -56,3 +56,23 @@ service initialization, Mach IPC, or userspace startup.
 - kmsg pointer is the only cross-stage identity; msgh_id is displayed but never
   used alone to pair a request with a reply.
 - No lockscreen claim without physical UI evidence.
+
+## Update: delayed-callout dispatch (H5)
+
+The v93 discriminator (raw pstore 31e0d205…) proved the final re-arm was accepted
+into thread_call (enter = locked = arm = 4038) but never dispatched
+(run = finish = 4037), with the driver callback, gate, generation match and arm
+result all healthy (try = done, tail = post, TES miss = 0, race = 0).
+
+Source proof that reinsertion itself is sound: thread_call_finish converts
+THREAD_CALL_RESCHEDULE into a queue entry under tcg_lock; the only discard path is
+cancellation, which this driver never issues.
+
+The v94 capture (raw pstore 6cb6a005…) showed the timer ISR and expiry path alive
+(intr 19710, exp 14187, early 5523) and no cancellation of this callout
+(tc cx 0/0/0), but its fields were read in separate log lines while the callback
+could run on another CPU, so "tail 4095 > run 4094" is a mixed-epoch artifact and
+cannot prove a block. The diagnostic now snapshots all thread_call counters and
+the delayed-callback in-flight window under the KernelHigh group lock
+(commit 18447ab6, structural fix 340b4986), so the next capture can distinguish
+"callback blocked" (inflight 1, growing age) from "callback completed" (inflight 0).
