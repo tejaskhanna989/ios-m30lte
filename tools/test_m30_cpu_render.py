@@ -89,7 +89,7 @@ def main():
     for c in ("m30_tes_ctr", "m30_tes_last_count", "m30_tes_last_gen",
               "m30_tes_wake", "m30_tes_wake_race", "m30_tc_kh"):
         assert c in dadded, c
-    assert "m30_tes_self[i] == (uint64_t)(uintptr_t)fFB->fVsync" in dadded, \
+    assert "m30_tes_self[i] == (uint64_t)(uintptr_t)m30_fb_vsync_ptr" in dadded, \
         "attribute the timer counters to this framebuffer's own timer"
     assert dadded.count("for (") == 1, \
         "only the bounded 8-slot lookup loops; no per-pixel loop"
