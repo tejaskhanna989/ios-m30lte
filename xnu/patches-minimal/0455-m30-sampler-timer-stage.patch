@@ -1,0 +1,46 @@
+diff --git a/bsd/dev/sweet_sample.c b/bsd/dev/sweet_sample.c
+--- a/bsd/dev/sweet_sample.c
++++ b/bsd/dev/sweet_sample.c
+@@ -96,6 +96,42 @@
+ 	for (int i = 0; i < 720; i++) {
+ 		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
+ 		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
++		{
++			/*
++			 * M30 v94ww: the generic timer keeps running after the
++			 * delayed callouts stop, so report CPU0's last timer
++			 * stage and the KernelHigh callout state from here, on
++			 * whatever CPU the sampler landed.  m30_tc_snapshot_try
++			 * never blocks: busy 1 means the group lock was held.
++			 */
++			extern uint64_t m30_at_cpu[8][14];
++			extern uint64_t m30_at_last[8];
++			extern uint64_t m30_at_stage[8][5];
++			extern uint64_t m30_tc_snap[22];
++			extern uint64_t m30_tc_snap_state[8];
++			extern uint64_t m30_tc_snap_extra[5];
++			extern int m30_tc_snapshot_try(void);
++
++			uint64_t now = mach_absolute_time();
++			unsigned int c0 = m30_at_last[0] < 8 ?
++			    (unsigned int)m30_at_last[0] : 0;
++			(void)m30_tc_snapshot_try();
++			printf("M30 TMR ticks 0x%llx c0 stage %llu at %llu age %llu f 0x%llx soft %llu hard %llu intr %llu exp %llu\n",
++			    now, m30_at_stage[c0][0], m30_at_stage[c0][1],
++			    (m30_at_stage[c0][1] && now > m30_at_stage[c0][1]) ?
++			    now - m30_at_stage[c0][1] : 0,
++			    m30_at_stage[c0][3], m30_at_stage[c0][2],
++			    m30_at_stage[c0][4], m30_at_cpu[c0][0],
++			    m30_at_cpu[c0][1]);
++			printf("M30 TC armq %llu soft %llu hard %llu eq %llu edl %llu infl %llu since %llu pend %llu dl %llu tail %llu run %llu fin %llu busy %llu\n",
++			    m30_tc_snap_state[0], m30_tc_snap_state[1],
++			    m30_tc_snap_state[2], m30_tc_snap_state[3],
++			    m30_tc_snap_state[4], m30_tc_snap_extra[1],
++			    m30_tc_snap_extra[1] ? m30_tc_snap_extra[2] : 0,
++			    m30_tc_snap_extra[3], m30_tc_snap[13],
++			    m30_tc_snap[15], m30_tc_snap[3], m30_tc_snap[6],
++			    m30_tc_snap_extra[4]);
++		}
+ 		(void)tsleep(&chan, PZERO, "sweetsmp", 10 * hz);
+ 	}
+ }

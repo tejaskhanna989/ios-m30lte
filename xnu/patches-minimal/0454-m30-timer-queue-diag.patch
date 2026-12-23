@@ -1,12 +1,10 @@
 diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
-index 72f7209..b24605b 100644
 --- a/osfmk/arm/arm_timer.c
 +++ b/osfmk/arm/arm_timer.c
-@@ -55,6 +55,45 @@
- #include <arm/cpu_data_internal.h>
+@@ -56,6 +56,67 @@
  #include <arm/cpu_internal.h>
  
-+/*
+ /*
 + * M30 v94: bounded, payload-free generic-timer diagnostics.  Each CPU owns
 + * one rtclock_timer queue; these counters distinguish "the hardware timer
 + * was never programmed for the pending callout" from "it was programmed but
@@ -34,6 +32,28 @@ index 72f7209..b24605b 100644
 + * [4] last expire return [5] last interrupt abstime [6] cancel new deadline
 + * [7] has_expired at last resync */
 +uint64_t m30_at_last[8];
++/*
++ * Per-CPU timer stage for the cross-CPU sampler report:
++ * [0] stage, [1] timestamp, [2] soft deadline, [3] callback, [4] hard deadline.
++ * Stages: 1 intr entry, 2 expire entry, 3 callback enter, 4 callback return,
++ * 5 expire return, 6 early pop, 7 resync setPop, 8 resync skip (rtcPop equal),
++ * 9 resync skip (has_expired).
++ */
++uint64_t m30_at_stage[8][5];
++
++void
++m30_at_mark(unsigned int stage, uint64_t soft, uint64_t func, uint64_t hard)
++{
++	unsigned int cpu = ml_get_cpu_number_local();
++
++	if (cpu < M30_AT_NCPU) {
++		m30_at_stage[cpu][0] = stage;
++		m30_at_stage[cpu][1] = mach_absolute_time();
++		m30_at_stage[cpu][2] = soft;
++		m30_at_stage[cpu][3] = func;
++		m30_at_stage[cpu][4] = hard;
++	}
++}
 +
 +static inline void
 +m30_at_count(unsigned int index)
@@ -45,23 +65,26 @@ index 72f7209..b24605b 100644
 +	}
 +}
 +
- /*
++/*
   *      Event timer interrupt.
   *
-@@ -74,6 +113,8 @@ timer_intr(__unused int inuser, __unused uint64_t iaddr)
+  * XXX a drawback of this implementation is that events serviced earlier must not set deadlines
+@@ -74,6 +135,9 @@
  	cpu_data_ptr = getCpuDatap();
  	mytimer = &cpu_data_ptr->rtclock_timer; /* Point to the event timer */
  	abstime = mach_absolute_time(); /* Get the time now */
 +	m30_at_count(kM30AtIntr);
 +	m30_at_last[5] = abstime;
++	m30_at_mark(1, abstime, 0, 0);
  
  	/* is it time for an idle timer event? */
  	if ((cpu_data_ptr->idle_timer_deadline > 0) && (cpu_data_ptr->idle_timer_deadline <= abstime)) {
-@@ -95,14 +136,18 @@ timer_intr(__unused int inuser, __unused uint64_t iaddr)
+@@ -95,14 +159,21 @@
  	/* has a pending clock timer expired? */
  	if (mytimer->deadline <= abstime) {     /* Have we expired the
  		                                 * deadline? */
 +		m30_at_count(kM30AtExpire);
++		m30_at_mark(2, abstime, 0, 0);
  		mytimer->has_expired = TRUE;    /* Remember that we popped */
  		mytimer->deadline = EndOfAllTime;       /* Set timer request to
  		                                         * the end of all time
@@ -69,14 +92,16 @@ index 72f7209..b24605b 100644
  		                                         * more events */
  		mytimer->deadline = timer_queue_expire(&mytimer->queue, abstime);
 +		m30_at_last[4] = mytimer->deadline;
++		m30_at_mark(5, mytimer->deadline, 0, 0);
  		mytimer->has_expired = FALSE;
  		abstime = mach_absolute_time(); /* Get the time again since we ran a bit */
 +	} else {
 +		m30_at_count(kM30AtEarly);
++		m30_at_mark(6, abstime, 0, 0);
  	}
  
  	processor = PERCPU_GET_RELATIVE(processor, cpu_data, cpu_data_ptr);
-@@ -173,13 +218,21 @@ timer_resync_deadlines(void)
+@@ -173,13 +244,24 @@
  		deadline = run_deadline;
  	}
  
@@ -88,17 +113,20 @@ index 72f7209..b24605b 100644
  		int             decr;
  
 +		m30_at_count(kM30AtPopSet);
++		m30_at_mark(7, deadline, 0, 0);
  		decr = setPop(deadline);
  
  		KDBG_RELEASE(DECR_SET_DEADLINE | DBG_FUNC_NONE, decr, 2);
 +	} else if (deadline > 0) {
 +		m30_at_count(kM30AtPopSkipEq);
++		m30_at_mark(8, deadline, 0, 0);
 +	} else {
 +		m30_at_count(kM30AtPopSkipExp);
++		m30_at_mark(9, deadline, 0, 0);
  	}
  	splx(s);
  }
-@@ -212,13 +265,23 @@ timer_queue_assign(
+@@ -212,13 +294,23 @@
  	cpu_data_t                              *cpu_data_ptr = getCpuDatap();
  	mpqueue_head_t          *queue;
  
@@ -122,7 +150,7 @@ index 72f7209..b24605b 100644
  		queue = &cpu_datap(master_cpu)->rtclock_timer.queue;
  	}
  
-@@ -231,8 +294,11 @@ timer_queue_cancel(
+@@ -231,8 +323,11 @@
  	uint64_t                deadline,
  	uint64_t                new_deadline)
  {
@@ -134,3 +162,30 @@ index 72f7209..b24605b 100644
  			timer_set_deadline(new_deadline);
  		}
  	}
+diff --git a/osfmk/kern/timer_call.c b/osfmk/kern/timer_call.c
+--- a/osfmk/kern/timer_call.c
++++ b/osfmk/kern/timer_call.c
+@@ -37,6 +37,11 @@
+ #include <kern/processor.h>
+ #include <kern/timer_call.h>
+ #include <kern/timer_queue.h>
++
++/* M30 v94ww: per-CPU timer stage, written under the timer queue lock. */
++extern uint64_t m30_at_stage[8][5];
++extern void m30_at_mark(unsigned int stage, uint64_t soft, uint64_t func,
++    uint64_t hard);
+ #include <kern/thread.h>
+ #include <kern/thread_group.h>
+ #include <kern/policy_internal.h>
+@@ -1014,7 +1019,11 @@
+ 			 */
+ 			uint64_t *ttdp = &current_processor()->timer_call_ttd;
+ 			*ttdp = call->tc_ttd;
++			m30_at_mark(3, call->tc_soft_deadline,
++			    (uint64_t)(uintptr_t)func, call->tc_pqlink.deadline);
+ 			(*func)(param0, param1);
++			m30_at_mark(4, mach_absolute_time(),
++			    (uint64_t)(uintptr_t)func, call->tc_pqlink.deadline);
+ 			*ttdp = 0;
+ #if CONFIG_DTRACE
+ 			DTRACE_TMR4(callout__end, timer_call_func_t, func,

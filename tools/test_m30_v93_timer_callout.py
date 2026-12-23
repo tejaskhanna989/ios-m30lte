@@ -22,6 +22,7 @@ P_FB = PM / "0451-m30-fb-present-diag.patch"
 P_TES = PM / "0452-m30-timer-callout-diag.patch"
 P_TC = PM / "0453-m30-thread-call-diag.patch"
 P_AT = PM / "0454-m30-timer-queue-diag.patch"
+P_SMP = PM / "0455-m30-sampler-timer-stage.patch"
 
 
 def added(patch: Path) -> str:
@@ -41,7 +42,7 @@ def dimensions(text: str, name: str) -> tuple[str, ...] | None:
 
 
 def main():
-    for p in (P_FB, P_TES, P_TC, P_AT):
+    for p in (P_FB, P_TES, P_TC, P_AT, P_SMP):
         assert p.is_file(), p
 
     fb = added(P_FB)
@@ -125,7 +126,9 @@ def main():
     assert fb.index("m30_tc_snapshot();") < fb.index("m30_tc_snap[0]")
 
     # --- 0454: generic timer queue (per-CPU hardware deadline) ---------
-    assert "osfmk/arm/arm_timer.c" in P_AT.read_text()
+    raw_at = P_AT.read_text()
+    assert "osfmk/arm/arm_timer.c" in raw_at
+    assert "osfmk/kern/timer_call.c" in raw_at
     assert "IOLog(" not in at, "no logging in the timer interrupt path"
     for bad in ("panic(", "setPop(deadline);\n+\t\tKDBG"):
         assert bad not in at, bad
@@ -136,8 +139,13 @@ def main():
         assert c in at, c
     assert "uint64_t m30_at_cpu[M30_AT_NCPU][kM30AtCount];" in at
     assert "uint64_t m30_at_last[8];" in at
+    for c in ("uint64_t m30_at_stage[8][5];", "m30_at_mark(unsigned int stage",
+              "m30_at_mark(1, abstime, 0, 0);", "m30_at_mark(2, abstime, 0, 0);",
+              "m30_at_mark(3, call->tc_soft_deadline,",
+              "m30_at_mark(4, mach_absolute_time(),",
+              "m30_at_mark(5, mytimer->deadline, 0, 0);"):
+        assert c in at, c
     # the decisions themselves are unchanged: same comparisons, same calls
-    raw_at = P_AT.read_text()
     for c in ("if (deadline < cpu_data_ptr->rtclock_timer.deadline) {",
               "timer_set_deadline(deadline);",
               "if (deadline < new_deadline) {",
@@ -177,6 +185,7 @@ def main():
         copy("iokit/Kernel/IOTimerEventSource.cpp")
         copy("osfmk/kern/thread_call.c")
         copy("osfmk/arm/arm_timer.c")
+        copy("osfmk/kern/timer_call.c")
         copy("iokit/Kernel/arm/SweetFramebuffer.cpp")
         # 0451 is incremental on top of 0450
         subprocess.run([patch, "-p1", "-s", "-i",
@@ -185,6 +194,38 @@ def main():
         for p in (P_FB, P_TES, P_TC, P_AT):
             subprocess.run([patch, "-p1", "--dry-run", "-s", "-i", str(p)],
                            cwd=tree, check=True)
+        # 0455 is incremental on 0054 + 0449: rebuild sweet_sample.c from
+        # the patches themselves, then dry-run.
+        rel = "bsd/dev/sweet_sample.c"
+        text = P_SMP.read_text()
+        src = []
+        in_file = started = False
+        for line in (PM / "0054-sweet-process-sampler.patch").read_text().splitlines():
+            if line.startswith("diff --git "):
+                in_file = rel in line
+                started = False
+                continue
+            if not in_file:
+                continue
+            if line.startswith("+++ "):
+                started = True
+                continue
+            if not started:
+                continue
+            if line.startswith("@@"):
+                continue
+            if line.startswith("+") and not line.startswith("+++"):
+                src.append(line[1:])
+            elif line.startswith(" "):
+                src.append(line[1:])
+        dst = tree / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text("\n".join(src) + "\n")
+        subprocess.run([patch, "-p1", "-s", "-i",
+                        str(PM / "0449-m30-early-diag-gates.patch")],
+                       cwd=tree, check=True)
+        subprocess.run([patch, "-p1", "--dry-run", "-s", "-i", str(P_SMP)],
+                       cwd=tree, check=True)
 
     # --- v94b: independent watchdog report ----------------------------
     for c in ("SWEET WD #%llu now %llu sel %llu cb %llu done %llu dirty "
@@ -200,6 +241,15 @@ def main():
               "sweet_wd_call != NULL", "sweet_wd_last_time = now;", "sweet_wd_last_tick = sweet_wd_ticks;"):
         assert c in fb, c
     assert "fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);\n+\tsweet_wd_start();" in P_FB.read_text()
+
+    # --- 0455: sampler-side timer stage report (survives CPU0 hang) -----
+    smp = added(P_SMP)
+    assert "bsd/dev/sweet_sample.c" in P_SMP.read_text()
+    for c in ("M30 TMR ticks 0x%llx c0 stage %llu at %llu age %llu",
+              "M30 TC armq %llu soft %llu hard %llu eq %llu edl %llu",
+              "m30_at_stage[c0][0]", "m30_at_stage[c0][3]",
+              "m30_tc_snapshot_try();", "busy %llu"):
+        assert c in smp, c
 
     print("[PASS] 0452/0453/0454: bounded, payload-free counters; no hot-path logging")
     print("[PASS] 0451: reports timer/callout fields in bounded records")

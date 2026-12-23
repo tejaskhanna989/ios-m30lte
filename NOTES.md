@@ -5630,3 +5630,36 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   so far proves a missed expiry.
 - Host suites: test_m30_v93_timer_callout.py, test_m30_cpu_render.py,
   test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.
+
+## v94ww watchdog v2 capture: stop is at the next timer deadline, not at 69 s (2026-12-23)
+- Capture validation/physical-boot-test/20261223-v94ww-pset, raw SHA d6759a82..., BOOT 56d981b6... (bbf8ede3).
+- The "both delayed mechanisms die at ~68 s" reading is an artifact of the retained
+  window. The decoded records start mid trace #2 at now 4398755265 and end at #8 now
+  4424930755: the whole surviving evidence spans 26175490 ticks = 418.8 ms, from
+  ~70.38 s to ~70.80 s. The last watchdog tick was 69 at 4384876901 (~70.16 s), just
+  before the window; the next is tick 70 at ~71.16 s, just after it. Zero SWEET WD
+  lines in this window is expected whether or not the watchdog is healthy, and the
+  #8 age 40053854 ticks is still < one 62500000-tick period.
+- What the ring does show: the newest record is ~70.80 s and the per-CPU next deadline
+  h at #8 is 4425001416 (~70.80 s), with the last trace now 4424930755 only 70661 ticks
+  (1.13 ms) earlier. Logging stopped at the expiry of h. The vsync entry was queued
+  (armq 1 eq 1 go 1) with hard 4425213238 > h, and the watchdog's next tick ~4447 M;
+  both delayed callouts sit on CPU0's queue. Since h is the queue minimum it cannot
+  exceed their hard deadlines, so the next expiry at h is the common failure point,
+  not the thread_call queues.
+- at counters at #8: intr 19490 exp 13975, intr@ 4424900964. The ISR/expiry path was
+  alive up to 1.1 ms before h. No later data exists, so the failure is at or below
+  timer_queue_expire; a callback that blocks there halts all CPU0 timer processing
+  and starves both groups. Confidence: high that it is not the thread_call delayed
+  queue logic, medium that a callback blocks in the ISR, low on which callback.
+- calloutGeneration is not involved: 4034 arms, SInt32 max is 2^31, match/miss
+  4033/0. The async-dequeue collision is per timer_call entry and the holder
+  re-enqueues; it cannot explain both groups failing together.
+- Diagnostic added: 0454 now also marks per-CPU timer stages in timer_intr,
+  timer_queue_expire (callback enter/return with func, soft and hard deadline) and
+  timer_resync_deadlines (setPop/skip). New 0455 makes the 10 s sampler print CPU0's
+  stage, age, callback and deadlines plus the try-locked KernelHigh callout snapshot,
+  so a sampler running on another CPU can report a CPU0 hang. No timer behavior change.
+- Host suites: test_m30_v93_timer_callout.py (now dry-runs 0454's two files and 0455
+  on a reconstructed 0054+0449 sweet_sample.c), test_m30_cpu_render.py,
+  test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.
