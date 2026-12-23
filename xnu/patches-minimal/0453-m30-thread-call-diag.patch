@@ -1,7 +1,8 @@
 diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
+index 5235e40..15fd253 100644
 --- a/osfmk/kern/thread_call.c
 +++ b/osfmk/kern/thread_call.c
-@@ -148,6 +148,40 @@
+@@ -148,6 +148,75 @@ static struct thread_call_group {
  
  typedef struct thread_call_group        *thread_call_group_t;
  
@@ -26,9 +27,35 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 +	kM30TcFinishRepend,     /* ... repended for signal */
 +	kM30TcEnqDelayResched,  /* _delayed_call_enqueue ONCE|RUNNING */
 +	kM30TcEnqPendingResched,/* _pending_call_enqueue ONCE|RUNNING */
++	kM30TcDelayEntry,       /* delayed_timer callback entered (pre-lock) */
++	kM30TcDelayEarly,       /* ... head not yet at its soft deadline */
++	kM30TcDelayTail,        /* ... tail re-arm attempted */
++	kM30TcDelayTailArmed,   /* ... tail re-arm reached the hard timer */
++	kM30TcArmEmpty,         /* _arm: delayed queue empty */
++	kM30TcArmNotMin,        /* _arm: new call is not the queue minimum */
++	kM30TcCancel,           /* thread_call_cancel_locked */
++	kM30TcCancelArm,        /* ... re-armed the remaining head */
++	kM30TcCancelTimer,      /* ... canceled the delayed timer */
 +	kM30TcCount
 +};
 +uint64_t m30_tc_kh[kM30TcCount];
++
++/*
++ * Last arm snapshot, written under the group lock by _arm_delayed_call_timer:
++ * [0] delayed queue non-empty, [1] head soft deadline, [2] head hard
++ * deadline, [3] underlying timer entry queued, [4] timer entry deadline,
++ * [5] timer entry async-dequeued, [6] arming CPU, [7] hard timer
++ * arm actually reached.  Payload-free numbers only.
++ */
++uint64_t m30_tc_state[8];
++
++/*
++ * Last instrumented group-lock critical section: [0] stage, [1] timestamp.
++ * Stage 0 means no instrumented section is currently between set and clear.
++ * A delayed-timer callback blocked on the group lock can therefore be
++ * attributed to the section that never cleared its stage.
++ */
++uint64_t m30_tc_stage[2];
 +
 +static inline void
 +m30_tc_count(thread_call_group_t group, unsigned int index)
@@ -39,10 +66,19 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
 +	}
 +}
 +
++static inline void
++m30_tc_set_stage(thread_call_group_t group, unsigned int stage)
++{
++	if (group == &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH]) {
++		m30_tc_stage[0] = stage;
++		m30_tc_stage[1] = mach_absolute_time();
++	}
++}
++
  #define INTERNAL_CALL_COUNT             768
  #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
  #define THREAD_CALL_ADD_RATIO           4
-@@ -720,6 +754,8 @@
+@@ -720,6 +789,8 @@ _pending_call_enqueue(thread_call_t call,
  
  		assert(call->tc_queue == NULL);
  
@@ -51,7 +87,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -767,6 +803,8 @@
+@@ -767,6 +838,8 @@ _delayed_call_enqueue(
  		assert(call->tc_queue == NULL);
  		thread_call_set_flavor(call, flavor);
  
@@ -60,16 +96,46 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		return flags & THREAD_CALL_RESCHEDULE;
  	}
  
-@@ -860,6 +898,8 @@
+@@ -829,15 +902,28 @@ _arm_delayed_call_timer(thread_call_t           new_call,
+     thread_call_group_t     group,
+     thread_call_flavor_t    flavor)
+ {
++	m30_tc_state[7] = 0;
++
+ 	/* No calls implies no timer needed */
+ 	if (queue_empty(&group->delayed_queues[flavor])) {
++		m30_tc_count(group, kM30TcArmEmpty);
++		m30_tc_state[0] = 0;
+ 		return false;
+ 	}
+ 
+ 	thread_call_t call = priority_queue_min(&group->delayed_pqueues[flavor], struct thread_call, tc_pqlink);
+ 
++	m30_tc_state[0] = 1;
++	m30_tc_state[1] = call->tc_soft_deadline;
++	m30_tc_state[2] = call->tc_pqlink.deadline;
++	m30_tc_state[3] = group->delayed_timers[flavor].tc_queue != NULL;
++	m30_tc_state[4] = group->delayed_timers[flavor].tc_pqlink.deadline;
++	m30_tc_state[5] = group->delayed_timers[flavor].tc_async_dequeue;
++	m30_tc_state[6] = ml_get_cpu_number_local();
++
+ 	/* We only need to change the hard timer if this new call is the first in the list */
+ 	if (new_call != NULL && new_call != call) {
++		m30_tc_count(group, kM30TcArmNotMin);
+ 		return false;
+ 	}
+ 
+@@ -860,6 +946,9 @@ _arm_delayed_call_timer(thread_call_t           new_call,
  	 */
  	uint64_t leeway = call->tc_pqlink.deadline - call->tc_soft_deadline;
  
 +	m30_tc_count(group, kM30TcArm);
++	m30_tc_state[7] = 1;
 +
  	timer_call_enter_with_leeway(&group->delayed_timers[flavor], (timer_call_param_t)flavor,
  	    fire_at, leeway,
  	    TIMER_CALL_SYS_CRITICAL | TIMER_CALL_LEEWAY,
-@@ -1281,7 +1321,9 @@
+@@ -1281,7 +1370,9 @@ thread_call_enter_delayed_internal(
  
  	thread_call_group_t group = thread_call_get_group(call);
  
@@ -79,7 +145,35 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  
  	/*
  	 * kevent and IOTES let you change flavor for an existing timer, so we have to
-@@ -1573,6 +1615,8 @@
+@@ -1322,7 +1413,9 @@ thread_call_enter_delayed_internal(
+ 
+ 	bool result = _delayed_call_enqueue(call, group, deadline, flavor);
+ 
++	m30_tc_set_stage(group, 13);
+ 	_arm_delayed_call_timer(call, group, flavor);
++	m30_tc_set_stage(group, 0);
+ 
+ #if CONFIG_DTRACE
+ 	DTRACE_TMR5(thread_callout__create, thread_call_func_t, call->tc_func,
+@@ -1363,11 +1456,17 @@ thread_call_cancel_locked(thread_call_t call)
+ 		}
+ 
+ 		canceled = _call_dequeue(call, group);
++		m30_tc_count(group, kM30TcCancel);
+ 
+ 		if (queue_head_changed) {
++			m30_tc_set_stage(group, 53);
+ 			if (_arm_delayed_call_timer(NULL, group, flavor) == false) {
++				m30_tc_count(group, kM30TcCancelTimer);
+ 				timer_call_cancel(&group->delayed_timers[flavor]);
++			} else {
++				m30_tc_count(group, kM30TcCancelArm);
+ 			}
++			m30_tc_set_stage(group, 0);
+ 		}
+ 	}
+ 
+@@ -1573,6 +1672,8 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
  	bool signal = call->tc_flags & THREAD_CALL_SIGNAL;
  	bool alloc = call->tc_flags & THREAD_CALL_ALLOC;
  
@@ -88,7 +182,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  	call->tc_finish_count++;
  
  	if (!signal && alloc) {
-@@ -1589,6 +1633,7 @@
+@@ -1589,6 +1690,7 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
  
  	if ((!alloc || call->tc_refs != 0) &&
  	    (old_flags & THREAD_CALL_RESCHEDULE) != 0) {
@@ -96,13 +190,15 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		assert(old_flags & THREAD_CALL_ONCE);
  		thread_call_flavor_t flavor = thread_call_get_flavor(call);
  
-@@ -1606,14 +1651,17 @@
+@@ -1606,14 +1708,19 @@ thread_call_finish(thread_call_t call, thread_call_group_t group, spl_t *s)
  
  		if (call->tc_pqlink.deadline) {
  			_delayed_call_enqueue(call, group, call->tc_pqlink.deadline, flavor);
 +			m30_tc_count(group, kM30TcFinishReinDelay);
  			if (!signal) {
++				m30_tc_set_stage(group, 23);
  				_arm_delayed_call_timer(call, group, flavor);
++				m30_tc_set_stage(group, 0);
  			}
  		} else if (signal) {
  			call->tc_submit_count++;
@@ -114,8 +210,12 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		}
  	}
  
-@@ -1997,6 +2045,8 @@
+@@ -1995,8 +2102,12 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+ 	thread_call_t   call;
+ 	uint64_t        now;
  
++	m30_tc_count(group, kM30TcDelayEntry);
++
  	thread_call_lock_spin(group);
  
 +	m30_tc_count(group, kM30TcTimerRun);
@@ -123,7 +223,15 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  	if (flavor == TCF_CONTINUOUS) {
  		now = mach_continuous_time();
  	} else if (flavor == TCF_ABSOLUTE) {
-@@ -2038,6 +2088,8 @@
+@@ -2017,6 +2128,7 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
+ 		 *       and therefore be ready to expire.
+ 		 */
+ 		if (call->tc_soft_deadline > now) {
++			m30_tc_count(group, kM30TcDelayEarly);
+ 			break;
+ 		}
+ 
+@@ -2038,6 +2150,8 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
  			old_queue = thread_call_dequeue(call);
  			assert(old_queue == &group->delayed_queues[flavor]);
  
@@ -132,7 +240,7 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  			do {
  				thread_call_func_t  func   = call->tc_func;
  				thread_call_param_t param0 = call->tc_param0;
-@@ -2054,6 +2106,7 @@
+@@ -2054,10 +2168,17 @@ thread_call_delayed_timer(timer_call_param_t p0, timer_call_param_t p1)
  			/* call may have been freed by the finish */
  		} else {
  			_pending_call_enqueue(call, group, now);
@@ -140,3 +248,23 @@ diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
  		}
  	}
  
++	m30_tc_set_stage(group, 33);
+ 	_arm_delayed_call_timer(call, group, flavor);
++	m30_tc_set_stage(group, 0);
++	m30_tc_count(group, kM30TcDelayTail);
++	if (m30_tc_state[7]) {
++		m30_tc_count(group, kM30TcDelayTailArmed);
++	}
+ 
+ 	thread_call_unlock(group);
+ }
+@@ -2108,7 +2229,9 @@ thread_call_delayed_timer_rescan(thread_call_group_t group,
+ 		}
+ 	}
+ 
++	m30_tc_set_stage(group, 43);
+ 	_arm_delayed_call_timer(NULL, group, flavor);
++	m30_tc_set_stage(group, 0);
+ 
+ 	enable_ints_and_unlock(group, s);
+ }

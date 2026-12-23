@@ -1,0 +1,136 @@
+diff --git a/osfmk/arm/arm_timer.c b/osfmk/arm/arm_timer.c
+index 72f7209..b24605b 100644
+--- a/osfmk/arm/arm_timer.c
++++ b/osfmk/arm/arm_timer.c
+@@ -55,6 +55,45 @@
+ #include <arm/cpu_data_internal.h>
+ #include <arm/cpu_internal.h>
+ 
++/*
++ * M30 v94: bounded, payload-free generic-timer diagnostics.  Each CPU owns
++ * one rtclock_timer queue; these counters distinguish "the hardware timer
++ * was never programmed for the pending callout" from "it was programmed but
++ * the interrupt/expiry did not run".  Cumulative 64-bit counters only.
++ */
++#define M30_AT_NCPU 8
++enum {
++	kM30AtIntr = 0,     /* timer interrupt entered */
++	kM30AtExpire,       /* ... rtclock deadline reached, queue expired */
++	kM30AtEarly,        /* ... pop fired before rtclock deadline */
++	kM30AtResync,       /* timer_resync_deadlines calls */
++	kM30AtPopSet,       /* ... setPop called */
++	kM30AtPopSkipEq,    /* ... skipped: rtcPop already equals deadline */
++	kM30AtPopSkipExp,   /* ... skipped: has_expired, deadline not used */
++	kM30AtAssign,       /* timer_queue_assign calls */
++	kM30AtAssignSet,    /* ... programmed an earlier deadline */
++	kM30AtAssignNoLower,/* ... existing deadline was not later */
++	kM30AtAssignNotRun, /* ... cpu_running false: master queue, no program */
++	kM30AtCancel,       /* timer_queue_cancel calls on this CPU */
++	kM30AtCancelSet,    /* ... reprogrammed a later head deadline */
++	kM30AtCount
++};
++uint64_t m30_at_cpu[M30_AT_NCPU][kM30AtCount];
++/* [0] cpu [1] assign deadline [2] rtclock deadline [3] rtcPop
++ * [4] last expire return [5] last interrupt abstime [6] cancel new deadline
++ * [7] has_expired at last resync */
++uint64_t m30_at_last[8];
++
++static inline void
++m30_at_count(unsigned int index)
++{
++	unsigned int cpu = ml_get_cpu_number_local();
++
++	if (cpu < M30_AT_NCPU && index < kM30AtCount) {
++		m30_at_cpu[cpu][index]++;
++	}
++}
++
+ /*
+  *      Event timer interrupt.
+  *
+@@ -74,6 +113,8 @@ timer_intr(__unused int inuser, __unused uint64_t iaddr)
+ 	cpu_data_ptr = getCpuDatap();
+ 	mytimer = &cpu_data_ptr->rtclock_timer; /* Point to the event timer */
+ 	abstime = mach_absolute_time(); /* Get the time now */
++	m30_at_count(kM30AtIntr);
++	m30_at_last[5] = abstime;
+ 
+ 	/* is it time for an idle timer event? */
+ 	if ((cpu_data_ptr->idle_timer_deadline > 0) && (cpu_data_ptr->idle_timer_deadline <= abstime)) {
+@@ -95,14 +136,18 @@ timer_intr(__unused int inuser, __unused uint64_t iaddr)
+ 	/* has a pending clock timer expired? */
+ 	if (mytimer->deadline <= abstime) {     /* Have we expired the
+ 		                                 * deadline? */
++		m30_at_count(kM30AtExpire);
+ 		mytimer->has_expired = TRUE;    /* Remember that we popped */
+ 		mytimer->deadline = EndOfAllTime;       /* Set timer request to
+ 		                                         * the end of all time
+ 		                                         * in case we have no
+ 		                                         * more events */
+ 		mytimer->deadline = timer_queue_expire(&mytimer->queue, abstime);
++		m30_at_last[4] = mytimer->deadline;
+ 		mytimer->has_expired = FALSE;
+ 		abstime = mach_absolute_time(); /* Get the time again since we ran a bit */
++	} else {
++		m30_at_count(kM30AtEarly);
+ 	}
+ 
+ 	processor = PERCPU_GET_RELATIVE(processor, cpu_data, cpu_data_ptr);
+@@ -173,13 +218,21 @@ timer_resync_deadlines(void)
+ 		deadline = run_deadline;
+ 	}
+ 
++	m30_at_count(kM30AtResync);
++	m30_at_last[7] = mytimer->has_expired;
++
+ 	if ((deadline == EndOfAllTime)
+ 	    || ((deadline > 0) && (cpu_data_ptr->rtcPop != deadline))) {
+ 		int             decr;
+ 
++		m30_at_count(kM30AtPopSet);
+ 		decr = setPop(deadline);
+ 
+ 		KDBG_RELEASE(DECR_SET_DEADLINE | DBG_FUNC_NONE, decr, 2);
++	} else if (deadline > 0) {
++		m30_at_count(kM30AtPopSkipEq);
++	} else {
++		m30_at_count(kM30AtPopSkipExp);
+ 	}
+ 	splx(s);
+ }
+@@ -212,13 +265,23 @@ timer_queue_assign(
+ 	cpu_data_t                              *cpu_data_ptr = getCpuDatap();
+ 	mpqueue_head_t          *queue;
+ 
++	m30_at_count(kM30AtAssign);
++	m30_at_last[0] = ml_get_cpu_number_local();
++	m30_at_last[1] = deadline;
++	m30_at_last[2] = cpu_data_ptr->rtclock_timer.deadline;
++	m30_at_last[3] = cpu_data_ptr->rtcPop;
++
+ 	if (cpu_data_ptr->cpu_running) {
+ 		queue = &cpu_data_ptr->rtclock_timer.queue;
+ 
+ 		if (deadline < cpu_data_ptr->rtclock_timer.deadline) {
++			m30_at_count(kM30AtAssignSet);
+ 			timer_set_deadline(deadline);
++		} else {
++			m30_at_count(kM30AtAssignNoLower);
+ 		}
+ 	} else {
++		m30_at_count(kM30AtAssignNotRun);
+ 		queue = &cpu_datap(master_cpu)->rtclock_timer.queue;
+ 	}
+ 
+@@ -231,8 +294,11 @@ timer_queue_cancel(
+ 	uint64_t                deadline,
+ 	uint64_t                new_deadline)
+ {
++	m30_at_last[6] = new_deadline;
+ 	if (queue == &getCpuDatap()->rtclock_timer.queue) {
++		m30_at_count(kM30AtCancel);
+ 		if (deadline < new_deadline) {
++			m30_at_count(kM30AtCancelSet);
+ 			timer_set_deadline(new_deadline);
+ 		}
+ 	}

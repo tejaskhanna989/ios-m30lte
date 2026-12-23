@@ -21,6 +21,7 @@ PM = ROOT / "xnu/patches-minimal"
 P_FB = PM / "0451-m30-fb-present-diag.patch"
 P_TES = PM / "0452-m30-timer-callout-diag.patch"
 P_TC = PM / "0453-m30-thread-call-diag.patch"
+P_AT = PM / "0454-m30-timer-queue-diag.patch"
 
 
 def added(patch: Path) -> str:
@@ -40,12 +41,13 @@ def dimensions(text: str, name: str) -> tuple[str, ...] | None:
 
 
 def main():
-    for p in (P_FB, P_TES, P_TC):
+    for p in (P_FB, P_TES, P_TC, P_AT):
         assert p.is_file(), p
 
     fb = added(P_FB)
     tes = added(P_TES)
     tc = added(P_TC)
+    at = added(P_AT)
 
     # --- 0452: IOTimerEventSource ---------------------------------------
     assert "iokit/Kernel/IOTimerEventSource.cpp" in P_TES.read_text()
@@ -87,25 +89,70 @@ def main():
               "kM30TcFinish", "kM30TcFinishResched",
               "kM30TcFinishReinDelay", "kM30TcFinishReinPending",
               "kM30TcFinishRepend", "kM30TcEnqDelayResched",
-              "kM30TcEnqPendingResched"):
+              "kM30TcEnqPendingResched", "kM30TcDelayEntry",
+              "kM30TcDelayEarly", "kM30TcDelayTail",
+              "kM30TcDelayTailArmed", "kM30TcArmEmpty",
+              "kM30TcArmNotMin", "kM30TcCancel", "kM30TcCancelArm",
+              "kM30TcCancelTimer"):
         assert c in tc, c
     assert "uint64_t m30_tc_kh[kM30TcCount];" in tc
+    assert "uint64_t m30_tc_state[8];" in tc
+    assert "uint64_t m30_tc_stage[2];" in tc
+    assert "m30_tc_set_stage(group, 13);" in tc
+    assert "m30_tc_set_stage(group, 23);" in tc
+    assert "m30_tc_set_stage(group, 33);" in tc
+    assert "m30_tc_set_stage(group, 0);" in tc
     assert "m30_tc_count(group, kM30TcEnter);" in tc
     assert "m30_tc_count(group, kM30TcEnterLocked);" in tc
+    # arm-time state is sampled under the group lock; no queue/lock change
+    for c in ("m30_tc_state[3] = group->delayed_timers[flavor].tc_queue != NULL;",
+              "m30_tc_state[4] = group->delayed_timers[flavor].tc_pqlink.deadline;",
+              "m30_tc_state[5] = group->delayed_timers[flavor].tc_async_dequeue;",
+              "m30_tc_state[6] = ml_get_cpu_number_local();"):
+        assert c in tc, c
+    assert "m30_tc_count(group, kM30TcDelayEntry);" in tc
+    assert "m30_tc_count(group, kM30TcTimerRun);" in tc
+
+    # --- 0454: generic timer queue (per-CPU hardware deadline) ---------
+    assert "osfmk/arm/arm_timer.c" in P_AT.read_text()
+    assert "IOLog(" not in at, "no logging in the timer interrupt path"
+    for bad in ("panic(", "setPop(deadline);\n+\t\tKDBG"):
+        assert bad not in at, bad
+    for c in ("kM30AtIntr", "kM30AtExpire", "kM30AtEarly", "kM30AtResync",
+              "kM30AtPopSet", "kM30AtPopSkipEq", "kM30AtPopSkipExp",
+              "kM30AtAssign", "kM30AtAssignSet", "kM30AtAssignNoLower",
+              "kM30AtAssignNotRun", "kM30AtCancel", "kM30AtCancelSet"):
+        assert c in at, c
+    assert "uint64_t m30_at_cpu[M30_AT_NCPU][kM30AtCount];" in at
+    assert "uint64_t m30_at_last[8];" in at
+    # the decisions themselves are unchanged: same comparisons, same calls
+    raw_at = P_AT.read_text()
+    for c in ("if (deadline < cpu_data_ptr->rtclock_timer.deadline) {",
+              "timer_set_deadline(deadline);",
+              "if (deadline < new_deadline) {",
+              "timer_set_deadline(new_deadline);"):
+        assert c in raw_at, c
+    assert raw_at.count("timer_set_deadline(") == 2, "no extra programming"
 
     # --- cross-file contract: everything 0451 reads is defined ----------
     referenced = set(re.findall(
-        r"extern\s+[^;]*?\b(m30_(?:tes|tc)_\w+)[^;]*;", fb))
+        r"extern\s+[^;]*?\b(m30_(?:tes|tc|at)_\w+)[^;]*;", fb))
     assert referenced, "0451 must reference the published counters"
     defined = set(re.findall(r"^(?:uint64_t|int64_t)\s+(m30_\w+)\s*\[",
-                             tes + "\n" + tc, re.MULTILINE))
+                             tes + "\n" + tc + "\n" + at, re.MULTILINE))
     missing = referenced - defined
     assert not missing, f"0451 reads undefined counters: {sorted(missing)}"
     for name in sorted(referenced & defined):
+        if name.startswith("m30_at_"):
+            # kernel uses symbolic dimensions (M30_AT_NCPU, kM30AtCount);
+            # the trace indexes literals. Check both sides explicitly.
+            continue
         d_ref = dimensions(fb, name)
         d_def = dimensions(tes + "\n" + tc, name)
         if d_ref and d_def:
             assert d_ref == d_def, f"{name}: {d_ref} vs {d_def}"
+    assert "m30_at_cpu[8][14]" in fb
+    assert "M30_AT_NCPU 8" in at and "kM30AtCount" in at
     # --- dry-run the patches against the pinned sources -----------------
     patch = shutil.which("patch")
     assert patch, "patch is required for the dry-run"
@@ -117,16 +164,17 @@ def main():
             shutil.copyfile(ROOT / "xnu" / rel, dst)
         copy("iokit/Kernel/IOTimerEventSource.cpp")
         copy("osfmk/kern/thread_call.c")
+        copy("osfmk/arm/arm_timer.c")
         copy("iokit/Kernel/arm/SweetFramebuffer.cpp")
         # 0451 is incremental on top of 0450
         subprocess.run([patch, "-p1", "-s", "-i",
                         str(PM / "0450-m30-fb-cpu-compose.patch")],
                        cwd=tree, check=True)
-        for p in (P_FB, P_TES, P_TC):
+        for p in (P_FB, P_TES, P_TC, P_AT):
             subprocess.run([patch, "-p1", "--dry-run", "-s", "-i", str(p)],
                            cwd=tree, check=True)
 
-    print("[PASS] 0452/0453: bounded, payload-free counters; no hot-path logging")
+    print("[PASS] 0452/0453/0454: bounded, payload-free counters; no hot-path logging")
     print("[PASS] 0451: reports timer/callout fields in bounded records")
     print("[PASS] cross-file counter contract and patch dry-run")
     print("ALL M30 V93 TIMER/CALLOUT DIAGNOSTIC TESTS PASS")

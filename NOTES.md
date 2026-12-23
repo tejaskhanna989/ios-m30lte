@@ -5500,3 +5500,34 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   if present() ran at all -> real WindowServer surfaces did NOT reach SweetFramebuffer::present() in this boot.
   backboardd still calls IOMobileFramebuffer selectors (12,79,6,27,17,84,50...). Next: trace which selector
   should set fPending/fDirty and why no swap reaches the vsync flush.
+
+## v94 delayed thread_call dispatch investigation (2026-12-23, no device ops)
+- Baseline (v93 pstore raw SHA 31e0d205..., snapshot #8): KernelHigh group
+  enter=locked=arm=4038, delayed-timer run=finish=4037, RESCHEDULE=4037,
+  reinserted delayed/pending=4037/0, signal=0; IOTimerEventSource entry/match/
+  gate/invoke all 4037, wake=4038, race=0. The 4038th wake is the tail arm of
+  callback 4037; the 4038th actual arm is thread_call_finish reinserting it.
+- Source trace: thread_call_enter_delayed_internal -> _delayed_call_enqueue
+  (ONCE|RUNNING => RESCHEDULE, no queue) -> _arm_delayed_call_timer;
+  finish clears RUNNING/RESCHEDULE, reinserts by deadline and arms the one
+  delayed_timers[flavor] timer_call; timer_queue_expire dequeues that timer
+  before invoking thread_call_delayed_timer, which moves the call to pending
+  and re-arms the next head. Expiry/cancel/migration all preserve "non-empty
+  delayed queue => underlying timer queued and hardware deadline not later".
+- Conclusion: the final callout was reinserted and the hard timer arm was
+  reached, but the delayed-timer callback never executed again (run stays
+  4037). The remaining candidates are below thread_call: timer interrupt not
+  delivered, early pop that does not expire the queue, or the callback
+  blocking on the group lock before the run counter. None is proven from the
+  existing capture; no speculative fix was made.
+- Added diagnostics (bounded counters, payload-free): 0453 now records the
+  delayed callback pre-lock entry, early break, tail arm result, arm empty/
+  not-min, cancel re-arm/cancel, an arm snapshot (delayed head soft/hard,
+  timer entry queued/deadline/async, arming CPU, arm reached) and the last
+  instrumented group-lock stage. New 0454 records per-CPU generic-timer
+  interrupt/expire/early-pop/resync/setPop/skip counters and timer_queue
+  assign/cancel outcomes plus the last deadline/rtclock deadline/rtcPop.
+  0451 prints them in the existing bounded trace records.
+- Host tests: tools/test_m30_v93_timer_callout.py and
+  tools/test_m30_cpu_render.py PASS (patch dry-runs against pinned sources
+  included). No flash, no partition write, no CI.
