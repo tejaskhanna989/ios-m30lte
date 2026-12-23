@@ -212,7 +212,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +703,122 @@
+@@ -593,6 +703,121 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -316,26 +316,25 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +			    m30_tc_snap_extra != NULL && m30_tc_snap_extra[1] != 0 ? m30_tc_snap_extra[2] : 0,
 +			    m30_tc_snap_extra != NULL ? m30_tc_snap_extra[3] : 0);
 +		}
-+			if (m30_at_cpu != NULL && m30_at_last != NULL) {
-+				uint64_t ac = m30_at_last[0] < 8 ? m30_at_last[0] : 0;
-+				IOLog("SWEET FB: trace #%llu at cpu %llu intr %llu exp %llu early %llu rs %llu pop %llu/%llu/%llu asg %llu/%llu/%llu/%llu cx %llu/%llu\n",
-+				    sweet_trace.seq, ac,
-+				    m30_at_cpu[ac][0], m30_at_cpu[ac][1], m30_at_cpu[ac][2],
-+				    m30_at_cpu[ac][3], m30_at_cpu[ac][4], m30_at_cpu[ac][5],
-+				    m30_at_cpu[ac][6], m30_at_cpu[ac][7], m30_at_cpu[ac][8],
-+				    m30_at_cpu[ac][9], m30_at_cpu[ac][10], m30_at_cpu[ac][11],
-+				    m30_at_cpu[ac][12], m30_at_cpu[ac][13]);
-+				IOLog("SWEET FB: trace #%llu at last adl %llu h %llu pop %llu expret %llu intr@ %llu cxd %llu hexp %llu\n",
-+				    sweet_trace.seq, m30_at_last[1], m30_at_last[2],
-+				    m30_at_last[3], m30_at_last[4], m30_at_last[5],
-+				    m30_at_last[6], m30_at_last[7]);
-+			}
++		if (m30_at_cpu != NULL && m30_at_last != NULL) {
++			uint64_t ac = m30_at_last[0] < 8 ? m30_at_last[0] : 0;
++			IOLog("SWEET FB: trace #%llu at cpu %llu intr %llu exp %llu early %llu rs %llu pop %llu/%llu/%llu asg %llu/%llu/%llu/%llu cx %llu/%llu\n",
++			    sweet_trace.seq, ac,
++			    m30_at_cpu[ac][0], m30_at_cpu[ac][1], m30_at_cpu[ac][2],
++			    m30_at_cpu[ac][3], m30_at_cpu[ac][4], m30_at_cpu[ac][5],
++			    m30_at_cpu[ac][6], m30_at_cpu[ac][7], m30_at_cpu[ac][8],
++			    m30_at_cpu[ac][9], m30_at_cpu[ac][10], m30_at_cpu[ac][11],
++			    m30_at_cpu[ac][12], m30_at_cpu[ac][13]);
++			IOLog("SWEET FB: trace #%llu at last adl %llu h %llu pop %llu expret %llu intr@ %llu cxd %llu hexp %llu\n",
++			    sweet_trace.seq, m30_at_last[1], m30_at_last[2],
++			    m30_at_last[3], m30_at_last[4], m30_at_last[5],
++			    m30_at_last[6], m30_at_last[7]);
 +		}
 +	}
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +886,7 @@
+@@ -660,6 +885,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */

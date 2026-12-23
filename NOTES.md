@@ -5553,3 +5553,14 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
 - Host tests: tools/test_m30_callout_snapshot.py (compiled C model of the mixed-epoch read
   vs the locked snapshot), tools/test_m30_v93_timer_callout.py and
   tools/test_m30_cpu_render.py PASS.
+
+## v94 CI fix: malformed trace brace (2026-12-23, no device ops)
+- CI run 51311976717 (kernel job 158513587600) failed to compile SweetFramebuffer.cpp:
+  "expected unqualified-id" at 822 and 900/903/906. The regenerated 0451 had an extra
+  closing brace after the at-cpu trace block, so `switch (selector)` was parsed outside
+  the method. Dry-run only checks context, not C++ structure.
+- Reconstructed the patched file from the pinned source + 0450 + 0451, removed the extra
+  brace, restored the at block to the report-body indentation, and regenerated 0451.
+  The naive brace depth at `switch (selector)` now equals the 0450 base (2).
+- Host suites re-run: test_m30_callout_snapshot.py, test_m30_v93_timer_callout.py,
+  test_m30_cpu_render.py, test_m30_v68_pstore.py all PASS.
