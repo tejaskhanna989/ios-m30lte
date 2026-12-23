@@ -196,8 +196,8 @@ def main():
     for c in ("thread_call_allocate_with_options(&sweet_wd_action",
               "THREAD_CALL_PRIORITY_HIGH", "THREAD_CALL_OPTIONS_ONCE",
               "SWEET_WD_MAX_TICKS", "SWEET_WD_MAX_CHANGES",
-              "sweet_wd_ticks % 30", "thread_call_enter_delayed(sweet_wd_call",
-              "sweet_wd_call != NULL"):
+              "sweet_wd_ticks % 10", "thread_call_enter_delayed(sweet_wd_call",
+              "sweet_wd_call != NULL", "sweet_wd_last_time = now;", "sweet_wd_last_tick = sweet_wd_ticks;"):
         assert c in fb, c
     assert "fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);\n+\tsweet_wd_start();" in P_FB.read_text()
 

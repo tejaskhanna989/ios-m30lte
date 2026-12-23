@@ -5606,3 +5606,27 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   LCK_GRP_DECLARE(thread_call_lck_grp) at line 209. Moved it to just after
   enable_ints_and_unlock (pristine ~244); 0453 now has a separate hunk at
   @@ -244,6 +371,30 @@. All four host suites pass.
+
+## v94w watchdog capture: no WD lines, and no capture proves a missed expiry (2026-12-23)
+- Capture validation/physical-boot-test/20261223-v94w-pset, raw SHA 22c5af6a..., BOOT 7a84a342... (7076e5a0).
+- Zero "SWEET WD" records, but that is NOT proof the HIGH-group delayed dispatch failed.
+  The earliest surviving pmsg record is already at now 4568845714 (~73.1 s at
+  62.5 MHz): the ring has wrapped away everything earlier. The watchdog key
+  included now (and cb changes every healthy tick), so it exhausted its 40 change
+  prints in the first 40 s; heartbeats were every 30 ticks (30 s), i.e. at 60 s and
+  90 s. The surviving reports span only 73.0-73.4 s, so no WD line is expected in
+  that window even if the watchdog ran. Whether the capture happened before 90 s
+  cannot be told from the ring.
+- Fixed the watchdog logic (0451): removed the now-derived key. It now prints a
+  fixed 10 s heartbeat plus bounded prints while a stuck indicator is set
+  (late != 0, inflight != 0, snapshot busy, or armq 0 with pending). It also
+  publishes sweet_wd_last_tick/last_time, and every externalMethod trace now
+  prints "wd tick %llu at %llu age %llu": tick 0 means never ran, a large age
+  means the watchdog itself is stuck, regardless of ring wrapping.
+- Deadline reconciliation: #8 now 4593260179 is 173518 ticks (2.78 ms) BEFORE
+  soft 4593433697 and 236018 ticks (3.78 ms) before hard 4593496197. #6->#8 spans
+  222703 ticks (3.56 ms); #2->#8 (different callout) spans 24414465 ticks (390.6 ms).
+  No report in ANY capture has now > hard for its outstanding callout. No capture
+  so far proves a missed expiry.
+- Host suites: test_m30_v93_timer_callout.py, test_m30_cpu_render.py,
+  test_m30_callout_snapshot.py, test_m30_v68_pstore.py all PASS.
