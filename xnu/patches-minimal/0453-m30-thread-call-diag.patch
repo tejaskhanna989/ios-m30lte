@@ -1,0 +1,142 @@
+diff --git a/osfmk/kern/thread_call.c b/osfmk/kern/thread_call.c
+--- a/osfmk/kern/thread_call.c
++++ b/osfmk/kern/thread_call.c
+@@ -148,6 +148,40 @@
+ 
+ typedef struct thread_call_group        *thread_call_group_t;
+ 
++/*
++ * M30 v93: bounded, payload-free thread_call diagnostics for the
++ * KernelHigh group used by IOTimerEventSource (default priority).  These
++ * are cumulative 64-bit counters only; no logging, no allocation and no
++ * scheduling change.  The framebuffer trace prints them from its existing
++ * bounded records.
++ */
++enum {
++	kM30TcEnter = 0,        /* enter_delayed_internal called */
++	kM30TcEnterLocked,      /* ... reached the group lock */
++	kM30TcArm,              /* delayed timer actually armed */
++	kM30TcTimerRun,         /* delayed_timer executions */
++	kM30TcTimerPending,     /* ... moved an entry to pending */
++	kM30TcTimerSignal,      /* ... signal-path invocations */
++	kM30TcFinish,           /* thread_call_finish calls */
++	kM30TcFinishResched,    /* ... with RESCHEDULE set */
++	kM30TcFinishReinDelay,  /* ... reinserted on a delayed queue */
++	kM30TcFinishReinPending,/* ... reinserted on the pending queue */
++	kM30TcFinishRepend,     /* ... repended for signal */
++	kM30TcEnqDelayResched,  /* _delayed_call_enqueue ONCE|RUNNING */
++	kM30TcEnqPendingResched,/* _pending_call_enqueue ONCE|RUNNING */
++	kM30TcCount
++};
++uint64_t m30_tc_kh[kM30TcCount];
++
++static inline void
++m30_tc_count(thread_call_group_t group, unsigned int index)
++{
++	if (group == &thread_call_groups[THREAD_CALL_INDEX_KERNEL_HIGH] &&
++	    index < kM30TcCount) {
++		m30_tc_kh[index]++;
++	}
++}
++
+ #define INTERNAL_CALL_COUNT             768
+ #define THREAD_CALL_DEALLOC_INTERVAL_NS (5 * NSEC_PER_MSEC) /* 5 ms */
+ #define THREAD_CALL_ADD_RATIO           4
+@@ -720,6 +754,8 @@
+ 
+ 		assert(call->tc_queue == NULL);
+ 
++		m30_tc_count(group, kM30TcEnqPendingResched);
++
+ 		return flags & THREAD_CALL_RESCHEDULE;
+ 	}
+ 
+@@ -767,6 +803,8 @@
+ 		assert(call->tc_queue == NULL);
+ 		thread_call_set_flavor(call, flavor);
+ 
++		m30_tc_count(group, kM30TcEnqDelayResched);
++
+ 		return flags & THREAD_CALL_RESCHEDULE;
+ 	}
+ 
+@@ -860,6 +898,8 @@
+ 	 */
+ 	uint64_t leeway = call->tc_pqlink.deadline - call->tc_soft_deadline;
+ 
++	m30_tc_count(group, kM30TcArm);
++
+ 	timer_call_enter_with_leeway(&group->delayed_timers[flavor], (timer_call_param_t)flavor,
+ 	    fire_at, leeway,
+ 	    TIMER_CALL_SYS_CRITICAL | TIMER_CALL_LEEWAY,
+@@ -1281,7 +1321,9 @@
+ 
+ 	thread_call_group_t group = thread_call_get_group(call);
+ 
++	m30_tc_count(group, kM30TcEnter);
+ 	spl_t s = disable_ints_and_lock(group);
++	m30_tc_count(group, kM30TcEnterLocked);
+ 
+ 	/*
+ 	 * kevent and IOTES let you change flavor for an existing timer, so we have to
+@@ -1573,6 +1615,8 @@
+ 	bool signal = call->tc_flags & THREAD_CALL_SIGNAL;
+ 	bool alloc = call->tc_flags & THREAD_CALL_ALLOC;
+ 
++	m30_tc_count(group, kM30TcFinish);
++
+ 	call->tc_finish_count++;
+ 
+ 	if (!signal && alloc) {
+@@ -1589,6 +1633,7 @@
+ 
+ 	if ((!alloc || call->tc_refs != 0) &&
+ 	    (old_flags & THREAD_CALL_RESCHEDULE) != 0) {
++		m30_tc_count(group, kM30TcFinishResched);
+ 		assert(old_flags & THREAD_CALL_ONCE);
+ 		thread_call_flavor_t flavor = thread_call_get_flavor(call);
+ 
+@@ -1606,14 +1651,17 @@
+ 
+ 		if (call->tc_pqlink.deadline) {
+ 			_delayed_call_enqueue(call, group, call->tc_pqlink.deadline, flavor);
++			m30_tc_count(group, kM30TcFinishReinDelay);
+ 			if (!signal) {
+ 				_arm_delayed_call_timer(call, group, flavor);
+ 			}
+ 		} else if (signal) {
+ 			call->tc_submit_count++;
+ 			repend = true;
++			m30_tc_count(group, kM30TcFinishRepend);
+ 		} else {
+ 			_pending_call_enqueue(call, group, mach_absolute_time());
++			m30_tc_count(group, kM30TcFinishReinPending);
+ 		}
+ 	}
+ 
+@@ -1997,6 +2045,8 @@
+ 
+ 	thread_call_lock_spin(group);
+ 
++	m30_tc_count(group, kM30TcTimerRun);
++
+ 	if (flavor == TCF_CONTINUOUS) {
+ 		now = mach_continuous_time();
+ 	} else if (flavor == TCF_ABSOLUTE) {
+@@ -2038,6 +2088,8 @@
+ 			old_queue = thread_call_dequeue(call);
+ 			assert(old_queue == &group->delayed_queues[flavor]);
+ 
++			m30_tc_count(group, kM30TcTimerSignal);
++
+ 			do {
+ 				thread_call_func_t  func   = call->tc_func;
+ 				thread_call_param_t param0 = call->tc_param0;
+@@ -2054,6 +2106,7 @@
+ 			/* call may have been freed by the finish */
+ 		} else {
+ 			_pending_call_enqueue(call, group, now);
++			m30_tc_count(group, kM30TcTimerPending);
+ 		}
+ 	}
+ 

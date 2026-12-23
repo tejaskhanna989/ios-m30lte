@@ -1,0 +1,132 @@
+diff --git a/iokit/Kernel/IOTimerEventSource.cpp b/iokit/Kernel/IOTimerEventSource.cpp
+--- a/iokit/Kernel/IOTimerEventSource.cpp
++++ b/iokit/Kernel/IOTimerEventSource.cpp
+@@ -49,6 +49,76 @@
+ #include <libkern/Block.h>
+ #include <libkern/Block_private.h>
+ 
++#include <pexpert/arm64/board_config.h>
++
++/*
++ * M30 v93: bounded, payload-free timer/callout diagnostics.
++ *
++ * These are cumulative 64-bit counters only; nothing is logged and no code
++ * path or timing changes.  A small fixed table tracks up to four timer event
++ * sources by identity so the framebuffer trace can attribute entries,
++ * generation matches/mismatches, gate transitions and wake races to its own
++ * IOTimerEventSource.  The fb trace prints them in its existing bounded
++ * records.
++ */
++#if defined(ARM64_BOARD_CONFIG_M30LTE) || defined(ARM64_BOARD_CONFIG_A5XELTE)
++#define M30_TES_ON 1
++#else
++#define M30_TES_ON 0
++#endif
++
++#if M30_TES_ON
++extern "C" {
++uint64_t m30_tes_self[8];
++uint64_t m30_tes_ctr[8][9];
++int64_t  m30_tes_last_count[8];
++int64_t  m30_tes_last_gen[8];
++uint64_t m30_tes_wake[8];
++uint64_t m30_tes_wake_race[8];
++}
++enum {
++	kM30TesEntry = 0,
++	kM30TesGateIn,
++	kM30TesGateOut,
++	kM30TesGenMatch,
++	kM30TesGenMismatch,
++	kM30TesInvokeIn,
++	kM30TesInvokeOut,
++	kM30TesNoWorkLoop,
++	kM30TesDisabled,
++	kM30TesCount
++};
++
++static int
++m30_tes_slot(IOTimerEventSource *me)
++{
++	for (int i = 0; i < 8; i++) {
++		if (m30_tes_self[i] == (uint64_t)(uintptr_t)me) {
++			return i;
++		}
++	}
++	for (int i = 0; i < 8; i++) {
++		if (m30_tes_self[i] == 0) {
++			m30_tes_self[i] = (uint64_t)(uintptr_t)me;
++			return i;
++		}
++	}
++	return -1;
++}
++
++#define M30_TES_SLOT(me)        m30_tes_slot(me)
++#define M30_TES_INC(slot, idx)  do { if ((slot) >= 0) m30_tes_ctr[(slot)][(idx)]++; } while (0)
++#define M30_TES_GEN(slot, c, g) do { if ((slot) >= 0) { \
++	m30_tes_last_count[(slot)] = (c); m30_tes_last_gen[(slot)] = (g); } } while (0)
++#define M30_TES_WAKE(slot, raced) do { if ((slot) >= 0) { \
++	m30_tes_wake[(slot)]++; if (raced) m30_tes_wake_race[(slot)]++; } } while (0)
++#else
++#define M30_TES_SLOT(me)        (-1)
++#define M30_TES_INC(slot, idx)  do { } while (0)
++#define M30_TES_GEN(slot, c, g) do { } while (0)
++#define M30_TES_WAKE(slot, raced) do { } while (0)
++#endif
++
+ 
+ #define super IOEventSource
+ OSDefineMetaClassAndStructors(IOTimerEventSource, IOEventSource)
+@@ -168,24 +238,38 @@
+ 	/* The second parameter (a pointer) gets abused to carry an SInt32, so on LP64, "count"
+ 	 *  must be cast to "long" before, in order to tell GCC we're not truncating a pointer. */
+ 	SInt32 count = (SInt32) (long) c;
++	int m30_slot = M30_TES_SLOT(me);
+ 
+ 	IOStatisticsTimeout();
+ 
++	M30_TES_INC(m30_slot, kM30TesEntry);
+ 	if (me->enabled && me->action) {
+ 		IOWorkLoop *
+ 		    wl = me->reserved->workLoop;
+ 		if (wl) {
+ 			IOEventSource::Action doit;
++			M30_TES_INC(m30_slot, kM30TesGateIn);
+ 			wl->closeGate();
+ 			IOStatisticsCloseGate();
+ 			doit = me->action;
+ 			if (doit && (me->reserved->calloutGeneration == count)) {
++				M30_TES_INC(m30_slot, kM30TesGenMatch);
+ 				thread_call_start_iotes_invocation((thread_call_t)me->calloutEntry);
++				M30_TES_INC(m30_slot, kM30TesInvokeIn);
+ 				me->invokeAction(doit, me, me->owner, me->workLoop);
++				M30_TES_INC(m30_slot, kM30TesInvokeOut);
++			} else if (doit) {
++				M30_TES_INC(m30_slot, kM30TesGenMismatch);
++				M30_TES_GEN(m30_slot, count, me->reserved->calloutGeneration);
+ 			}
+ 			IOStatisticsOpenGate();
+ 			wl->openGate();
++			M30_TES_INC(m30_slot, kM30TesGateOut);
++		} else {
++			M30_TES_INC(m30_slot, kM30TesNoWorkLoop);
+ 		}
++	} else {
++		M30_TES_INC(m30_slot, kM30TesDisabled);
+ 	}
+ 	if (me->reserved->workLoop) {
+ 		me->reserved->workLoop->release();
+@@ -565,8 +649,12 @@
+ 				retain();
+ 				workLoop->retain();
+ 			}
++			int m30_slot = M30_TES_SLOT(this);
++			SInt32 m30_gen0 = reserved->calloutGeneration;
+ 			reserved->workLoop = workLoop;
+ 			reserved->calloutGeneration++;
++			SInt32 m30_gen1 = reserved->calloutGeneration;
++			M30_TES_WAKE(m30_slot, m30_gen1 != m30_gen0 + 1);
+ 			if (thread_call_enter_delayed_with_leeway((thread_call_t) calloutEntry,
+ 			    (void *)(uintptr_t) reserved->calloutGeneration, inAbstime, leeway, tcoptions)
+ 			    && (kPassive & flags)) {

@@ -61,18 +61,40 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 4, "stats + per-present + trace summaries, never per pixel"
+    assert dadded.count("IOLog(") == 13, \
+        "stats + per-present + bounded selector/callback/timer/callout records"
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
     for c in ("trace #%llu %s", "3:%llu", "17:%llu(in %lld out %lld)",
               "27:%llu(in %lld out %lld)", "50:%llu", "79:%llu",
-              "84:%llu", "4:%llu", "5:%llu", "6:%llu", "12:%llu", "swaps", "arm tries %llu", "avg %llu max %llu",
+              "84:%llu", "4:%llu", "5:%llu", "6:%llu", "12:%llu", "swaps",
               "flush", "ticks %u", "dirty %llu/%llu", "present %llu"):
         assert c in dadded, c
     assert "count % fb->fFlushTicks" not in dadded, "cadence must not be changed"
     for c in ("s.surfaces", "s.rejected", "s.blits", "s.layers", "s.completed"):
         assert f"m30c_stats" in dadded
-    assert "for (" not in dadded, "no per-pixel loop in the diagnostic"
+
+    # v93: arm accounting at every setTimeoutUS plus a post-arm tail marker.
+    # cb_entry - ... - arm_attempt - arm_done distinguishes "stuck inside
+    # setTimeoutUS" (attempt > done) from "stuck after arming" (tail > post).
+    for c in ("arm_done", "arm_post", "cb_tail", "cb_off"):
+        assert c in dadded, c
+    assert dadded.count("sweet_trace.arm_attempt++") == 2
+    assert dadded.count("sweet_trace.arm_done++") == 2
+    assert dadded.index("arm_attempt++") < dadded.index("setTimeoutUS") < \
+        dadded.index("arm_done++"), "arm_done must follow the call"
+
+    # v93: the IOTimerEventSource / thread_call counters are only read here
+    # and reported; nothing logs from the hot paths.
+    for c in ("m30_tes_ctr", "m30_tes_last_count", "m30_tes_last_gen",
+              "m30_tes_wake", "m30_tes_wake_race", "m30_tc_kh"):
+        assert c in dadded, c
+    assert "m30_tes_self[i] == (uint64_t)(uintptr_t)fFB->fVsync" in dadded, \
+        "attribute the timer counters to this framebuffer's own timer"
+    assert dadded.count("for (") == 1, \
+        "only the bounded 8-slot lookup loops; no per-pixel loop"
+    assert "i < 8" in dadded, "fixed-size slot table"
+
     print("ALL M30 V83 CPU RENDER HARNESS TESTS PASS")
     return 0
 
