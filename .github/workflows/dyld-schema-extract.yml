@@ -34,6 +34,29 @@ jobs:
           ls -lh
           echo "===" 
           find . -maxdepth 4 -type f | sort | head -40
+      - name: Probe ipsw dyld
+        run: |
+          set +e
+          cd /tmp/dsc
+          CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
+          echo "CACHE=$CACHE"
+          ipsw dyld --help 2>&1 | head -60
+          echo "==="
+          ipsw dyld a2o "$CACHE" 0x1d5b4e7c0 2>&1 | tail -20
+          echo "==="
+          ipsw dyld a2o "$CACHE" 0x1d88c55c8 2>&1 | tail -20
+          echo "==="
+          ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
+          echo "==="
+          ipsw dyld str "$CACHE" 2>&1 | head -20
+          echo "==="
+          ipsw dyld symaddr "$CACHE" 2>&1 | head -20
+          echo "==="
+          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --image IOMobileFramebuffer 2>&1 | tail -60
+          echo "==="
+          ipsw dyld image --help 2>&1 | head -40
+          echo "==="
+          echo done
       - name: Resolve CFStrings
         run: |
           set -euxo pipefail
@@ -47,7 +70,7 @@ jobs:
               print('caches2', caches[:20])
           def load_cache(path):
               d = open(path,'rb')
-              hdr = d.read(0x400)
+              hdr = d.read(0x1000)
               magic = hdr[:16].split(b'\0')[0]
               print('magic', magic, path)
               # dump key header fields
