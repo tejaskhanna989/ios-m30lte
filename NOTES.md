@@ -5709,3 +5709,8 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   validation pmsg files absent from this checkout (untouched by this change).
 - Not pushed, not flashed. Next: CI kernel build via gh, then device capture
   to distinguish timer-stall vs power-off veto vs notify-arming (C's log).
+- v95r capture (20261223-v95r-pset, raw SHA d258e6869e6c8de26c6dae6998f249cb5d5c529e5a89591b124b27ef2b02cd7d):
+  flush FIRED (vsync count 4022 flush 1); readyF 0 readyP 0; sel72 count 0 (never called);
+  registerNotificationPort never logged. BackBoard selectors seen: 3,4,5,6,12,17(in3084),27(out3084),50,55(in1/72B),68x2,79,84.
+  => vsync notifications never armed; BackBoard submits once and stops. Next: extract IOMobileFramebuffer.framework
+  from 20H392 dyld cache to find real notification-enable selector/semantics (55/68?) before remapping anything.
