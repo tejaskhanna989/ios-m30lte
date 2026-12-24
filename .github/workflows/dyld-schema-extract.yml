@@ -120,13 +120,20 @@ jobs:
           results['prop_slot'] = {'slot_va':'0x1daca9b10','slot_ptr':hex(ptr) if ptr else None}
           if ptr:
               results['prop_cfstring'] = read_cfstring_va(ptr)
-              for mask in [0x3ffffffffff, 0x7fffffffff, 0xffffffffff]:
+              for mask in [0x3ffffffffff, 0x7fffffffff, 0xffffffffff, 0xfffffffff, 0xffffffffff0]:
                   cand = ptr & mask
+                  results.setdefault('decode_attempts', []).append({'mask':hex(mask),'cand':hex(cand)})
                   if cand != ptr:
                       r = read_cfstring_va(cand)
+                      results.setdefault('decoded_results',[]).append(r)
                       if 'string' in r:
                           results['prop_cfstring_decoded'] = r
                           break
+              # also try raw lower bits / common arm64e patterns
+              for cand in [ptr & 0xffffffffff, ptr & 0x7ffffffffff, (ptr & 0xfffffffff)]:
+                  if cand not in [ptr]:
+                      r = read_cfstring_va(cand)
+                      results.setdefault('extra_attempts',[]).append(r)
           for name,va in [('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e7c0)]:
               results[name] = read_cfstring_va(va)
           print(json.dumps(results, indent=2, ensure_ascii=False))
