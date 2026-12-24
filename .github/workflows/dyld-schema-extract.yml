@@ -50,25 +50,43 @@ jobs:
               hdr = d.read(0x400)
               magic = hdr[:16].split(b'\0')[0]
               print('magic', magic, path)
+              # dump key header fields
+              for label,off in [('mappingOffset',0x20),('mappingCount',0x24),('imagesOffsetOld',0x10),('imagesCountOld',0x14),
+                                ('codeSigOffset',0x30),('codeSigSize',0x38),
+                                ('mappingWithSlideOffset',0xD8),('mappingWithSlideCount',0xDC),
+                                ('subCacheArrayOffset',0x1C0),('subCacheArrayCount',0x1C8),
+                                ('symbolFileUUID',0x150)]:
+                  if off+8 <= len(hdr):
+                      v = struct.unpack('<Q', hdr[off:off+8])[0]
+                      print('  hdr', label, hex(v))
               mappingOffset = struct.unpack('<I', hdr[0x20:0x24])[0]
               mappingCount  = struct.unpack('<I', hdr[0x24:0x28])[0]
-              mappingWithSlideOffset = struct.unpack('<I', hdr[0xD8:0xDC])[0] if len(hdr) >= 0xE0 else 0
-              mappingWithSlideCount  = struct.unpack('<I', hdr[0xDC:0xE0])[0] if len(hdr) >= 0xE0 else 0
-              print(' oldmap', mappingOffset, mappingCount, 'slidemap', mappingWithSlideOffset, mappingWithSlideCount)
+              mappingWithSlideOffset = struct.unpack('<I', hdr[0xD8:0xDC])[0]
+              mappingWithSlideCount  = struct.unpack('<I', hdr[0xDC:0xE0])[0]
               mappings=[]
+              def add_maps(mo,mc,recsize):
+                  for i in range(mc):
+                      o = mo + i*recsize
+                      d.seek(o); rec = d.read(max(recsize,40))
+                      if recsize == 32:
+                          address,size,fileOffset,maxProt,initProt = struct.unpack('<QQQQQ', rec[:40])
+                      else:
+                          address,size,fileOffset = struct.unpack('<QQQ', rec[:24])
+                          maxProt,initProt = 0,0
+                      if size > 0:
+                          mappings.append((address,size,fileOffset,maxProt,initProt))
               if mappingCount > 0:
-                  for i in range(mappingCount):
-                      off = mappingOffset + i*32
-                      d.seek(off); rec = d.read(40)
-                      address,size,fileOffset,maxProt,initProt = struct.unpack('<QQQQQ', rec[:40])
-                      mappings.append((address,size,fileOffset,maxProt,initProt))
-              elif mappingWithSlideCount > 0:
-                  for i in range(mappingWithSlideCount):
-                      off = mappingWithSlideOffset + i*56
-                      d.seek(off); rec = d.read(56)
-                      address,size,fileOffset,slideInfoFileOffset,slideInfoFileSize,flags,maxProt,initProt = struct.unpack('<QQQQQQII', rec[:56])
-                      mappings.append((address,size,fileOffset,maxProt,initProt))
-              # also try subcache-style: imagesOffset/imagesCount
+                  add_maps(mappingOffset, mappingCount, 32)
+              if mappingWithSlideCount > 0:
+                  add_maps(mappingWithSlideOffset, mappingWithSlideCount, 56)
+              # brute: scan for plausible mapping records near mappingOffset
+              if not mappings:
+                  for mo,rs in [(mappingOffset,32),(mappingWithSlideOffset,56),(0x100,32),(0x140,32)]:
+                      if mo <= 0: continue
+                      d.seek(mo); rec=d.read(56)
+                      if len(rec)<24: continue
+                      address,size,fileOffset = struct.unpack('<QQQ', rec[:24])
+                      print('  try', hex(mo), hex(address), hex(size), hex(fileOffset))
               print('mappings', len(mappings))
               for m in mappings[:10]:
                   print('  map', hex(m[0]), hex(m[1]), hex(m[2]))
