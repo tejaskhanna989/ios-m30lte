@@ -115,26 +115,61 @@ jobs:
                               break
               return res
 
+          def decode_ptr(ptr):
+              # try arm64e rebase: runtimeOffset in bits 0-33, no base added (cache VA)
+              cands = []
+              runtimeOffset = ptr & ((1<<34)-1)
+              cands.append(runtimeOffset)
+              cands.append((ptr & 0x3ffffffffff))
+              cands.append((ptr & 0xfffffffff))
+              # also try with common bases
+              for base in [0x180000000, 0x100000000, 0]:
+                  cands.append(base + runtimeOffset)
+              # raw
+              cands.append(ptr)
+              # dedupe preserving order
+              out=[]
+              seen=set()
+              for c in cands:
+                  if c not in seen:
+                      seen.add(c); out.append(c)
+              return out
+
+          def read_u64_va_decoded(va):
+              # read 8 bytes at va, then decode as chained ptr
+              fo,sc = a2o(va)
+              if fo is None: return None, None
+              b = read_at(fo,sc,8)
+              if b is None: return None, None
+              raw = struct.unpack('<Q', b)[0]
+              return raw, (fo,sc)
+
           results = {}
           ptr = read_u64_va(0x1daca9b10)
           print('prop slot ptr =', hex(ptr) if ptr else None)
           results['prop_slot'] = {'slot_va':'0x1daca9b10','slot_ptr':hex(ptr) if ptr else None}
           if ptr:
-              results['prop_cfstring'] = read_cfstring_va(ptr)
-              for mask in [0x3ffffffffff, 0x7fffffffff, 0xffffffffff, 0xfffffffff, 0xffffffffff0]:
-                  cand = ptr & mask
-                  results.setdefault('decode_attempts', []).append({'mask':hex(mask),'cand':hex(cand)})
-                  if cand != ptr:
-                      r = read_cfstring_va(cand)
-                      results.setdefault('decoded_results',[]).append(r)
+              # ptr is address of global (GOT-like). Dereference to get CFString ptr.
+              for cand in decode_ptr(ptr):
+                  print('try global addr', hex(cand))
+                  raw,loc = read_u64_va_decoded(cand)
+                  if raw is None:
+                      continue
+                  print('  global raw =', hex(raw))
+                  results.setdefault('global_attempts',[]).append({'global_va':hex(cand),'raw':hex(raw),'loc':list(loc) if loc else None})
+                  # raw is likely a chained ptr to CFString
+                  for cand2 in decode_ptr(raw):
+                      r = read_cfstring_va(cand2)
                       if 'string' in r:
-                          results['prop_cfstring_decoded'] = r
+                          results['prop_cfstring'] = r
+                          results['prop_cfstring_global_va'] = hex(cand)
+                          results['prop_cfstring_raw'] = hex(raw)
+                          print('FOUND', r.get('string'))
                           break
-              # also try raw lower bits / common arm64e patterns
-              for cand in [ptr & 0xffffffffff, ptr & 0x7ffffffffff, (ptr & 0xfffffffff)]:
-                  if cand not in [ptr]:
-                      r = read_cfstring_va(cand)
-                      results.setdefault('extra_attempts',[]).append(r)
+                  if 'prop_cfstring' in results and 'string' in results['prop_cfstring']:
+                      break
+              if 'prop_cfstring' not in results:
+                  results['prop_cfstring'] = {'error':'not resolved'}
           for name,va in [('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e7c0)]:
               results[name] = read_cfstring_va(va)
           print(json.dumps(results, indent=2, ensure_ascii=False))
