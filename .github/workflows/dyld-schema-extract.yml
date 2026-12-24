@@ -40,21 +40,17 @@ jobs:
           cd /tmp/dsc
           CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
           echo "CACHE=$CACHE"
-          ipsw dyld --help 2>&1 | head -60
+          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --image IOMobileFramebuffer 2>&1 | tail -80
           echo "==="
-          ipsw dyld a2o "$CACHE" 0x1d5b4e7c0 2>&1 | tail -20
+          ipsw dyld disass "$CACHE" --vaddr 0x188535d54 --image QuartzCore --count 120 2>&1 | tail -120
           echo "==="
-          ipsw dyld a2o "$CACHE" 0x1d88c55c8 2>&1 | tail -20
+          ipsw dyld dump "$CACHE" --addr 0x1d5b4e7c0 --size 64 2>&1 | tail -40
           echo "==="
-          ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
+          ipsw dyld dump "$CACHE" --addr 0x1d88c55c8 --size 32 2>&1 | tail -40
           echo "==="
-          ipsw dyld str "$CACHE" 2>&1 | head -20
+          ipsw dyld dump "$CACHE" --addr 0x1d88c55e8 --size 32 2>&1 | tail -40
           echo "==="
-          ipsw dyld symaddr "$CACHE" 2>&1 | head -20
-          echo "==="
-          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --image IOMobileFramebuffer 2>&1 | tail -60
-          echo "==="
-          ipsw dyld image --help 2>&1 | head -40
+          ipsw dyld dump "$CACHE" --addr 0x1daca9b10 --size 32 2>&1 | tail -40
           echo "==="
           echo done
       - name: Resolve CFStrings
