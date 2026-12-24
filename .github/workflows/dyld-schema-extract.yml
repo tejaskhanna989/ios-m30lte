@@ -17,11 +17,15 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y apfs-fuse libfuse3-dev fuse3 || sudo apt-get install -y apfs-fuse fuse || true
+          sudo apt-get install -y fuse libfuse3-dev fuse3 bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
+          git clone --depth 1 https://github.com/sgan81/apfs-fuse.git /tmp/apfs-fuse
+          cd /tmp/apfs-fuse && git submodule update --init --recursive
+          mkdir -p /tmp/apfs-fuse/build && cd /tmp/apfs-fuse/build && cmake .. && make -j4
+          sudo install -m 0755 $(find /tmp/apfs-fuse/build -type f -name apfs-fuse | head -1) /usr/local/bin/apfs-fuse
+          which apfs-fuse
           curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
           sudo tar -C /usr/local/bin -xzf /tmp/ipsw.tar.gz ipsw
           ipsw version
-          which apfs-fuse || true
       - name: Download dyld shared cache
         run: |
           set -euxo pipefail
