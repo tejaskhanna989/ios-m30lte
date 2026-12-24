@@ -52,13 +52,23 @@ jobs:
               print('magic', magic, path)
               mappingOffset = struct.unpack('<I', hdr[0x20:0x24])[0]
               mappingCount  = struct.unpack('<I', hdr[0x24:0x28])[0]
+              mappingWithSlideOffset = struct.unpack('<I', hdr[0xD8:0xDC])[0] if len(hdr) >= 0xE0 else 0
+              mappingWithSlideCount  = struct.unpack('<I', hdr[0xDC:0xE0])[0] if len(hdr) >= 0xE0 else 0
+              print(' oldmap', mappingOffset, mappingCount, 'slidemap', mappingWithSlideOffset, mappingWithSlideCount)
               mappings=[]
-              for i in range(mappingCount):
-                  off = mappingOffset + i*32
-                  d.seek(off)
-                  rec = d.read(40)
-                  address,size,fileOffset,maxProt,initProt = struct.unpack('<QQQQQ', rec[:40])
-                  mappings.append((address,size,fileOffset,maxProt,initProt))
+              if mappingCount > 0:
+                  for i in range(mappingCount):
+                      off = mappingOffset + i*32
+                      d.seek(off); rec = d.read(40)
+                      address,size,fileOffset,maxProt,initProt = struct.unpack('<QQQQQ', rec[:40])
+                      mappings.append((address,size,fileOffset,maxProt,initProt))
+              elif mappingWithSlideCount > 0:
+                  for i in range(mappingWithSlideCount):
+                      off = mappingWithSlideOffset + i*56
+                      d.seek(off); rec = d.read(56)
+                      address,size,fileOffset,slideInfoFileOffset,slideInfoFileSize,flags,maxProt,initProt = struct.unpack('<QQQQQQII', rec[:56])
+                      mappings.append((address,size,fileOffset,maxProt,initProt))
+              # also try subcache-style: imagesOffset/imagesCount
               print('mappings', len(mappings))
               for m in mappings[:10]:
                   print('  map', hex(m[0]), hex(m[1]), hex(m[2]))
