@@ -53,28 +53,28 @@ jobs:
 
           def read_at(fo, subcache, size):
               sc = None
-              # map internal name like dsc.27.dylddata -> dyld_shared_cache_arm64.27
-              candidates = [subcache]
               m = re.search(r'dsc\.(\d+)\.dylddata', subcache)
+              candidates = [subcache]
               if m:
                   candidates.append('dyld_shared_cache_arm64.' + m.group(1))
+              # try same dir as main cache
+              base_dir = os.path.dirname(cache)
               for name in candidates:
-                  for p in glob.glob('**/'+name, recursive=True):
+                  p = os.path.join(base_dir, name)
+                  if os.path.exists(p):
                       sc = p; break
-                  if sc: break
               if sc is None:
-                  for p in glob.glob('**/*', recursive=True):
-                      b=os.path.basename(p)
-                      if b in candidates or b == subcache:
-                          sc=p; break
+                  for name in candidates:
+                      for p in glob.glob('**/'+name, recursive=True):
+                          sc = p; break
+                      if sc: break
+              if sc is None and m:
+                  suf = '.' + m.group(1)
+                  for p in glob.glob(os.path.join(base_dir, '*'+suf)):
+                      sc=p; break
               if sc is None:
-                  # fallback: any file ending with .NN
-                  if m:
-                      suf = '.' + m.group(1)
-                      for p in glob.glob('**/*'+suf, recursive=True):
-                          sc=p; break
-              if sc is None:
-                  print('no subcache', subcache, 'candidates', candidates)
+                  print('no subcache', subcache, 'candidates', candidates, 'base_dir', base_dir)
+                  print('ls base_dir', os.listdir(base_dir)[:10])
                   return None
               with open(sc,'rb') as f:
                   f.seek(fo)
