@@ -61,8 +61,12 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 27, \
+    assert dadded.count("IOLog(") == 29, \
         "stats + per-present + bounded selector/callback/timer/callout records"
+    assert "readyF %llu readyP %llu" in dadded
+    assert "sel72 scalars %u" in dadded
+    assert "registerNotificationPort type %u" in dadded
+    assert "55:%llu 68:%llu 72:%llu" in dadded
     assert "stats presents" in dadded and "% 32" in dadded, "periodic evidence"
     assert "reports < 128" in dadded, "bounded report count"
     for c in ("trace #%llu %s", "3:%llu", "17:%llu(in %lld out %lld)",
@@ -90,7 +94,7 @@ def main():
     assert "IOMallocData" not in dadded.split("vsyncFired")[1].split("addClient")[0] if "vsyncFired" in dadded else True
     for c in ("static uint8_t sweet_flush_rec[SWEET_FB_SWAP_REC_SIZE];", "sweet_trace.rec_small++",
               "IOLockTryLock(fb->fLock)", "sweet_trace.lock_try_fail++",
-              "SWEET FB: vsync count %llu dirty %d powerOff %d flushTicks %u flush %d clients %u ready %llu",
+              "SWEET FB: vsync count %llu dirty %d powerOff %d flushTicks %u flush %d clients %u readyF %llu readyP %llu",
               "sweet_trace.dirty_seen < 8", "(count % 600) == 0",
               "c->fFunc[SWEET_FB_NOTIFY_VSYNC]", "c->fPort != MACH_PORT_NULL",
               "sel2 50:%llu", "at c0 intr %llu exp %llu st %llu",

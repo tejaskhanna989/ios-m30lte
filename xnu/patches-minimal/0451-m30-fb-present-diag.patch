@@ -117,7 +117,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	for (unsigned int i = 0; i < fb->fClients->getCount(); i++) {
  		IOMobileFramebufferUserClient *client =
  		    (IOMobileFramebufferUserClient *)fb->fClients->getObject(i);
-@@ -300,16 +385,46 @@
+@@ -300,16 +385,48 @@
  				}
  			}
  		}
@@ -134,19 +134,21 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	 * every 600th vsync.  Count clients that armed vsync notify (sel 72
 +	 * type 5) AND have a valid notification port. */
 +	if (fb->fDirty && (sweet_trace.dirty_seen < 8 || (count % 600) == 0)) {
-+		uint64_t ready = 0;
++		uint64_t readyF = 0, readyP = 0;
 +		for (unsigned int i = 0; i < fb->fClients->getCount(); i++) {
 +			IOMobileFramebufferUserClient *c =
 +			    (IOMobileFramebufferUserClient *)fb->fClients->getObject(i);
-+			if (c->fFunc[SWEET_FB_NOTIFY_VSYNC] != 0 &&
-+			    c->fPort != MACH_PORT_NULL) {
-+				ready++;
++			if (c->fFunc[SWEET_FB_NOTIFY_VSYNC] != 0) {
++				readyF++;
++			}
++			if (c->fPort != MACH_PORT_NULL) {
++				readyP++;
 +			}
 +		}
 +		sweet_trace.dirty_seen++;
-+		IOLog("SWEET FB: vsync count %llu dirty %d powerOff %d flushTicks %u flush %d clients %u ready %llu\n",
++		IOLog("SWEET FB: vsync count %llu dirty %d powerOff %d flushTicks %u flush %d clients %u readyF %llu readyP %llu\n",
 +		    count, fb->fDirty, fb->fPowerOff, fb->fFlushTicks, flush,
-+		    (unsigned int)fb->fClients->getCount(), ready);
++		    (unsigned int)fb->fClients->getCount(), readyF, readyP);
 +	}
 +	/* Workstream A: no allocation under fLock.  Copy into a preallocated
 +	 * static record under the lock; present() runs after unlock.  The
@@ -168,7 +170,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		}
  	}
  	IOLockUnlock(fb->fLock);
-@@ -332,7 +447,6 @@
+@@ -332,7 +449,6 @@
  #else
  		(void)bytes;
  #endif
@@ -176,7 +178,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	}
  #if defined(ARM64_BOARD_CONFIG_A5XELTE)
  	/* Aggregate after 300 callbacks; measure wall time because expensive
-@@ -352,7 +466,8 @@
+@@ -352,7 +468,8 @@
  		fb->fPerfWindowStart = finished;
  	}
  #endif
@@ -186,7 +188,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  }
  
  void
-@@ -383,8 +498,101 @@
+@@ -383,8 +500,101 @@
  }
  
  static uint32_t sweet_fb_swaps_logged;
@@ -288,7 +290,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  /* Copy each enabled layer's surface into the panel memory (no scaling). */
  /*
   * A swap only records the frame: copying 10 MB into the panel on every
-@@ -398,6 +606,8 @@
+@@ -398,6 +608,8 @@
  	IOLockLock(fLock);
  	memcpy(fPending, rec, SWEET_FB_SWAP_REC_SIZE);
  	fDirty = true;
@@ -297,7 +299,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +620,12 @@
+@@ -410,6 +622,12 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -310,7 +312,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +652,7 @@
+@@ -436,6 +654,7 @@
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
@@ -318,7 +320,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		SweetSurface *s = sweet_surface_copy(id);
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +662,10 @@
+@@ -445,6 +664,10 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -329,7 +331,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +712,10 @@
+@@ -491,6 +714,10 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
@@ -340,7 +342,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (src != 0 && bpe == 4) {
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +733,35 @@
+@@ -508,9 +735,35 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
@@ -376,7 +378,20 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -593,6 +844,139 @@
+@@ -556,7 +809,12 @@
+ IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, __unused UInt32 type,
+     __unused io_user_reference_t refCon)
+ {
++	static uint64_t reg_seen;
+ 	mach_port_t old;
++	if (reg_seen < 16) {
++		reg_seen++;
++		IOLog("SWEET FB: registerNotificationPort type %u port %d\n", type, port != MACH_PORT_NULL);
++	}
+ 	IOLockLock(fFB->fLock);
+ 	old = fPort;
+ 	fPort = port;
+@@ -593,6 +851,139 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -404,9 +419,9 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		    sweet_trace.sel[5], sweet_trace.sel[6], sweet_trace.sel[12],
 +		    sweet_trace.sel[17], sweet_trace.in17, sweet_trace.out17,
 +		    sweet_trace.sel[27], sweet_trace.in27, sweet_trace.out27);
-+		IOLog("SWEET FB: trace #%llu sel2 50:%llu 79:%llu 84:%llu swaps %llu dirty %llu/%llu flush %llu ticks %u present %llu\n",
++		IOLog("SWEET FB: trace #%llu sel2 50:%llu 55:%llu 68:%llu 72:%llu 79:%llu 84:%llu swaps %llu dirty %llu/%llu flush %llu ticks %u present %llu\n",
 +		    sweet_trace.seq,
-+		    sweet_trace.sel[50], sweet_trace.sel[79], sweet_trace.sel[84],
++		    sweet_trace.sel[50], sweet_trace.sel[55], sweet_trace.sel[68], sweet_trace.sel[72], sweet_trace.sel[79], sweet_trace.sel[84],
 +		    sweet_trace.swaps, sweet_trace.dirty_set, sweet_trace.dirty_clear,
 +		    sweet_trace.flush_true, fFB ? fFB->fFlushTicks : 0,
 +		    sweet_fb_stats.presents);
@@ -516,7 +531,33 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -660,6 +1044,7 @@
+@@ -632,7 +1023,16 @@
+ 		out[0] = SWEET_FB_DOT_PITCH;
+ 		outCount = 1;
+ 		break;
+-	case kSweetFBNotifications:
++	case kSweetFBNotifications: {
++		static uint64_t ntf_seen;
++		if (ntf_seen < 16) {
++			ntf_seen++;
++			IOLog("SWEET FB: sel72 scalars %u v0 %llu v1 %llu v2 %llu\n",
++			    args->scalarInputCount,
++			    args->scalarInputCount > 0 ? (uint64_t)args->scalarInput[0] : 0ULL,
++			    args->scalarInputCount > 1 ? (uint64_t)args->scalarInput[1] : 0ULL,
++			    args->scalarInputCount > 2 ? (uint64_t)args->scalarInput[2] : 0ULL);
++		}
+ 		if (args->scalarInputCount >= 3 && args->scalarInput[2] < SWEET_FB_NOTIFY_TYPES) {
+ 			uint32_t type = (uint32_t)args->scalarInput[2];
+ 			IOLockLock(fFB->fLock);
+@@ -645,6 +1045,7 @@
+ 			    args->scalarInput[0] ? "on" : "off");
+ 		}
+ 		break;
++	}
+ 	case kSweetFBRequestPowerChange:
+ 		if (args->scalarInputCount >= 1) {
+ 			bool off = args->scalarInput[0] == 0;
+@@ -660,6 +1061,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */
