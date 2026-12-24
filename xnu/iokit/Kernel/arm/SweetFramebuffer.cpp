@@ -78,6 +78,15 @@ enum {
 #define SWEET_FB_DOT_PITCH              458     /* ppi, as the iPhone X panel */
 #endif
 /*
+ * 20H392 IOMFBDisplay timing initialization consumes a nonzero refresh
+ * interval from IOMFB properties.  The software VSync is fixed at 60 Hz;
+ * the legacy sweetfb_hz/a5fb_hz controls frame copying cadence only and
+ * must not change the display refresh/notification contract.
+ */
+#define SWEET_FB_REFRESH_HZ             60ULL
+#define SWEET_FB_REFRESH_MIN_INTERVAL_MACH 1092ULL
+#define SWEET_FB_REFRESH_STEP_MACH 1092ULL
+/*
  * The iOS userland only has status bar / layout data for real iPhone
  * screens (UIKit: "No status bar visual provider for screen", the red
  * rdar://45025538 bar for 360x800 points). The display is therefore
@@ -256,6 +265,13 @@ AppleCLCD::start(IOService *provider)
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
 	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
+	/* 20H392 IOMFBDisplay timing initialization requires a valid refresh
+	 * interval.  These properties are display metadata only: they do not
+	 * alter fVsync, fFlushTicks, the IOTimerEventSource, or scanout. */
+	setProperty("IOMFBDisplayRefresh", SWEET_FB_REFRESH_HZ, 32);
+	setProperty("displayMinRefreshInterval", SWEET_FB_REFRESH_MIN_INTERVAL_MACH, 64);
+	setProperty("displayRefreshStepMachTime", SWEET_FB_REFRESH_STEP_MACH, 64);
+	setProperty("refreshRate", SWEET_FB_REFRESH_HZ, 32);
 	registerService();
 	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",
 	    fWidth, fHeight, fRowBytes, fPhys, fSurface->id, fLogicalW, fLogicalH);
