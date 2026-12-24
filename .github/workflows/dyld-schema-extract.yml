@@ -172,6 +172,39 @@ jobs:
                   results['prop_cfstring'] = {'error':'not resolved'}
           for name,va in [('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e7c0)]:
               results[name] = read_cfstring_va(va)
+          # debug: dump raw slot bytes and around decoded global
+          try:
+              slot_fo, slot_sc = a2o(0x1daca9b10)
+              if slot_fo:
+                  b = read_at(slot_fo, slot_sc, 64)
+                  results['slot_raw_hex'] = b.hex() if b else None
+                  # parse possible chained ptr formats
+                  raw = struct.unpack('<Q', b[:8])[0]
+                  results['slot_raw_u64'] = hex(raw)
+                  # try ARM64E bind/rebase variants
+                  # DYLD_CHAINED_PTR_ARM64E_REBASE: target34|high8|reserved7|next12|bind1|auth1
+                  # DYLD_CHAINED_PTR_ARM64E_AUTH_REBASE: target34|diversity16|addrDiv1|key2|next11|bind1|auth1
+                  target34 = raw & ((1<<34)-1)
+                  high8 = (raw>>34)&0xff
+                  results['decode_arm64e_rebase_target34'] = hex(target34)
+                  results['decode_arm64e_rebase_high8'] = hex(high8)
+                  results['decode_arm64e_rebase_full'] = hex((high8<<56)|target34)
+                  # maybe actual target is target34 as offset from shared_region_base 0x180000000? no wait
+                  # try treating as offset within cache file mapping
+                  for name,base in [('zero',0),('0x180000000',0x180000000),('0x188000000',0x188000000)]:
+                      va = base + target34
+                      fo2,sc2 = a2o(va)
+                      if fo2:
+                          b2 = read_at(fo2,sc2,64)
+                          results['try_'+name] = {'va':hex(va),'fo':hex(fo2),'sc':sc2,'hex':b2[:32].hex() if b2 else None}
+              # also dump the 0x186fa13c0 area as raw
+              fo3,sc3 = a2o(0x186fa13c0)
+              if fo3:
+                  b3 = read_at(fo3,sc3,128)
+                  results['raw_186fa13c0'] = {'fo':hex(fo3),'sc':sc3,'hex':b3.hex() if b3 else None}
+          except Exception as e:
+              results['debug_err'] = str(e)
+
           print(json.dumps(results, indent=2, ensure_ascii=False))
           os.makedirs('/tmp/out', exist_ok=True)
           open('/tmp/out/schema_strings.json','w').write(json.dumps(results, indent=2, ensure_ascii=False))
