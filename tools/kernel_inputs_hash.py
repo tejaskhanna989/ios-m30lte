@@ -27,6 +27,8 @@ V68_BOOT_SHA256 = '629843b597fd665b7de6b6578a1605455ef5786ae9e06101b591d13a80bf8
 KERNEL_PATHS = [
     'tools/patch_build_sh.py', 'tools/patch_build_sh_ios.py',
     'tools/verify_m30_buildtree.py', 'tools/verify_m30_kernel.py',
+    'tools/test_m30_refresh_mode.py',
+    'xnu/iokit/Kernel/arm/SweetFramebuffer.cpp',
 ]
 PACK_PATHS = ['tools/pack_boot.py', 'tools/mkpayload.py', 'tools/adt.py']
 
