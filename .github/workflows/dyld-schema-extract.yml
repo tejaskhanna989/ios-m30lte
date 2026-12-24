@@ -40,17 +40,29 @@ jobs:
           cd /tmp/dsc
           CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
           echo "CACHE=$CACHE"
-          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --image IOMobileFramebuffer 2>&1 | tail -80
+          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --count 80 2>&1 | tail -120
           echo "==="
-          ipsw dyld disass "$CACHE" --vaddr 0x188535d54 --image QuartzCore --count 120 2>&1 | tail -120
+          ipsw dyld dump "$CACHE" 0x1daca9b10 --size 64 --bytes 2>&1 | tail -40
           echo "==="
-          ipsw dyld dump "$CACHE" --addr 0x1d5b4e7c0 --size 64 2>&1 | tail -40
+          ipsw dyld dump "$CACHE" 0x1d88c55c8 --size 16 --bytes 2>&1 | tail -40
           echo "==="
-          ipsw dyld dump "$CACHE" --addr 0x1d88c55c8 --size 32 2>&1 | tail -40
+          ipsw dyld dump "$CACHE" 0x1d88c55e8 --size 16 --bytes 2>&1 | tail -40
           echo "==="
-          ipsw dyld dump "$CACHE" --addr 0x1d88c55e8 --size 32 2>&1 | tail -40
+          ipsw dyld dump "$CACHE" 0x1d5b4e7c0 --size 64 --bytes 2>&1 | tail -40
           echo "==="
-          ipsw dyld dump "$CACHE" --addr 0x1daca9b10 --size 32 2>&1 | tail -40
+          # also dump the CFString objects pointed to by the slots
+          python3 - <<'PY2'
+          import subprocess, os, re, json
+          cache=os.popen("find . -name 'dyld_shared_cache_arm64' -type f | head -1").read().strip()
+          def dump(addr,size=64):
+              r=subprocess.run(['ipsw','dyld','dump',cache,hex(addr),'--size',str(size),'--bytes'], capture_output=True,text=True)
+              print(r.stdout[-2000:])
+              print(r.stderr[-500:])
+          # read slot values first
+          for name,va in [('prop',0x1daca9b10),('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e7c0)]:
+              print('---',name,hex(va))
+              dump(va,64)
+          PY2
           echo "==="
           echo done
       - name: Resolve CFStrings
