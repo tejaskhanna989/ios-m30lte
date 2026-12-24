@@ -4,7 +4,7 @@ on:
 
 jobs:
   extract:
-    runs-on: macos-14
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -13,11 +13,15 @@ jobs:
             tools
       - name: Disk
         run: df -h
-      - name: Install ipsw
+      - name: Install deps
         run: |
           set -euxo pipefail
-          brew install blacktop/tap/ipsw || brew install ipsw || true
+          sudo apt-get update
+          sudo apt-get install -y apfs-fuse libfuse3-dev fuse3 || sudo apt-get install -y apfs-fuse fuse || true
+          curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
+          sudo tar -C /usr/local/bin -xzf /tmp/ipsw.tar.gz ipsw
           ipsw version
+          which apfs-fuse || true
       - name: Download dyld shared cache
         run: |
           set -euxo pipefail
@@ -37,7 +41,6 @@ jobs:
           if not caches:
               caches = sorted(glob.glob('**/*dyld_shared_cache*', recursive=True))
               print('caches2', caches[:20])
-          
           def load_cache(path):
               d = open(path,'rb')
               hdr = d.read(0x400)
@@ -49,40 +52,32 @@ jobs:
               for i in range(mappingCount):
                   off = mappingOffset + i*32
                   d.seek(off)
-                  rec = d.read(32)
+                  rec = d.read(40)
                   address,size,fileOffset,maxProt,initProt = struct.unpack('<QQQQQ', rec[:40])
                   mappings.append((address,size,fileOffset,maxProt,initProt))
               print('mappings', len(mappings))
               for m in mappings[:10]:
                   print('  map', hex(m[0]), hex(m[1]), hex(m[2]))
               return d, mappings, hdr
-          
-          cache_files = []
-          for p in caches:
-              if os.path.isfile(p):
-                  cache_files.append(p)
+          cache_files = [p for p in caches if os.path.isfile(p)]
           cache_files = sorted(cache_files, key=lambda x: (('.' in os.path.basename(x).replace('dyld_shared_cache_arm64','')), x))
           print('cache_files', cache_files[:20])
-          
           loaded = []
           for p in cache_files:
               try:
                   loaded.append((p,)+load_cache(p))
               except Exception as e:
                   print('err', p, e)
-          
           def va_to_fileoff(va):
               for path,d,mappings,hdr in loaded:
                   for (address,size,fileOffset,_,_) in mappings:
                       if address <= va < address+size:
                           return path,d,fileOffset + (va-address)
               return None,None,None
-          
           def read_u64(va):
               path,d,fo = va_to_fileoff(va)
               if d is None: return None
               d.seek(fo); return struct.unpack('<Q', d.read(8))[0]
-          
           def read_cstring_va(va, limit=256):
               path,d,fo = va_to_fileoff(va)
               if d is None: return None
@@ -93,7 +88,6 @@ jobs:
                   if not c or c==b'\0': break
                   b+=c
               return b
-          
           def read_cfstring(va):
               path,d,fo = va_to_fileoff(va)
               if d is None:
@@ -112,7 +106,6 @@ jobs:
                       res['string_hex'] = s.hex()
               res['raw32'] = raw[:32].hex()
               return res
-          
           targets = {
               'iomfb_property_0x1daca9b10': 0x1daca9b10,
               'iomfb_key1_0x1d88c55c8': 0x1d88c55c8,
@@ -127,7 +120,6 @@ jobs:
                   results[name]['cfstring'] = read_cfstring(slot)
               results[name]['direct_cfstring'] = read_cfstring(va)
               print(name, json.dumps(results[name], ensure_ascii=False))
-          
           open('/tmp/dsc/schema_strings.json','w').write(json.dumps(results, indent=2, ensure_ascii=False))
           print('WROTE')
           PY
@@ -146,7 +138,7 @@ jobs:
         run: |
           set -euxo pipefail
           python3 - <<'PY'
-          import subprocess, os, json, glob
+          import subprocess, os, glob
           for name in ['IOMobileFramebuffer','QuartzCore']:
               p=f'/tmp/dsc/out/{name}'
               if not os.path.exists(p):
