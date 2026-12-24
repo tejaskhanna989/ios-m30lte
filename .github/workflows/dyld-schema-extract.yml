@@ -7,17 +7,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            tools
-      - name: Disk
-        run: df -h
       - name: Install deps
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y libfuse3-dev fuse3 bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
+          sudo apt-get install -y fuse3 libfuse3-dev bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
           git clone --depth 1 https://github.com/sgan81/apfs-fuse.git /tmp/apfs-fuse
           cd /tmp/apfs-fuse && git submodule update --init --recursive
           mkdir -p /tmp/apfs-fuse/build && cd /tmp/apfs-fuse/build && cmake .. && make -j4
@@ -26,21 +20,20 @@ jobs:
           curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
           sudo tar -C /usr/local/bin -xzf /tmp/ipsw.tar.gz ipsw
           ipsw version
-      - name: Download dyld shared cache
+          python3 -m pip install --user --break-system-packages remotezip
+      - name: Download dyld
         run: |
           set -euxo pipefail
           mkdir -p /tmp/dsc && cd /tmp/dsc
           ipsw download ipsw --device iPhone10,6 --build 20H392 --dyld --confirm
-          ls -lh
-          echo "===" 
           find . -maxdepth 4 -type f | sort | head -40
-      - name: Resolve property CFString
+      - name: Resolve
         run: |
           set -euxo pipefail
           cd /tmp/dsc
           CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
           echo "CACHE=$CACHE"
-          python3 - <<'PY2'
+          python3 - <<'PY'
           import subprocess, os, struct, glob, re, json
 
           cache = subprocess.check_output(['bash','-lc',"find . -name 'dyld_shared_cache_arm64' -type f | head -1"]).decode().strip()
@@ -49,10 +42,13 @@ jobs:
           def a2o(va):
               r = subprocess.run(['ipsw','dyld','a2o',cache,hex(va)], capture_output=True, text=True)
               out = r.stdout + r.stderr
-              m = re.search(r'Offset\s+.*?hex=(0x[0-9a-fA-F]+)\s+sub_cache=([^\s,]+)', out)
+              # strip ansi
+              out2 = re.sub(r'\x1b\[[0-9;]*m','', out)
+              m = re.search(r'Offset\s+.*?hex=(0x[0-9a-fA-F]+)\s+sub_cache=([^\s,]+)', out2)
               if m:
                   return int(m.group(1),16), m.group(2)
-              print('a2o fail', hex(va), out[:400])
+              print('a2o fail', hex(va))
+              print(out2[:800])
               return None,None
 
           def read_at(fo, subcache, size):
@@ -102,7 +98,6 @@ jobs:
               return res
 
           results = {}
-          # property slot
           ptr = read_u64_va(0x1daca9b10)
           print('prop slot ptr =', hex(ptr) if ptr else None)
           results['prop_slot'] = {'slot_va':'0x1daca9b10','slot_ptr':hex(ptr) if ptr else None}
@@ -115,18 +110,16 @@ jobs:
                       if 'string' in r:
                           results['prop_cfstring_decoded'] = r
                           break
-          # also keys (we know them but confirm)
-          for name,va in [('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e000+0x7c0)]:
+          for name,va in [('key1',0x1d88c55c8),('key2',0x1d88c55e8),('qc_id',0x1d5b4e7c0)]:
               results[name] = read_cfstring_va(va)
           print(json.dumps(results, indent=2, ensure_ascii=False))
           os.makedirs('/tmp/out', exist_ok=True)
           open('/tmp/out/schema_strings.json','w').write(json.dumps(results, indent=2, ensure_ascii=False))
           print('WROTE')
-          PY2
+          PY
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: dyld-schema-extract
-          path: |
-            /tmp/out/schema_strings.json
+          path: /tmp/out/schema_strings.json
           if-no-files-found: warn
