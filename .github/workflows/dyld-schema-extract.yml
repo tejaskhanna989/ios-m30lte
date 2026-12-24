@@ -53,14 +53,28 @@ jobs:
 
           def read_at(fo, subcache, size):
               sc = None
-              for p in glob.glob('**/'+subcache, recursive=True):
-                  sc = p; break
+              # map internal name like dsc.27.dylddata -> dyld_shared_cache_arm64.27
+              candidates = [subcache]
+              m = re.search(r'dsc\.(\d+)\.dylddata', subcache)
+              if m:
+                  candidates.append('dyld_shared_cache_arm64.' + m.group(1))
+              for name in candidates:
+                  for p in glob.glob('**/'+name, recursive=True):
+                      sc = p; break
+                  if sc: break
               if sc is None:
                   for p in glob.glob('**/*', recursive=True):
-                      if os.path.basename(p) == subcache:
+                      b=os.path.basename(p)
+                      if b in candidates or b == subcache:
                           sc=p; break
               if sc is None:
-                  print('no subcache', subcache)
+                  # fallback: any file ending with .NN
+                  if m:
+                      suf = '.' + m.group(1)
+                      for p in glob.glob('**/*'+suf, recursive=True):
+                          sc=p; break
+              if sc is None:
+                  print('no subcache', subcache, 'candidates', candidates)
                   return None
               with open(sc,'rb') as f:
                   f.seek(fo)
