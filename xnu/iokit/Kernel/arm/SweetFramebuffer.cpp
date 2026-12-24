@@ -623,7 +623,7 @@ IOMobileFramebufferUserClient::externalMethod(uint32_t selector, IOExternalMetho
 		break;
 	case 17: /* GetCapabilities or similar - returns 3084 bytes */
 		if (args->structureOutputDescriptor != NULL && args->structureOutputSize >= 0xC0C) {
-			/* Fill the structure with zeros for now */
+			/* Fill the structure with zeros for now - selector 17 */
 			bzero(args->structureOutput, 0xC0C);
 		}
 		break;
