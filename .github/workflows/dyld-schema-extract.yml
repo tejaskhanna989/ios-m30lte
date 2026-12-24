@@ -56,7 +56,10 @@ jobs:
               m = re.search(r'dsc\.(\d+)\.dylddata', subcache)
               candidates = [subcache]
               if m:
-                  candidates.append('dyld_shared_cache_arm64.' + m.group(1))
+                  n = m.group(1)
+                  candidates.append('dyld_shared_cache_arm64.' + n)
+                  candidates.append('dyld_shared_cache_arm64.' + n + '.dylddata')
+                  candidates.append('dyld_shared_cache_arm64.' + n + '.dyldlinkedit')
               # try same dir as main cache
               base_dir = os.path.dirname(cache)
               for name in candidates:
