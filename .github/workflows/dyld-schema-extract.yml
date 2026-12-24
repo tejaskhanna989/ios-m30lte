@@ -17,7 +17,7 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y fuse libfuse3-dev fuse3 bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
+          sudo apt-get install -y libfuse3-dev fuse3 bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
           git clone --depth 1 https://github.com/sgan81/apfs-fuse.git /tmp/apfs-fuse
           cd /tmp/apfs-fuse && git submodule update --init --recursive
           mkdir -p /tmp/apfs-fuse/build && cd /tmp/apfs-fuse/build && cmake .. && make -j4
