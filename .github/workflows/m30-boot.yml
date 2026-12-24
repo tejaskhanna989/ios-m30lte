@@ -6,6 +6,7 @@ on:
     paths:
       - 'xnu/patches-minimal/**'
       - 'xnu/toolchain-id.txt'
+      - 'xnu/iokit/Kernel/arm/SweetFramebuffer.cpp'
       - 'tools/patch_build_sh*.py'
       - 'tools/verify_m30_*.py'
       - 'tools/pack_boot.py'
