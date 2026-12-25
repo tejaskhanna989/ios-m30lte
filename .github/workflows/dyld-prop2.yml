@@ -32,5 +32,7 @@ jobs:
           ipsw dyld dump --help 2>&1 | head -80
           echo "===A2O slot==="
           ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===DISASS QC update_digital_modes==="
-          ipsw dyld disass "$CACHE" --vaddr 0x188535d54 --count 900 2>&1 | tail -950
+          echo "===QC TYPE BYTE 0x22c==="
+          ipsw dyld disass "$CACHE" --image QuartzCore 2>&1 | grep -B8 -A4 "#0x22c" | head -160
+          echo "===DISASS update_framebuffer_locked head==="
+          ipsw dyld disass "$CACHE" --vaddr 0x1885324a8 --count 120 2>&1 | tail -130
