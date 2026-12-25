@@ -146,7 +146,16 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +			}
 +		}
 +		break;
-+	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
++	case 24: /* GetSupportedDigitalOutModes (some iOS versions call as ext method) */
+	{
+		static uint64_t sel24_seen;
+		if (sel24_seen++ < 8) {
+			IOLog("SWEET FB: sel24 GetSupportedDigitalOutModes called\n");
+		}
+		/* property-based path is primary; return success with empty/default */
+		break;
+	}
+	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
 +		if (args->structureOutput != NULL && args->structureOutputSize >= 40) {
 +			bzero(args->structureOutput, 40);
 +			((uint32_t *)args->structureOutput)[1] = fFB->fColorID;
