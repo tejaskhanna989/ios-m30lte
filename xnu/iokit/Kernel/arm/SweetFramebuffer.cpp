@@ -288,8 +288,18 @@ AppleCLCD::start(IOService *provider)
 			color->setObject("ID", OSNumber::withNumber(fColorID, 32));
 			color->setObject("PixelEncoding", OSNumber::withNumber(0ULL, 32));
 			color->setObject("Depth", OSNumber::withNumber(0ULL, 32));
+			timing->setObject("ColorModes", colors);
 			timings->setObject(timing);
 			colors->setObject(color);
+			{
+				OSDictionary *dispAttr = OSDictionary::withCapacity(2);
+				if (dispAttr) {
+					dispAttr->setObject("NativeFormatHorizontalPixels", OSNumber::withNumber(fLogicalW, 32));
+					dispAttr->setObject("NativeFormatVerticalPixels", OSNumber::withNumber(fLogicalH, 32));
+					setProperty("DisplayAttributes", dispAttr);
+					OSSafeReleaseNULL(dispAttr);
+				}
+			}
 			setProperty("TimingElements", timings);
 			setProperty("ColorElements", colors);
 		}

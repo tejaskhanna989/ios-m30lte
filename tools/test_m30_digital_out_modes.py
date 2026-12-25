@@ -32,6 +32,9 @@ need("sweet_last_swap_flush" in patch and "sweet_swap_rec" in patch,
      "patch: swap-driven flush present")
 need("IOLockTryLock(fLock)" in patch, "patch: swap flush trylock-guarded")
 need("elapsedNS >= 16000000ULL" in patch, "patch: swap flush throttled 60Hz")
+need("ColorModes" in patch, "patch: ColorModes present (avoids mode-skip path)")
+need("DisplayAttributes" in patch and "NativeFormatHorizontalPixels" in patch,
+     "patch: DisplayAttributes property")
 # PreciseSyncRate 60Hz 16.16
 need("60ULL << 16" in patch, "PreciseSyncRate 60.0 in 16.16")
 print("ok: digital-out mode selectors 23/24/64 schema + ID consistency")

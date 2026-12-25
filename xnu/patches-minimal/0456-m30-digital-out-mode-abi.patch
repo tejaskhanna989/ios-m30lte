@@ -10,7 +10,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
  	void addClient(IOMobileFramebufferUserClient *client);
-@@ -315,8 +317,51 @@
+@@ -315,8 +317,61 @@
  	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
  	sweet_wd_start();
  
@@ -47,8 +47,18 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +			color->setObject("ID", OSNumber::withNumber(fColorID, 32));
 +			color->setObject("PixelEncoding", OSNumber::withNumber(0ULL, 32));
 +			color->setObject("Depth", OSNumber::withNumber(0ULL, 32));
++			timing->setObject("ColorModes", colors);
 +			timings->setObject(timing);
 +			colors->setObject(color);
++			{
++				OSDictionary *dispAttr = OSDictionary::withCapacity(2);
++				if (dispAttr) {
++					dispAttr->setObject("NativeFormatHorizontalPixels", OSNumber::withNumber(fLogicalW, 32));
++					dispAttr->setObject("NativeFormatVerticalPixels", OSNumber::withNumber(fLogicalH, 32));
++					setProperty("DisplayAttributes", dispAttr);
++					OSSafeReleaseNULL(dispAttr);
++				}
++			}
 +			setProperty("TimingElements", timings);
 +			setProperty("ColorElements", colors);
 +		}
@@ -62,7 +72,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
  	registerService();
  	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",
-@@ -611,6 +656,34 @@
+@@ -611,6 +666,34 @@
  	sweet_trace.swaps++;
  	sweet_trace.dirty_set++;
  	IOLockUnlock(fLock);
@@ -97,7 +107,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
  	}
-@@ -1023,6 +1096,19 @@
+@@ -1023,6 +1106,29 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -105,6 +115,11 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		if (args->scalarInputCount >= 2) {
 +			fFB->fColorID = (uint32_t)args->scalarInput[0];
 +			fFB->fTimingID = (uint32_t)args->scalarInput[1];
++			static uint64_t sel23_seen;
++			if (sel23_seen++ < 8) {
++				IOLog("SWEET FB: sel23 SetDigitalOutMode color %u timing %u\n",
++				    fFB->fColorID, fFB->fTimingID);
++			}
 +		}
 +		break;
 +	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
@@ -112,12 +127,17 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +			bzero(args->structureOutput, 40);
 +			((uint32_t *)args->structureOutput)[1] = fFB->fColorID;
 +			((uint32_t *)args->structureOutput)[2] = fFB->fTimingID;
++			static uint64_t sel64_seen;
++			if (sel64_seen++ < 8) {
++				IOLog("SWEET FB: sel64 GetDigitalOutMode color %u timing %u\n",
++				    fFB->fColorID, fFB->fTimingID);
++			}
 +		}
 +		break;
  	case kSweetFBNotifications: {
  		static uint64_t ntf_seen;
  		if (ntf_seen < 16) {
-@@ -1075,7 +1161,7 @@
+@@ -1075,7 +1181,7 @@
  	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
  		args->scalarOutput[i] = i < outCount ? out[i] : 0;
  	}
