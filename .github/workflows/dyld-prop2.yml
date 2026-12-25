@@ -32,9 +32,5 @@ jobs:
           ipsw dyld dump --help 2>&1 | head -80
           echo "===A2O slot==="
           ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===A2S CALL TARGET==="
-          ipsw dyld a2s "$CACHE" 0x1afb97540 2>&1 | tail -8
-          echo "===DISASS GETTER==="
-          ipsw dyld disass "$CACHE" --vaddr 0x1af228b48 --count 40 2>&1 | tail -50
-          echo "===DISASS HELPER STUB==="
-          ipsw dyld disass "$CACHE" --vaddr 0x1afb97540 --count 12 2>&1 | tail -30
+          echo "===DISASS QC update_digital_modes==="
+          ipsw dyld disass "$CACHE" --vaddr 0x188535d54 --count 900 2>&1 | tail -950
