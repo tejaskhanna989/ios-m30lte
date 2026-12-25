@@ -257,6 +257,12 @@ AppleCLCD::start(IOService *provider)
 #endif
 	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
 
+	/* IOMobileFramebuffer.framework reads canvas-width/canvas-height
+	 * from the service's provider when matching displays. */
+	if (provider) {
+		provider->setProperty("canvas-width", OSNumber::withNumber(fLogicalW, 32));
+		provider->setProperty("canvas-height", OSNumber::withNumber(fLogicalH, 32));
+	}
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
 	/* Selector 24 (GetSupportedDigitalOutModes) reads these IORegistry

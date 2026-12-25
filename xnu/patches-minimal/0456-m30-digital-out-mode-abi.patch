@@ -10,12 +10,18 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
  	void addClient(IOMobileFramebufferUserClient *client);
-@@ -315,8 +317,63 @@
+@@ -315,8 +317,69 @@
  	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
  	sweet_wd_start();
  
 +	fColorID = 1;
 +	fTimingID = 1;
++	/* IOMobileFramebuffer.framework reads canvas-width/canvas-height
++	 * from the service's provider when matching displays. */
++	if (provider) {
++		provider->setProperty("canvas-width", OSNumber::withNumber(fLogicalW, 32));
++		provider->setProperty("canvas-height", OSNumber::withNumber(fLogicalH, 32));
++	}
  	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
  	setProperty("external", false);
 +	/* Selector 24 (GetSupportedDigitalOutModes) reads these IORegistry
@@ -74,7 +80,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
  	registerService();
  	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",
-@@ -611,6 +668,34 @@
+@@ -611,6 +674,34 @@
  	sweet_trace.swaps++;
  	sweet_trace.dirty_set++;
  	IOLockUnlock(fLock);
@@ -109,7 +115,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
  	}
-@@ -875,12 +960,12 @@
+@@ -875,12 +966,12 @@
  		    sweet_trace.sel[5], sweet_trace.sel[6], sweet_trace.sel[12],
  		    sweet_trace.sel[17], sweet_trace.in17, sweet_trace.out17,
  		    sweet_trace.sel[27], sweet_trace.in27, sweet_trace.out27);
@@ -125,7 +131,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		IOLog("SWEET FB: trace #%llu cb entry %llu locked %llu try %llu done %llu\n",
  		    sweet_trace.seq, sweet_trace.cb_entry, sweet_trace.cb_locked,
  		    sweet_trace.arm_attempt, sweet_trace.arm_done);
-@@ -1023,6 +1108,29 @@
+@@ -1023,6 +1114,29 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -155,7 +161,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBNotifications: {
  		static uint64_t ntf_seen;
  		if (ntf_seen < 16) {
-@@ -1075,7 +1183,7 @@
+@@ -1075,7 +1189,7 @@
  	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
  		args->scalarOutput[i] = i < outCount ? out[i] : 0;
  	}
