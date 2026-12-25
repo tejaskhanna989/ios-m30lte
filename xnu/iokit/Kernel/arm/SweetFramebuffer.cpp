@@ -131,6 +131,8 @@ public:
 #endif
 	bool          fPowerOff;      /* RequestPowerChange(0) */
 	uint32_t      fFadeStep;      /* fade-out steps done while off */
+	uint32_t      fColorID;       /* selector 64 +4 / selector 23 arg1 (proven) */
+	uint32_t      fTimingID;      /* selector 64 +8 / selector 23 arg2 (proven) */
 
 	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
 	void addClient(IOMobileFramebufferUserClient *client);
@@ -214,6 +216,8 @@ AppleCLCD::start(IOService *provider)
 	fSurface = sweet_surface_create_physical(fPhys, fWidth, fHeight, fRowBytes, SWEET_FB_FORMAT_BGRA);
 	fPixels = fSurface != NULL ? fSurface->kernelAddress() : 0;
 	fWorkLoop = IOWorkLoop::workLoop();
+	fColorID = 0;
+	fTimingID = 0;
 	if (fLock == NULL || fClients == NULL || fPixels == 0 || fWorkLoop == NULL) {
 		IOLog("SWEET FB: setup failed\n");
 		OSSafeReleaseNULL(fSurface);    /* stays published: also held by the table */
@@ -627,10 +631,23 @@ IOMobileFramebufferUserClient::externalMethod(uint32_t selector, IOExternalMetho
 			bzero(args->structureOutput, 0xC0C);
 		}
 		break;
+	case 23: /* SetDigitalOutMode: (colorID, timingID) - proven kernel ABI */
+		if (args->scalarInputCount >= 2) {
+			fFB->fColorID = (uint32_t)args->scalarInput[0];
+			fFB->fTimingID = (uint32_t)args->scalarInput[1];
+		}
+		break;
 	case 27: /* GetMatrix or similar - returns 3084 bytes */
 		if (args->structureOutputDescriptor != NULL && args->structureOutputSize >= 0xC0C) {
 			/* Fill the structure with zeros for now */
 			bzero(args->structureOutput, 0xC0C);
+		}
+		break;
+	case 64: /* GetDigitalOutMode: 40-byte struct; +4=colorID, +8=timingID (proven 20H392 ABI) */
+		if (args->structureOutput != NULL && args->structureOutputSize >= 40) {
+			bzero(args->structureOutput, 40);
+			((uint32_t *)args->structureOutput)[1] = fFB->fColorID;
+			((uint32_t *)args->structureOutput)[2] = fFB->fTimingID;
 		}
 		break;
 	case kSweetFBNotifications:
@@ -674,7 +691,7 @@ IOMobileFramebufferUserClient::externalMethod(uint32_t selector, IOExternalMetho
 	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
 		args->scalarOutput[i] = i < outCount ? out[i] : 0;
 	}
-	if (args->structureOutputDescriptor == NULL && args->structureOutput != NULL) {
+	if (args->structureOutputDescriptor == NULL && args->structureOutput != NULL && selector != 64) {
 		bzero(args->structureOutput, args->structureOutputSize);
 	}
 	if (selector >= 64 || !(sweet_fb_logged & (1ULL << selector))) {
