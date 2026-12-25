@@ -107,6 +107,22 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
  	}
+@@ -875,12 +958,12 @@
+ 		    sweet_trace.sel[5], sweet_trace.sel[6], sweet_trace.sel[12],
+ 		    sweet_trace.sel[17], sweet_trace.in17, sweet_trace.out17,
+ 		    sweet_trace.sel[27], sweet_trace.in27, sweet_trace.out27);
+-		IOLog("SWEET FB: trace #%llu sel2 50:%llu 55:%llu 68:%llu 72:%llu 79:%llu 84:%llu swaps %llu dirty %llu/%llu flush %llu ticks %u present %llu\n",
++		IOLog("SWEET FB: trace #%llu sel2 23:%llu 50:%llu 55:%llu 64:%llu 68:%llu 72:%llu 79:%llu 84:%llu swaps %llu dirty %llu/%llu flush %llu ticks %u present %llu col %u tim %u\n",
+ 		    sweet_trace.seq,
+-		    sweet_trace.sel[50], sweet_trace.sel[55], sweet_trace.sel[68], sweet_trace.sel[72], sweet_trace.sel[79], sweet_trace.sel[84],
++		    sweet_trace.sel[23], sweet_trace.sel[50], sweet_trace.sel[55], sweet_trace.sel[64], sweet_trace.sel[68], sweet_trace.sel[72], sweet_trace.sel[79], sweet_trace.sel[84],
+ 		    sweet_trace.swaps, sweet_trace.dirty_set, sweet_trace.dirty_clear,
+ 		    sweet_trace.flush_true, fFB ? fFB->fFlushTicks : 0,
+-		    sweet_fb_stats.presents);
++		    sweet_fb_stats.presents, fFB ? fFB->fColorID : 0, fFB ? fFB->fTimingID : 0);
+ 		IOLog("SWEET FB: trace #%llu cb entry %llu locked %llu try %llu done %llu\n",
+ 		    sweet_trace.seq, sweet_trace.cb_entry, sweet_trace.cb_locked,
+ 		    sweet_trace.arm_attempt, sweet_trace.arm_done);
 @@ -1023,6 +1106,29 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
