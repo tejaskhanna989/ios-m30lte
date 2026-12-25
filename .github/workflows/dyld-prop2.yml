@@ -1,0 +1,113 @@
+name: dyld-prop2
+on:
+  workflow_dispatch:
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Install ipsw
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
+          git clone --depth 1 https://github.com/sgan81/apfs-fuse.git /tmp/apfs-fuse
+          cd /tmp/apfs-fuse && git submodule update --init --recursive
+          mkdir -p /tmp/apfs-fuse/build && cd /tmp/apfs-fuse/build && cmake .. && make -j4
+          sudo install -m 0755 $(find /tmp/apfs-fuse/build -type f -name apfs-fuse | head -1) /usr/local/bin/apfs-fuse
+          curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
+          sudo tar -C /usr/local/bin -xzf /tmp/ipsw.tar.gz ipsw
+          ipsw version
+      - name: Download dyld
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/dsc && cd /tmp/dsc
+          ipsw download ipsw --device iPhone10,6 --build 20H392 --dyld --confirm
+      - name: Probe
+        run: |
+          set +e
+          cd /tmp/dsc
+          CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
+          echo "CACHE=$CACHE"
+          ipsw dyld dump --help 2>&1 | head -80
+          echo "===A2O slot==="
+          ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
+          python3 - <<'PYEOF'
+          import os, struct, glob, json
+          caches = glob.glob('./**/dyld_shared_cache_arm64', recursive=True)
+          cache = caches[0]
+          base = os.path.dirname(cache)
+          print('base', base)
+          # main cache header
+          with open(cache,'rb') as f:
+              hdr = f.read(0x100)
+          magic = hdr[:16]
+          print('magic', magic)
+          fields = struct.unpack('<IIIIIIQQIIIII', hdr[16:16+4*6+8*2+4*5]) if len(hdr)>=16+44 else None
+          print('hdr fields', fields)
+          # try parse as dyld_cache_header v4: mappingOffset,mappingCount,imagesOffset,imagesCount,dyldBaseAddress,q
+          mo,mc,io,ic = struct.unpack('<IIII', hdr[16:32])
+          dyldBase, = struct.unpack('<Q', hdr[32:40])
+          csOff, csSize = struct.unpack('<QQ', hdr[40:56])
+          fixOff, fixSize, textOff, textSize, bpOff, bpCount = struct.unpack('<IIIIII', hdr[56:80])
+          print(f'mappingOff={mo:#x} mappingCount={mc} imagesOff={io:#x} imagesCount={ic} dyldBase={dyldBase:#x} fixupsOff={fixOff:#x} fixupsSize={fixSize:#x} textOff={textOff:#x}')
+          with open(cache,'rb') as f:
+              f.seek(mo)
+              mappings=[]
+              for i in range(mc):
+                  m=f.read(40)
+                  addr,size,foff,maxp,initp,prot,flags = struct.unpack('<QQQQiiI', m[:40]) if len(m)>=40 else (0,)*7
+                  mappings.append((addr,size,foff))
+                  if i<15: print(f' map[{i}] addr={addr:#x} size={size:#x} fileoff={foff:#x}')
+          def va_to_foff(va):
+              for addr,size,foff in mappings:
+                  if addr<=va<addr+size:
+                      return foff+(va-addr)
+              return None
+          # slot foff in main cache file (may be split; main file is first chunk - use ipsw mappings via offsets in headers of split files?)
+          slot_va=0x1daca9b10
+          print('slot foff(main)', va_to_foff(slot_va))
+          # dump chained fixups header
+          if fixOff:
+              with open(cache,'rb') as f:
+                  f.seek(fixOff); fx=f.read(64)
+              fv,starts_off,imports_off,symbols_off,imports_count,symbols_count,strings_off,chains_count = struct.unpack('<IIIIIIII', fx[:32])
+              print(f'fixups ver={fv} startsOff={starts_off:#x} importsOff={imports_off:#x} symbolsOff={symbols_off:#x} importsCount={imports_count} symbolsCount={symbols_count} stringsOff={strings_off:#x} chainsCount={chains_count}')
+              base_fx = fixOff
+              with open(cache,'rb') as f:
+                  f.seek(base_fx+starts_off); st=f.read(1024)
+              seg_count, = struct.unpack('<I', st[:4])
+              seg_offs = struct.unpack('<'+'I'*min(seg_count,20), st[4:4+4*min(seg_count,20)])
+              print('seg_count', seg_count, [hex(x) for x in seg_offs])
+              with open(cache,'rb') as f:
+                  for si,so in enumerate(seg_offs[:20]):
+                      f.seek(base_fx+starts_off+so); seg=f.read(24)
+                      if len(seg)<24: continue
+                      sz,page_size,ptr_fmt,seg_off,maxvp,page_count = struct.unpack('<IHHQQI', seg[:24]) if False else struct.unpack('<IIHHQQ', seg[:24])
+                      print(f' seg[{si}] size={sz} pageSize={page_size:#x} ptrFmt={ptr_fmt} segOff={seg_off:#x} maxValidPtr={maxvp:#x} pageCount={page_count}')
+          # strings pool grep
+          try:
+              with open(cache,'rb') as f:
+                  f.seek(base_fx+strings_off); pool=f.read(min(fixSize, 8*1024*1024))
+              strs = pool.split(b'\x00')
+              off=0
+              for s in strs:
+                  if s and (b'Mode' in s or b'Display' in s or b'Color' in s or b'Timing' in s) and len(s)<120:
+                      print('POOLSTR', off, s[:120])
+                  off += len(s)+1
+          except Exception as e:
+              print('pool err', e)
+          # chain walk for slot page
+          try:
+              fo = va_to_foff(slot_va)
+              print('slot fo', fo)
+              if fo is not None:
+                  with open(cache,'rb') as f:
+                      f.seek(fo); rawv=struct.unpack('<Q', f.read(8))[0]
+                  print(f'slot raw={rawv:#x} target34={rawv & ((1<<34)-1):#x} hi8={(rawv>>34)&0xff:#x} next49={(rawv>>49)&0xfff:#x} bit62={(rawv>>62)&1} bit63={(rawv>>63)&1} ord16={rawv&0xffff} addend8={(rawv>>16)&0xff:#x}')
+                  print(f' userland24 target24={rawv&0xffffff:#x} div={(rawv>>24)&0xffff:#x} key={(rawv>>41)&3} bind62={(rawv>>62)&1}')
+          except Exception as e:
+              print('walk err', e)
+          print('DONE')
+          PYEOF
+          PY
