@@ -12,16 +12,17 @@ jobs:
           IPSW_URL="https://updates.cdn-apple.com/2026WinterFCS/fullrestores/047-23060/E4BAFE49-F4B2-44A3-8D1A-2704560BD894/iPhone10,3,iPhone10,6_16.7.14_20H370_Restore.ipsw"
           curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
           sudo tar -xzf /tmp/ipsw.tar.gz -C /usr/local/bin ipsw
-          ipsw download ipsw --url "$IPSW_URL" --dyld -y 2>&1 | tail -5 || true
+          ipsw download ipsw --ipsw "$IPSW_URL" --dyld --confirm 2>&1 | tail -10 || true
+          # fallback
+          if [ -z "$(find . -name '*dyld_shared_cache_arm64*' | head -1)" ]; then
+            ipsw download ipsw --device iPhone10,6 --version 16.7.14 --dyld --confirm 2>&1 | tail -10 || true
+          fi
           CACHE=$(find . -name "*dyld_shared_cache_arm64*" | head -1)
           echo "CACHE=$CACHE"
+          if [ -z "$CACHE" ]; then echo "NO CACHE"; exit 0; fi
+          echo "===SYMADDR===" 
+          ipsw dyld symaddr "$CACHE" 0x1b3f804b8 0x1f7e02f54 0x1f7df3a4c 0x1a63f6afc 0x1f7e02424 0x1f7e023d4 0x1b3ebc794 0x1b3e5d64c 0x1ae80f734 2>&1 | head -80 || true
           echo "===IOMFB STRINGS==="
-          (ipsw dyld str "$CACHE" --image IOMobileFramebuffer || ipsw dyld strings "$CACHE" --image IOMobileFramebuffer || true) 2>&1 | grep -iE "canvas|display|primary|built|internal|external|panel|mipi|location|block|unified|virtual|rotation|scale|dcp|pipe|splash|dependent|index|dot|pipe|invert|transform|bool|number" | head -160
-          echo "===IOMFB SYMS==="
-          (ipsw dyld symaddr "$CACHE" --image IOMobileFramebuffer || ipsw dyld symbols "$CACHE" --image IOMobileFramebuffer || true) 2>&1 | grep -i "digital\|supported\|display\|open\|create\|copy\|canvas\|mode" | head -120
-          echo "===IOMFB DISASS OpenByName==="
-          (ipsw dyld disass "$CACHE" --symbol _IOMobileFramebufferOpenByName || ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferOpenByName || true) 2>&1 | head -160
+          (ipsw dyld str "$CACHE" --image IOMobileFramebuffer || true) 2>&1 | grep -iE "canvas|display|primary|built|internal|external|panel|mipi|location|block|unified|virtual|rotation|scale|dcp|pipe|splash|dependent|index|dot|pipe|invert|transform|bool|number|ColorMode|TimingMode" | head -120
           echo "===IOMFB DISASS GetSupportedDigitalOutModes==="
-          (ipsw dyld disass "$CACHE" --symbol _IOMobileFramebufferGetSupportedDigitalOutModes || ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferGetSupportedDigitalOutModes || true) 2>&1 | head -200
-          echo "===IOMFB DISASS GetCanvasSizes==="
-          (ipsw dyld disass "$CACHE" --symbol _IOMobileFramebufferGetCanvasSizes || true) 2>&1 | head -120
+          (ipsw dyld disass "$CACHE" --symbol _IOMobileFramebufferGetSupportedDigitalOutModes || true) 2>&1 | head -200
