@@ -1,0 +1,50 @@
+diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -192,6 +192,8 @@
+ #endif
+ 	bool          fPowerOff;      /* RequestPowerChange(0) */
+ 	uint32_t      fFadeStep;      /* fade-out steps done while off */
++	uint32_t      fColorID;       /* selector 64 +4 / selector 23 arg1 (20H392 proven) */
++	uint32_t      fTimingID;      /* selector 64 +8 / selector 23 arg2 (20H392 proven) */
+ 
+ 	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
+ 	void addClient(IOMobileFramebufferUserClient *client);
+@@ -315,6 +317,8 @@
+ 	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
+ 	sweet_wd_start();
+ 
++	fColorID = 0;
++	fTimingID = 0;
+ 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
+ 	setProperty("external", false);
+ 	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
+@@ -1023,6 +1027,19 @@
+ 		out[0] = SWEET_FB_DOT_PITCH;
+ 		outCount = 1;
+ 		break;
++	case 23: /* SetDigitalOutMode(colorID, timingID): 20H392 proven ABI */
++		if (args->scalarInputCount >= 2) {
++			fFB->fColorID = (uint32_t)args->scalarInput[0];
++			fFB->fTimingID = (uint32_t)args->scalarInput[1];
++		}
++		break;
++	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
++		if (args->structureOutput != NULL && args->structureOutputSize >= 40) {
++			bzero(args->structureOutput, 40);
++			((uint32_t *)args->structureOutput)[1] = fFB->fColorID;
++			((uint32_t *)args->structureOutput)[2] = fFB->fTimingID;
++		}
++		break;
+ 	case kSweetFBNotifications: {
+ 		static uint64_t ntf_seen;
+ 		if (ntf_seen < 16) {
+@@ -1075,7 +1092,7 @@
+ 	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
+ 		args->scalarOutput[i] = i < outCount ? out[i] : 0;
+ 	}
+-	if (args->structureOutputDescriptor == NULL && args->structureOutput != NULL) {
++	if (args->structureOutputDescriptor == NULL && args->structureOutput != NULL && selector != 64) {
+ 		bzero(args->structureOutput, args->structureOutputSize);
+ 	}
+ 	if (selector >= 64 || !(sweet_fb_logged & (1ULL << selector))) {
