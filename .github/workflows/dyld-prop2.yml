@@ -32,25 +32,7 @@ jobs:
           ipsw dyld dump --help 2>&1 | head -80
           echo "===A2O slot==="
           ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===A2S TARGET==="
-          ipsw dyld a2s "$CACHE" 0x186fa13c0 2>&1 | tail -20
-          echo "===A2S NEIGHBORS==="
-          ipsw dyld a2s "$CACHE" 0x1df012ea0 0x1df012ea8 0x1d88c55c8 2>&1 | tail -20
-          echo "===EXTRACT SLIDE==="
-          mkdir -p /tmp/outx
-          ipsw dyld extract "$CACHE" IOMobileFramebuffer --slide -o /tmp/outx 2>&1 | tail -10
-          ls -la /tmp/outx
-          python3 - <<'PYEOF'
-          import struct, glob
-          for fn in glob.glob('/tmp/outx/*'):
-              d=open(fn,'rb').read()
-              print(fn, len(d))
-              # find slot raw pattern c013fa8601020000 in file
-              pat=bytes.fromhex('c013fa8601020000')
-              i=d.find(pat)
-              print(' chained pattern at', hex(i) if i!=-1 else -1)
-              # also search any 0x1daca9b10-ish adrp? just dump first 64 bytes of DATA_CONST-ish: print all occurrences of 86fa13c0
-              import re
-              for m in re.finditer(b'\xc0\x13\xfa\x86', d):
-                  print('  occ', hex(m.start()), d[m.start():m.start()+8].hex())
-          PYEOF
+          echo "===A2S SLOT AND CALL==="
+          ipsw dyld a2s "$CACHE" 0x1daca9b10 0x1afb97540 0x1afb973b4 2>&1 | tail -30
+          echo "===DISASS GETTER==="
+          ipsw dyld disass "$CACHE" --image IOMobileFramebuffer 0x1af228b48 2>&1 | tail -60
