@@ -216,8 +216,8 @@ AppleCLCD::start(IOService *provider)
 	fSurface = sweet_surface_create_physical(fPhys, fWidth, fHeight, fRowBytes, SWEET_FB_FORMAT_BGRA);
 	fPixels = fSurface != NULL ? fSurface->kernelAddress() : 0;
 	fWorkLoop = IOWorkLoop::workLoop();
-	fColorID = 0;
-	fTimingID = 0;
+	fColorID = 1;
+	fTimingID = 1;
 	if (fLock == NULL || fClients == NULL || fPixels == 0 || fWorkLoop == NULL) {
 		IOLog("SWEET FB: setup failed\n");
 		OSSafeReleaseNULL(fSurface);    /* stays published: also held by the table */
@@ -259,6 +259,47 @@ AppleCLCD::start(IOService *provider)
 
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
+	/* Selector 24 (GetSupportedDigitalOutModes) reads these IORegistry
+	 * properties via IORegistryEntryCreateCFProperties on this service.
+	 * QuartzCore update_digital_modes (20H392) requires per timing element:
+	 * HorizontalAttributes/VerticalAttributes subdicts (Active = pixels),
+	 * Score==1 (with IsVirtual==false) and a sync rate; per color element:
+	 * ID/PixelEncoding/Depth. IDs here must match selector 64 (+4/+8). */
+	{
+		OSDictionary *hAttr = OSDictionary::withCapacity(2);
+		OSDictionary *vAttr = OSDictionary::withCapacity(3);
+		OSDictionary *timing = OSDictionary::withCapacity(5);
+		OSDictionary *color = OSDictionary::withCapacity(3);
+		OSArray *timings = OSArray::withCapacity(1);
+		OSArray *colors = OSArray::withCapacity(1);
+		if (hAttr && vAttr && timing && color && timings && colors) {
+			hAttr->setObject("Active", OSNumber::withNumber(fLogicalW, 32));
+			hAttr->setObject("PixelRepetition", OSNumber::withNumber(0ULL, 32));
+			vAttr->setObject("Active", OSNumber::withNumber(fLogicalH, 32));
+			vAttr->setObject("PixelRepetition", OSNumber::withNumber(0ULL, 32));
+			/* 60 Hz in 16.16 fixed point, as PreciseSyncRate is consumed */
+			vAttr->setObject("PreciseSyncRate", OSNumber::withNumber(60ULL << 16, 32));
+			vAttr->setObject("SyncRate", OSNumber::withNumber(60ULL, 32));
+			timing->setObject("ID", OSNumber::withNumber(fTimingID, 32));
+			timing->setObject("Score", OSNumber::withNumber(1ULL, 32));
+			timing->setObject("IsVirtual", kOSBooleanFalse);
+			timing->setObject("HorizontalAttributes", hAttr);
+			timing->setObject("VerticalAttributes", vAttr);
+			color->setObject("ID", OSNumber::withNumber(fColorID, 32));
+			color->setObject("PixelEncoding", OSNumber::withNumber(0ULL, 32));
+			color->setObject("Depth", OSNumber::withNumber(0ULL, 32));
+			timings->setObject(timing);
+			colors->setObject(color);
+			setProperty("TimingElements", timings);
+			setProperty("ColorElements", colors);
+		}
+		OSSafeReleaseNULL(hAttr);
+		OSSafeReleaseNULL(vAttr);
+		OSSafeReleaseNULL(timing);
+		OSSafeReleaseNULL(color);
+		OSSafeReleaseNULL(timings);
+		OSSafeReleaseNULL(colors);
+	}
 	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
 	registerService();
 	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",

@@ -10,16 +10,59 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
  	void addClient(IOMobileFramebufferUserClient *client);
-@@ -315,6 +317,8 @@
+@@ -315,8 +317,51 @@
  	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
  	sweet_wd_start();
  
-+	fColorID = 0;
-+	fTimingID = 0;
++	fColorID = 1;
++	fTimingID = 1;
  	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
  	setProperty("external", false);
++	/* Selector 24 (GetSupportedDigitalOutModes) reads these IORegistry
++	 * properties via IORegistryEntryCreateCFProperties on this service.
++	 * QuartzCore update_digital_modes (20H392) requires per timing element:
++	 * HorizontalAttributes/VerticalAttributes subdicts (Active = pixels),
++	 * Score==1 (with IsVirtual==false) and a sync rate; per color element:
++	 * ID/PixelEncoding/Depth. IDs here must match selector 64 (+4/+8). */
++	{
++		OSDictionary *hAttr = OSDictionary::withCapacity(2);
++		OSDictionary *vAttr = OSDictionary::withCapacity(3);
++		OSDictionary *timing = OSDictionary::withCapacity(5);
++		OSDictionary *color = OSDictionary::withCapacity(3);
++		OSArray *timings = OSArray::withCapacity(1);
++		OSArray *colors = OSArray::withCapacity(1);
++		if (hAttr && vAttr && timing && color && timings && colors) {
++			hAttr->setObject("Active", OSNumber::withNumber(fLogicalW, 32));
++			hAttr->setObject("PixelRepetition", OSNumber::withNumber(0ULL, 32));
++			vAttr->setObject("Active", OSNumber::withNumber(fLogicalH, 32));
++			vAttr->setObject("PixelRepetition", OSNumber::withNumber(0ULL, 32));
++			/* 60 Hz in 16.16 fixed point, as PreciseSyncRate is consumed */
++			vAttr->setObject("PreciseSyncRate", OSNumber::withNumber(60ULL << 16, 32));
++			vAttr->setObject("SyncRate", OSNumber::withNumber(60ULL, 32));
++			timing->setObject("ID", OSNumber::withNumber(fTimingID, 32));
++			timing->setObject("Score", OSNumber::withNumber(1ULL, 32));
++			timing->setObject("IsVirtual", kOSBooleanFalse);
++			timing->setObject("HorizontalAttributes", hAttr);
++			timing->setObject("VerticalAttributes", vAttr);
++			color->setObject("ID", OSNumber::withNumber(fColorID, 32));
++			color->setObject("PixelEncoding", OSNumber::withNumber(0ULL, 32));
++			color->setObject("Depth", OSNumber::withNumber(0ULL, 32));
++			timings->setObject(timing);
++			colors->setObject(color);
++			setProperty("TimingElements", timings);
++			setProperty("ColorElements", colors);
++		}
++		OSSafeReleaseNULL(hAttr);
++		OSSafeReleaseNULL(vAttr);
++		OSSafeReleaseNULL(timing);
++		OSSafeReleaseNULL(color);
++		OSSafeReleaseNULL(timings);
++		OSSafeReleaseNULL(colors);
++	}
  	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
-@@ -1023,6 +1027,19 @@
+ 	registerService();
+ 	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",
+@@ -1023,6 +1068,19 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -39,7 +82,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBNotifications: {
  		static uint64_t ntf_seen;
  		if (ntf_seen < 16) {
-@@ -1075,7 +1092,7 @@
+@@ -1075,7 +1133,7 @@
  	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
  		args->scalarOutput[i] = i < outCount ? out[i] : 0;
  	}

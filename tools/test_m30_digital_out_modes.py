@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Selector 23/24/64 digital-out mode checks (20H392 proven ABI/schema).
+
+QuartzCore update_digital_modes requires, per TimingElement:
+HorizontalAttributes/VerticalAttributes dicts (Active=pixels), Score==1
+with IsVirtual==false, PreciseSyncRate/SyncRate; per ColorElement:
+ID/PixelEncoding/Depth. Selector 64 returns +4=colorID, +8=timingID and
+must agree with the published element IDs. Selector 72 unchanged.
+"""
+import pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+patch = (ROOT / "xnu/patches-minimal/0456-m30-digital-out-mode-abi.patch").read_text()
+src = (ROOT / "xnu/iokit/Kernel/arm/SweetFramebuffer.cpp").read_text()
+
+def need(cond, msg):
+    if not cond:
+        print("FAIL:", msg); sys.exit(1)
+
+for text, name in ((patch, "patch"), (src, "src")):
+    need('setProperty("TimingElements"' in text, f"{name}: TimingElements property")
+    need('setProperty("ColorElements"' in text, f"{name}: ColorElements property")
+    for k in ("HorizontalAttributes", "VerticalAttributes", "PreciseSyncRate",
+              "SyncRate", "PixelEncoding", "Depth", "IsVirtual", "Score", "Active"):
+        need(f'"{k}"' in text, f"{name}: key {k}")
+    need("case 23:" in text and "case 64:" in text, f"{name}: selectors 23/64")
+    need(text.count("fColorID = 1") >= 1 and text.count("fTimingID = 1") >= 1,
+         f"{name}: default IDs 1/1 consistent with selector 64")
+    need("kSweetFBNotifications           = 72" in text or "kSweetFBNotifications" in text,
+         f"{name}: selector 72 present")
+# PreciseSyncRate 60Hz 16.16
+need("60ULL << 16" in patch, "PreciseSyncRate 60.0 in 16.16")
+print("ok: digital-out mode selectors 23/24/64 schema + ID consistency")

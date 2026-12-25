@@ -68,7 +68,8 @@ jobs:
           for t in tools/test_m30_v67_springboardui_linkage.py \
                    tools/test_m30_v68_pstore.py \
                    tools/test_m30_v69_ipc_diag.py \
-                   tools/test_m30_cpu_render.py; do
+                   tools/test_m30_cpu_render.py \
+                   tools/test_m30_digital_out_modes.py; do
             echo "=== $t ==="
             python3 "$t"
           done
