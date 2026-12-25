@@ -1,38 +1,28 @@
-name: dyld-prop2
+name: dyld prop2
 on:
   workflow_dispatch:
 jobs:
-  extract:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+  probe:
+    runs-on: ubuntu-latest
     steps:
-      - name: Install ipsw
-        run: |
-          set -euxo pipefail
-          sudo apt-get update
-          sudo apt-get install -y fuse3 libfuse3-dev bzip2 libbz2-dev cmake git libattr1-dev zlib1g-dev pkg-config
-          git clone --depth 1 https://github.com/sgan81/apfs-fuse.git /tmp/apfs-fuse
-          cd /tmp/apfs-fuse && git submodule update --init --recursive
-          mkdir -p /tmp/apfs-fuse/build && cd /tmp/apfs-fuse/build && cmake .. && make -j4
-          sudo install -m 0755 $(find /tmp/apfs-fuse/build -type f -name apfs-fuse | head -1) /usr/local/bin/apfs-fuse
-          curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
-          sudo tar -C /usr/local/bin -xzf /tmp/ipsw.tar.gz ipsw
-          ipsw version
-      - name: Download dyld
-        run: |
-          set -euxo pipefail
-          mkdir -p /tmp/dsc && cd /tmp/dsc
-          ipsw download ipsw --device iPhone10,6 --build 20H392 --dyld --confirm
       - name: Probe
         run: |
-          set +e
-          cd /tmp/dsc
-          CACHE=$(find . -name 'dyld_shared_cache_arm64' -type f | head -1)
+          set -euxo pipefail
+          mkdir -p ipsw_out && cd ipsw_out
+          IPSW_URL="https://updates.cdn-apple.com/2026WinterFCS/fullrestores/047-23060/E4BAFE49-F4B2-44A3-8D1A-2704560BD894/iPhone10,3,iPhone10,6_16.7.14_20H370_Restore.ipsw"
+          curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
+          sudo tar -xzf /tmp/ipsw.tar.gz -C /usr/local/bin ipsw
+          ipsw --version
+          ipsw download ipsw --url "$IPSW_URL" --dyld -y 2>&1 | tail -5
+          CACHE=$(find . -name "*dyld_shared_cache_arm64*" | head -1)
           echo "CACHE=$CACHE"
-          ipsw dyld dump --help 2>&1 | head -80
-          echo "===A2O slot==="
-          ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===CALLERS set_signal_type==="
-          ipsw dyld disass "$CACHE" --image QuartzCore 2>&1 | grep -B40 "18841b578" | grep -E "^__ZN|bl |mov.*w1, #|SignalType|set_signal" | head -80
-          echo "===IOMFBDisplay init search==="
-          ipsw dyld disass "$CACHE" --image QuartzCore 2>&1 | grep -n "IOMFBDisplay" | head -30
+          echo "===IOMFB STRINGS==="
+          ipsw dyld str "$CACHE" --image IOMobileFramebuffer 2>&1 | grep -iE "canvas|display|primary|built|internal|external|panel|mipi|location|block|unified|virtual|rotation|scale|dcp|pipe|splash|dependent|index|dot|pipe" | head -120
+          echo "===IOMFB SYMS==="
+          ipsw dyld symaddr "$CACHE" --image IOMobileFramebuffer 2>&1 | grep -i "digital\|supported\|display\|open\|create\|copy" | head -100
+          echo "===IOMFB DISASS GetSupportedDigitalOutModes==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferGetSupportedDigitalOutModes 2>&1 | head -160 || true
+          echo "===IOMFB DISASS Open==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferOpen 2>&1 | head -120 || true
+          echo "===IOMFB DISASS GetDisplaySize==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferGetDisplaySize 2>&1 | head -120 || true
