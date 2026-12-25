@@ -32,14 +32,25 @@ jobs:
           ipsw dyld dump --help 2>&1 | head -80
           echo "===A2O slot==="
           ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===EXTRACT HELP==="
-          ipsw dyld extract --help 2>&1 | head -60
-          echo "===INFO HELP==="
-          ipsw dyld info --help 2>&1 | head -40
-          echo "===TRY EXTRACT FIXUPS==="
+          echo "===A2S TARGET==="
+          ipsw dyld a2s "$CACHE" 0x186fa13c0 2>&1 | tail -20
+          echo "===A2S NEIGHBORS==="
+          ipsw dyld a2s "$CACHE" 0x1df012ea0 0x1df012ea8 0x1d88c55c8 2>&1 | tail -20
+          echo "===EXTRACT SLIDE==="
           mkdir -p /tmp/outx
-          ipsw dyld extract "$CACHE" IOMobileFramebuffer --fixups -o /tmp/outx 2>&1 | tail -20
-          ls -la /tmp/outx 2>&1 | head
-          echo "===TRY EXTRACT2==="
-          ipsw dyld extract "$CACHE" --image IOMobileFramebuffer --fixups -o /tmp/outx 2>&1 | tail -20
-          ls -la /tmp/outx 2>&1 | head
+          ipsw dyld extract "$CACHE" IOMobileFramebuffer --slide -o /tmp/outx 2>&1 | tail -10
+          ls -la /tmp/outx
+          python3 - <<'PYEOF'
+          import struct, glob
+          for fn in glob.glob('/tmp/outx/*'):
+              d=open(fn,'rb').read()
+              print(fn, len(d))
+              # find slot raw pattern c013fa8601020000 in file
+              pat=bytes.fromhex('c013fa8601020000')
+              i=d.find(pat)
+              print(' chained pattern at', hex(i) if i!=-1 else -1)
+              # also search any 0x1daca9b10-ish adrp? just dump first 64 bytes of DATA_CONST-ish: print all occurrences of 86fa13c0
+              import re
+              for m in re.finditer(b'\xc0\x13\xfa\x86', d):
+                  print('  occ', hex(m.start()), d[m.start():m.start()+8].hex())
+          PYEOF
