@@ -32,14 +32,15 @@ jobs:
           ipsw dyld dump --help 2>&1 | head -80
           echo "===A2O slot==="
           ipsw dyld a2o "$CACHE" 0x1daca9b10 2>&1 | tail -20
-          echo "===TRY1==="
-          ipsw dyld dump "$CACHE" --addr 0x1daca9b10 --size 16 2>&1 | tail -30
-          echo "===TRY2==="
-          ipsw dyld dump "$CACHE" 0x1daca9b10 2>&1 | tail -30
+          echo "===TRY1 control key1==="
+          ipsw dyld dump "$CACHE" 0x1d88c55c8 --size 32 2>&1 | tail -20
+          echo "===TRY2 slot addrs==="
+          ipsw dyld dump "$CACHE" 0x1daca9b10 --addr --count 4 2>&1 | tail -20
           echo "===TRY3 global==="
-          ipsw dyld dump "$CACHE" --addr 0x186fa13c0 --size 32 2>&1 | tail -30
+          ipsw dyld dump "$CACHE" 0x186fa13c0 --size 64 2>&1 | tail -30
+          echo "===TRY4 global addrs==="
+          ipsw dyld dump "$CACHE" 0x186fa13c0 --addr --count 8 2>&1 | tail -20
           echo "===LS03==="
-          ls -la ./*iPhone10,6/*03* 2>&1 | head
           python3 - <<'PY'
           import os,struct,glob
           base=os.path.dirname(list(glob.glob('./**/dyld_shared_cache_arm64',recursive=True))[0])
