@@ -131,7 +131,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		IOLog("SWEET FB: trace #%llu cb entry %llu locked %llu try %llu done %llu\n",
  		    sweet_trace.seq, sweet_trace.cb_entry, sweet_trace.cb_locked,
  		    sweet_trace.arm_attempt, sweet_trace.arm_done);
-@@ -1023,6 +1114,29 @@
+@@ -1023,6 +1114,38 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -147,15 +147,15 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		}
 +		break;
 +	case 24: /* GetSupportedDigitalOutModes (some iOS versions call as ext method) */
-	{
-		static uint64_t sel24_seen;
-		if (sel24_seen++ < 8) {
-			IOLog("SWEET FB: sel24 GetSupportedDigitalOutModes called\n");
-		}
-		/* property-based path is primary; return success with empty/default */
-		break;
-	}
-	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
++	{
++		static uint64_t sel24_seen;
++		if (sel24_seen++ < 8) {
++			IOLog("SWEET FB: sel24 GetSupportedDigitalOutModes called\n");
++		}
++		/* property-based path is primary; return success with empty/default */
++		break;
++	}
++	case 64: /* GetDigitalOutMode: 40B struct, +4=colorID +8=timingID */
 +		if (args->structureOutput != NULL && args->structureOutputSize >= 40) {
 +			bzero(args->structureOutput, 40);
 +			((uint32_t *)args->structureOutput)[1] = fFB->fColorID;
@@ -170,7 +170,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBNotifications: {
  		static uint64_t ntf_seen;
  		if (ntf_seen < 16) {
-@@ -1075,7 +1189,7 @@
+@@ -1075,7 +1198,7 @@
  	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
  		args->scalarOutput[i] = i < outCount ? out[i] : 0;
  	}
