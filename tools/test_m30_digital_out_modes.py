@@ -33,6 +33,8 @@ need("sweet_last_swap_flush" in patch and "sweet_swap_rec" in patch,
 need("IOLockTryLock(fLock)" in patch, "patch: swap flush trylock-guarded")
 need("elapsedNS >= 16000000ULL" in patch, "patch: swap flush throttled 60Hz")
 need("sel2 23:%llu" in patch and "sel[64]" in patch, "patch: trace exposes sel23/64 counts")
+need('"Transport"' in patch and '"MIPI"' in patch and '"BuiltIn"' in patch,
+     "patch: DisplayAttributes transport/builtin (internal display type)")
 need("ColorModes" in patch, "patch: ColorModes present (avoids mode-skip path)")
 need("DisplayAttributes" in patch and "NativeFormatHorizontalPixels" in patch,
      "patch: DisplayAttributes property")

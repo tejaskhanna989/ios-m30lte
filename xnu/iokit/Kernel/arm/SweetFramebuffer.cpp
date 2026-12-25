@@ -296,6 +296,8 @@ AppleCLCD::start(IOService *provider)
 				if (dispAttr) {
 					dispAttr->setObject("NativeFormatHorizontalPixels", OSNumber::withNumber(fLogicalW, 32));
 					dispAttr->setObject("NativeFormatVerticalPixels", OSNumber::withNumber(fLogicalH, 32));
+					dispAttr->setObject("Transport", OSString::withCString("MIPI"));
+					dispAttr->setObject("BuiltIn", kOSBooleanTrue);
 					setProperty("DisplayAttributes", dispAttr);
 					OSSafeReleaseNULL(dispAttr);
 				}
