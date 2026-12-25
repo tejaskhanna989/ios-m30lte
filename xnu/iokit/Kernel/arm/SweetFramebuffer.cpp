@@ -443,6 +443,32 @@ AppleCLCD::swap(const uint8_t *rec)
 	memcpy(fPending, rec, SWEET_FB_SWAP_REC_SIZE);
 	fDirty = true;
 	IOLockUnlock(fLock);
+	/* Presentation must not depend solely on the vsync timer: in the
+	 * 2026-12-25 pstore the timer callback count froze (cb_entry stuck)
+	 * after a swap set fDirty, so flush/present never ran and the panel
+	 * stayed black despite live swaps. Flush here, throttled to 60 Hz
+	 * and only on trylock success (vsync path remains the usual flusher;
+	 * the throttle keeps the copy cost bounded as when this was moved
+	 * to the timer). */
+	{
+		static uint64_t sweet_last_swap_flush;
+		uint64_t now = mach_absolute_time();
+		uint64_t elapsedNS = 0;
+		absolutetime_to_nanoseconds(now - sweet_last_swap_flush, &elapsedNS);
+		if (elapsedNS >= 16000000ULL && IOLockTryLock(fLock)) {
+			static uint8_t sweet_swap_rec[SWEET_FB_SWAP_REC_SIZE];
+			bool doPresent = fDirty && !fPowerOff;
+			if (doPresent) {
+				memcpy(sweet_swap_rec, fPending, SWEET_FB_SWAP_REC_SIZE);
+				fDirty = false;
+				sweet_last_swap_flush = now;
+			}
+			IOLockUnlock(fLock);
+			if (doPresent) {
+				(void)present(sweet_swap_rec);
+			}
+		}
+	}
 	if ((++sweet_fb_swap_count % 1000) == 0) {
 		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
 	}

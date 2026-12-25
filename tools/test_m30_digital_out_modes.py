@@ -27,6 +27,11 @@ for text, name in ((patch, "patch"), (src, "src")):
          f"{name}: default IDs 1/1 consistent with selector 64")
     need("kSweetFBNotifications           = 72" in text or "kSweetFBNotifications" in text,
          f"{name}: selector 72 present")
+# Swap-driven throttled flush (pstore: timer froze, dirty never flushed)
+need("sweet_last_swap_flush" in patch and "sweet_swap_rec" in patch,
+     "patch: swap-driven flush present")
+need("IOLockTryLock(fLock)" in patch, "patch: swap flush trylock-guarded")
+need("elapsedNS >= 16000000ULL" in patch, "patch: swap flush throttled 60Hz")
 # PreciseSyncRate 60Hz 16.16
 need("60ULL << 16" in patch, "PreciseSyncRate 60.0 in 16.16")
 print("ok: digital-out mode selectors 23/24/64 schema + ID consistency")

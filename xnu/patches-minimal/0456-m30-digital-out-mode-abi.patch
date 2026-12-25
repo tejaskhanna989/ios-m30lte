@@ -62,7 +62,42 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
  	registerService();
  	IOLog("SWEET FB: AppleCLCD %ux%u stride %u at 0x%llx, default surface %u, presented as %ux%u\n",
-@@ -1023,6 +1068,19 @@
+@@ -611,6 +656,34 @@
+ 	sweet_trace.swaps++;
+ 	sweet_trace.dirty_set++;
+ 	IOLockUnlock(fLock);
++	/* Presentation must not depend solely on the vsync timer: in the
++	 * 2026-12-25 pstore the timer callback count froze (cb_entry stuck)
++	 * after a swap set fDirty, so flush/present never ran and the panel
++	 * stayed black despite live swaps. Flush here, throttled to 60 Hz
++	 * and only on trylock success (vsync path remains the usual flusher;
++	 * the throttle keeps the copy cost bounded as when this was moved
++	 * to the timer). */
++	{
++		static uint64_t sweet_last_swap_flush;
++		uint64_t now = mach_absolute_time();
++		uint64_t elapsedNS = 0;
++		absolutetime_to_nanoseconds(now - sweet_last_swap_flush, &elapsedNS);
++		if (elapsedNS >= 16000000ULL && IOLockTryLock(fLock)) {
++			static uint8_t sweet_swap_rec[SWEET_FB_SWAP_REC_SIZE];
++			bool doPresent = fDirty && !fPowerOff;
++			if (doPresent) {
++				memcpy(sweet_swap_rec, fPending, SWEET_FB_SWAP_REC_SIZE);
++				fDirty = false;
++				sweet_trace.dirty_clear++;
++				sweet_last_swap_flush = now;
++			}
++			IOLockUnlock(fLock);
++			if (doPresent) {
++				sweet_trace.flush_true++;
++				(void)present(sweet_swap_rec);
++			}
++		}
++	}
+ 	if ((++sweet_fb_swap_count % 1000) == 0) {
+ 		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
+ 	}
+@@ -1023,6 +1096,19 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -82,7 +117,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBNotifications: {
  		static uint64_t ntf_seen;
  		if (ntf_seen < 16) {
-@@ -1075,7 +1133,7 @@
+@@ -1075,7 +1161,7 @@
  	for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
  		args->scalarOutput[i] = i < outCount ? out[i] : 0;
  	}
