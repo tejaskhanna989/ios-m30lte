@@ -1,0 +1,28 @@
+name: dyld prop2
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe
+        run: |
+          set -euxo pipefail
+          mkdir -p ipsw_out && cd ipsw_out
+          IPSW_URL="https://updates.cdn-apple.com/2026WinterFCS/fullrestores/047-23060/E4BAFE49-F4B2-44A3-8D1A-2704560BD894/iPhone10,3,iPhone10,6_16.7.14_20H370_Restore.ipsw"
+          curl -sL https://github.com/blacktop/ipsw/releases/download/v3.1.648/ipsw_3.1.648_linux_x86_64.tar.gz -o /tmp/ipsw.tar.gz
+          sudo tar -xzf /tmp/ipsw.tar.gz -C /usr/local/bin ipsw
+          ipsw --version
+          ipsw download ipsw --url "$IPSW_URL" --dyld -y 2>&1 | tail -5
+          CACHE=$(find . -name "*dyld_shared_cache_arm64*" | head -1)
+          echo "CACHE=$CACHE"
+          echo "===IOMFB STRINGS==="
+          ipsw dyld str "$CACHE" --image IOMobileFramebuffer 2>&1 | grep -iE "canvas|display|primary|built|internal|external|panel|mipi|location|block|unified|virtual|rotation|scale|dcp|pipe|splash|dependent|index|dot|pipe" | head -120
+          echo "===IOMFB SYMS==="
+          ipsw dyld symaddr "$CACHE" --image IOMobileFramebuffer 2>&1 | grep -i "digital\|supported\|display\|open\|create\|copy" | head -100
+          echo "===IOMFB DISASS GetSupportedDigitalOutModes==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferGetSupportedDigitalOutModes 2>&1 | head -160 || true
+          echo "===IOMFB DISASS Open==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferOpen 2>&1 | head -120 || true
+          echo "===IOMFB DISASS GetDisplaySize==="
+          ipsw dyld macho disass "$CACHE" IOMobileFramebuffer --symbol _IOMobileFramebufferGetDisplaySize 2>&1 | head -120 || true
