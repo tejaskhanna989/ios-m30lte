@@ -486,6 +486,8 @@ get32(const uint8_t *p, uint32_t off)
 }
 
 static uint32_t sweet_fb_swaps_logged;
+static uint32_t sweet_fb_present_entry_logged;
+static uint32_t sweet_fb_present_exit_logged;
 static uint64_t sweet_fb_swap_count;
 
 /* Copy each enabled layer's surface into the panel memory (no scaling). */
@@ -538,7 +540,14 @@ AppleCLCD::present(const uint8_t *rec)
 {
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
+	uint32_t processed = 0;
 
+	if (sweet_fb_present_entry_logged < 16) {
+		sweet_fb_present_entry_logged++;
+		IOLog("SWEET FB: present enter swapid=%u mask=0x%x ids=%u,%u,%u,%u\n",
+		    get32(rec, 0x50), mask,
+		    get32(rec, 0x54), get32(rec, 0x58), get32(rec, 0x5c), get32(rec, 0x60));
+	}
 
 	if (!fConsolePaused) {
 		int quiet = 0;
@@ -565,6 +574,7 @@ AppleCLCD::present(const uint8_t *rec)
 		if (!(mask & (1u << layer)) || id == 0) {
 			continue;
 		}
+		processed++;
 		SweetSurface *s = sweet_surface_copy(id);
 		if (sweet_fb_swaps_logged < 16) {
 			sweet_fb_swaps_logged++;
@@ -629,6 +639,11 @@ AppleCLCD::present(const uint8_t *rec)
 			}
 		}
 		s->release();
+	}
+	if (sweet_fb_present_exit_logged < 16) {
+		sweet_fb_present_exit_logged++;
+		IOLog("SWEET FB: present exit swapid=%u layers=%u bytes=%llu\n",
+		    get32(rec, 0x50), processed, copied);
 	}
 	return copied;
 }

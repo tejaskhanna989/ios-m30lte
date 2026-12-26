@@ -5714,3 +5714,21 @@ The M30LTE implementation successfully adapts the generic XNU ARM64 code to work
   registerNotificationPort never logged. BackBoard selectors seen: 3,4,5,6,12,17(in3084),27(out3084),50,55(in1/72B),68x2,79,84.
   => vsync notifications never armed; BackBoard submits once and stops. Next: extract IOMobileFramebuffer.framework
   from 20H392 dyld cache to find real notification-enable selector/semantics (55/68?) before remapping anything.
+
+## 2026-12-26 — sweetfb_testpattern PASS; sustained-display first-break still unproven
+- Commit `400ba093` (new-main): boot-arg-gated `sweetfb_testpattern=1` in
+  SweetFramebuffer.cpp + 0456 hunk. CI kernel run `51918122227` (push) applied
+  0456 (no skip/hunk failure). BOOT `87b33e99…` flashed BOOT-only (no bars:
+  cmdline lacked the arg). BOOT `0cbb0da1…` with append_cmdline flashed
+  BOOT-only: user observed exact 8 vertical bars ~800 ms, then XNU logs.
+  => Physical FB `0xEC000000` scanout after XNU via SweetFramebuffer mapping PROVEN.
+- Re-audit (no build/flash): v95/v95r pmsg show BackBoard selectors
+  3,4,5,6,12,17,27,50,55,68,79,84 reached; swaps=1, dirty set 1/clear 0 at last
+  traces; flush=1 eventually fired but present counter/layer logs never
+  survived in any pmsg capture. sel72=0, no registerNotificationPort log.
+- First broken handoff UNPROVEN between present() record parsing
+  (mask@0x104 / ids@0x54 in mirror; compiled tree uses 0451 CPU-render compose
+  path), present() copy/fault, and pmsg-ring truncation. Cheapest next step:
+  present-entry log (mask, 4 ids, copied/preview checksum) in 0451-diag build,
+  then one BOOT build+flash only on explicit approval. No sustained SpringBoard
+  claim.

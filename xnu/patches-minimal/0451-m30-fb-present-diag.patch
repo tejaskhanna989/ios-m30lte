@@ -299,7 +299,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +622,12 @@
+@@ -410,6 +622,20 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -308,11 +308,19 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
 +	uint64_t px_sum = 0;
 +	bool log = sweet_fb_swaps_logged < 16;
++	static uint32_t present_entry_logged;
++	if (present_entry_logged < 16) {
++		present_entry_logged++;
++		IOLog("SWEET FB: present enter swapid=%u mask=0x%x ids=%u,%u,%u,%u\n",
++		    get32(rec, 0x50), mask,
++		    get32(rec, 0x54), get32(rec, 0x58), get32(rec, 0x5c), get32(rec, 0x60));
++	}
++
 +
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +654,7 @@
+@@ -436,6 +662,7 @@
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
@@ -320,7 +328,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		SweetSurface *s = sweet_surface_copy(id);
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +664,10 @@
+@@ -445,6 +672,10 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -331,7 +339,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +714,10 @@
+@@ -491,6 +722,10 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
@@ -342,7 +350,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (src != 0 && bpe == 4) {
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +735,35 @@
+@@ -508,9 +743,35 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
@@ -371,14 +379,14 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	}
 +	if (sweet_fb_present_logged < 16) {
 +		sweet_fb_present_logged++;
-+		IOLog("SWEET FB: present surfaces %u layers %u invalid %u rejected %u composed %llu px checksum 0x%llx dst %ux%u rb %u\n",
-+		    surfaces, layers, invalid, rejected, copied / 4, px_sum,
++		IOLog("SWEET FB: present surfaces %u layers %u invalid %u rejected %u composed %llu px bytes %llu checksum 0x%llx dst %ux%u rb %u\n",
++		    surfaces, layers, invalid, rejected, copied / 4, copied, px_sum,
 +		    fWidth, fHeight, fRowBytes);
 +	}
  	return copied;
  }
  
-@@ -556,7 +809,12 @@
+@@ -556,7 +817,12 @@
  IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, __unused UInt32 type,
      __unused io_user_reference_t refCon)
  {
@@ -391,7 +399,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockLock(fFB->fLock);
  	old = fPort;
  	fPort = port;
-@@ -593,6 +851,139 @@
+@@ -593,6 +859,139 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -531,7 +539,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -632,7 +1023,16 @@
+@@ -632,7 +1031,16 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -549,7 +557,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (args->scalarInputCount >= 3 && args->scalarInput[2] < SWEET_FB_NOTIFY_TYPES) {
  			uint32_t type = (uint32_t)args->scalarInput[2];
  			IOLockLock(fFB->fLock);
-@@ -645,6 +1045,7 @@
+@@ -645,6 +1053,7 @@
  			    args->scalarInput[0] ? "on" : "off");
  		}
  		break;
@@ -557,7 +565,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBRequestPowerChange:
  		if (args->scalarInputCount >= 1) {
  			bool off = args->scalarInput[0] == 0;
-@@ -660,6 +1061,7 @@
+@@ -660,6 +1069,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */
