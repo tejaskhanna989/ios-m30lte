@@ -299,7 +299,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +622,20 @@
+@@ -410,6 +622,26 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -309,6 +309,12 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	uint64_t px_sum = 0;
 +	bool log = sweet_fb_swaps_logged < 16;
 +	static uint32_t present_entry_logged;
++	static uint32_t present_layer_logged;
++	static uint32_t present_copy_logged;
++	static uint32_t present_kaddr_logged;
++	static uint32_t present_bounds_logged;
++	static uint32_t present_blit_logged;
++	static uint32_t present_exit_logged;
 +	if (present_entry_logged < 16) {
 +		present_entry_logged++;
 +		IOLog("SWEET FB: present enter swapid=%u mask=0x%x ids=%u,%u,%u,%u\n",
@@ -320,15 +326,28 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +662,7 @@
+@@ -436,6 +668,20 @@
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
 +		surfaces++;
++		if (present_layer_logged < 16) {
++			present_layer_logged++;
++			IOLog("SWEET FB: present layer swapid=%u layer=%u id=%u a=%d,%d %ux%u b=%d,%d %dx%d\n",
++			    get32(rec, 0x50), layer, id, sx, sy, get32(a, 8), get32(a, 12), dx, dy, w, h);
++		}
++		if (present_copy_logged < 16) {
++			present_copy_logged++;
++			IOLog("SWEET FB: present copy-before id=%u\n", id);
++		}
  		SweetSurface *s = sweet_surface_copy(id);
++		if (present_copy_logged < 32) {
++			present_copy_logged++;
++			IOLog("SWEET FB: present copy-after id=%u s=%p\n", id, s);
++		}
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +672,10 @@
+@@ -445,6 +691,14 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -339,21 +358,48 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +722,10 @@
++		if (present_kaddr_logged < 16) {
++			present_kaddr_logged++;
++			IOLog("SWEET FB: present kaddr-before id=%u\n", id);
++		}
+@@ -491,6 +745,28 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
++		if (present_kaddr_logged < 32) {
++			present_kaddr_logged++;
++			IOLog("SWEET FB: present kaddr-after id=%u src=%p mem=%p len=%llu off=%u bpr=%u bpe=%u %ux%u fmt=0x%x\n",
++			    id, (void *)src, s->memory, s->memory ? (unsigned long long)s->memory->getLength() : 0ULL,
++			    s->offset, s->bytesPerRow, s->bytesPerElement, s->width, s->height, s->pixelFormat);
++		}
++		if (present_bounds_logged < 16) {
++			present_bounds_logged++;
++			IOLog("SWEET FB: present bounds id=%u src=%p srcok=%d w=%d h=%d sx=%d sy=%d dx=%d dy=%d bpe=%u ew=%u eh=%u off=%u bpr=%u last=%llu memlen=%llu fmt=0x%x\n",
++			    id, (void *)src, src != 0, w, h, sx, sy, dx, dy, bpe, s->elementWidth, s->elementHeight,
++			    s->offset, s->bytesPerRow, (unsigned long long)last,
++			    s->memory ? (unsigned long long)s->memory->getLength() : 0ULL, s->pixelFormat);
++		}
 +		if (src == 0 || bpe != 4) {
 +			rejected++;
 +			m30c_stats_rejected(&sweet_fb_stats);
 +		}
  		if (src != 0 && bpe == 4) {
++			if (present_blit_logged < 16) {
++				present_blit_logged++;
++				IOLog("SWEET FB: present blit-before id=%u w=%d h=%d rowBytes=%u surfBpr=%u\n",
++				    id, w, h, fRowBytes, s->bytesPerRow);
++			}
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +743,35 @@
+@@ -508,9 +784,45 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
++			if (present_blit_logged < 32) {
++				present_blit_logged++;
++				IOLog("SWEET FB: present blit-after id=%u px=%llu copied=%llu\n",
++				    id, (unsigned long long)px, (unsigned long long)copied);
++			}
 +			layers++;
 +			sweet_fb_stats.src_stride = (uint32_t)(s->bytesPerRow / 4);
 +			sweet_fb_stats.dst_stride = (uint32_t)(fRowBytes / 4);
@@ -383,10 +429,15 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		    surfaces, layers, invalid, rejected, copied / 4, copied, px_sum,
 +		    fWidth, fHeight, fRowBytes);
 +	}
++	if (present_exit_logged < 16) {
++		present_exit_logged++;
++		IOLog("SWEET FB: present exit swapid=%u surfaces=%u layers=%u bytes=%llu\n",
++		    get32(rec, 0x50), surfaces, layers, (unsigned long long)copied);
++	}
  	return copied;
  }
  
-@@ -556,7 +817,12 @@
+@@ -556,7 +868,12 @@
  IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, __unused UInt32 type,
      __unused io_user_reference_t refCon)
  {
@@ -399,7 +450,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockLock(fFB->fLock);
  	old = fPort;
  	fPort = port;
-@@ -593,6 +859,139 @@
+@@ -593,6 +910,139 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -539,7 +590,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -632,7 +1031,16 @@
+@@ -632,7 +1082,16 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -557,7 +608,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (args->scalarInputCount >= 3 && args->scalarInput[2] < SWEET_FB_NOTIFY_TYPES) {
  			uint32_t type = (uint32_t)args->scalarInput[2];
  			IOLockLock(fFB->fLock);
-@@ -645,6 +1053,7 @@
+@@ -645,6 +1104,7 @@
  			    args->scalarInput[0] ? "on" : "off");
  		}
  		break;
@@ -565,7 +616,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBRequestPowerChange:
  		if (args->scalarInputCount >= 1) {
  			bool off = args->scalarInput[0] == 0;
-@@ -660,6 +1069,7 @@
+@@ -660,6 +1120,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */

@@ -554,6 +554,11 @@ AppleCLCD::present(const uint8_t *rec)
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
 	uint32_t processed = 0;
+	static uint32_t sweet_fb_present_layer_logged;
+	static uint32_t sweet_fb_present_copy_logged;
+	static uint32_t sweet_fb_present_kaddr_logged;
+	static uint32_t sweet_fb_present_bounds_logged;
+	static uint32_t sweet_fb_present_blit_logged;
 
 	if (sweet_fb_present_entry_logged < 16) {
 		sweet_fb_present_entry_logged++;
@@ -588,7 +593,20 @@ AppleCLCD::present(const uint8_t *rec)
 			continue;
 		}
 		processed++;
+		if (sweet_fb_present_layer_logged < 16) {
+			sweet_fb_present_layer_logged++;
+			IOLog("SWEET FB: present layer swapid=%u layer=%u id=%u a=%d,%d %ux%u b=%d,%d %dx%d\n",
+			    get32(rec, 0x50), layer, id, sx, sy, get32(a, 8), get32(a, 12), dx, dy, w, h);
+		}
+		if (sweet_fb_present_copy_logged < 16) {
+			sweet_fb_present_copy_logged++;
+			IOLog("SWEET FB: present copy-before id=%u\n", id);
+		}
 		SweetSurface *s = sweet_surface_copy(id);
+		if (sweet_fb_present_copy_logged < 32) { /* one after per before */
+			sweet_fb_present_copy_logged++;
+			IOLog("SWEET FB: present copy-after id=%u s=%p\n", id, s);
+		}
 		if (sweet_fb_swaps_logged < 16) {
 			sweet_fb_swaps_logged++;
 			IOLog("SWEET FB: swap %u layer %u surface %u %ux%u fmt 0x%x bpr %u a %d,%d %ux%u b %d,%d %dx%d\n",
@@ -600,7 +618,17 @@ AppleCLCD::present(const uint8_t *rec)
 			OSSafeReleaseNULL(s);
 			continue;
 		}
+		if (sweet_fb_present_kaddr_logged < 16) {
+			sweet_fb_present_kaddr_logged++;
+			IOLog("SWEET FB: present kaddr-before id=%u\n", id);
+		}
 		uintptr_t src = s->kernelAddress();
+		if (sweet_fb_present_kaddr_logged < 32) {
+			sweet_fb_present_kaddr_logged++;
+			IOLog("SWEET FB: present kaddr-after id=%u src=%p mem=%p len=%llu off=%u bpr=%u bpe=%u %ux%u fmt=0x%x\n",
+			    id, (void *)src, s->memory, s->memory ? (unsigned long long)s->memory->getLength() : 0ULL,
+			    s->offset, s->bytesPerRow, s->bytesPerElement, s->width, s->height, s->pixelFormat);
+		}
 		uint32_t bpe = s->bytesPerElement ? s->bytesPerElement : 4;
 		if (w <= 0 || h <= 0) {
 			w = (int32_t)s->width;
@@ -639,16 +667,32 @@ AppleCLCD::present(const uint8_t *rec)
 		}
 		uint64_t last = (uint64_t)s->offset + (uint64_t)(sy + h - 1) * s->bytesPerRow +
 		    (uint64_t)(sx + w) * 4;
-		if (w <= 0 || h <= 0 || s->elementWidth != 1 || s->elementHeight != 1 ||
-		    s->memory == NULL || last > s->memory->getLength()) {
+		bool bounds_ok = !(w <= 0 || h <= 0 || s->elementWidth != 1 || s->elementHeight != 1 ||
+		    s->memory == NULL || last > s->memory->getLength());
+		if (sweet_fb_present_bounds_logged < 16) {
+			sweet_fb_present_bounds_logged++;
+			IOLog("SWEET FB: present bounds id=%u ok=%d w=%d h=%d sx=%d sy=%d dx=%d dy=%d bpe=%u ew=%u eh=%u last=%llu memlen=%llu\n",
+			    id, bounds_ok, w, h, sx, sy, dx, dy, bpe, s->elementWidth, s->elementHeight,
+			    (unsigned long long)last, s->memory ? (unsigned long long)s->memory->getLength() : 0ULL);
+		}
+		if (!bounds_ok) {
 			src = 0;
 		}
 		if (src != 0 && bpe == 4) {
+			if (sweet_fb_present_blit_logged < 16) {
+				sweet_fb_present_blit_logged++;
+				IOLog("SWEET FB: present blit-before id=%u w=%d h=%d dst=%p src=%p rowBytes=%u surfBpr=%u\n",
+				    id, w, h, (void *)fPixels, (void *)src, fRowBytes, s->bytesPerRow);
+			}
 			copied += (uint64_t)w * (uint64_t)h * 4;
 			for (int32_t y = 0; y < h; y++) {
 				memcpy((void *)(fPixels + (uint64_t)(dy + y) * fRowBytes + (uint64_t)dx * 4),
 				    (const void *)(src + s->offset + (uint64_t)(sy + y) * s->bytesPerRow + (uint64_t)sx * 4),
 				    (size_t)w * 4);
+			}
+			if (sweet_fb_present_blit_logged < 32) {
+				sweet_fb_present_blit_logged++;
+				IOLog("SWEET FB: present blit-after id=%u copied=%llu\n", id, (unsigned long long)copied);
 			}
 		}
 		s->release();
