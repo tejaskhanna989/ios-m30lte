@@ -224,6 +224,47 @@ AppleCLCD::start(IOService *provider)
 		OSSafeReleaseNULL(fWorkLoop);
 		return false;
 	}
+
+	{
+		int testpat = 0;
+		PE_parse_boot_argn("sweetfb_testpattern", &testpat, sizeof(testpat));
+		if (testpat) {
+			uint64_t patBytes = (uint64_t)fRowBytes * fHeight;
+			IOLog("SWEET FB: testpattern start phys=0x%llx virt=%p %ux%u stride=%u bytes=%llu map=ok\n",
+			    fPhys, (void *)fPixels, fWidth, fHeight, fRowBytes, patBytes);
+			/* Deterministic 8 vertical RGB bars, BGRA/XRGB8888 32bpp. */
+			for (uint32_t y = 0; y < fHeight; y++) {
+				volatile uint32_t *row = (volatile uint32_t *)(fPixels + (uint64_t)y * fRowBytes);
+				for (uint32_t x = 0; x < fWidth; x++) {
+					uint32_t bar = (x * 8) / fWidth;
+					uint32_t pix;
+					switch (bar) {
+					case 0: pix = 0xFFFFFFFF; break; /* white */
+					case 1: pix = 0xFF00FFFF; break; /* cyan (G+B) */
+					case 2: pix = 0xFFFFFF00; break; /* yellow (R+G) */
+					case 3: pix = 0xFF00FF00; break; /* green */
+					case 4: pix = 0xFFFF00FF; break; /* magenta */
+					case 5: pix = 0xFF0000FF; break; /* red */
+					case 6: pix = 0xFFFF0000; break; /* blue */
+					default: pix = 0xFF000000; break; /* black */
+					}
+					row[x] = pix;
+				}
+			}
+			/* Barrier for WC mapping (verified pattern: xnu/osfmk/arm64/sweet_early.c). */
+			__asm__ volatile("dsb sy" ::: "memory");
+			IOReturn flushRet = kIOReturnUnsupported;
+			if (fSurface != NULL && fSurface->memory != NULL) {
+				/* Verified IOKit mechanism: incoherent I/O flush for descriptor range. */
+				flushRet = fSurface->memory->performOperation(kIOMemoryIncoherentIOFlush, 0, fSurface->allocSize);
+			}
+			__asm__ volatile("dsb sy" ::: "memory");
+			volatile uint32_t *row0 = (volatile uint32_t *)fPixels;
+			volatile uint32_t *rowN = (volatile uint32_t *)(fPixels + (uint64_t)(fHeight - 1) * fRowBytes);
+			IOLog("SWEET FB: testpattern done flush=0x%x rb0=0x%x rb_mid=0x%x rbN=0x%x last=0x%x\n",
+			    flushRet, row0[0], row0[fWidth / 2], rowN[0], rowN[fWidth - 1]);
+		}
+	}
 	fVsync = IOTimerEventSource::timerEventSource(this, &AppleCLCD::vsyncFired);
 	if (fVsync == NULL || fWorkLoop->addEventSource(fVsync) != kIOReturnSuccess) {
 		IOLog("SWEET FB: no vsync timer\n");
