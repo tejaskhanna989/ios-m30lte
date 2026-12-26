@@ -47,6 +47,7 @@ extern "C" int sweet_console_muted;     /* osfmk/console/serial_console.c */
 #include <IOKit/IOWorkLoop.h>
 #include <IOKit/IOTimerEventSource.h>
 #include <IOKit/system.h>
+#include <libkern/c++/OSData.h>
 #include <pexpert/pexpert.h>
 #include <pexpert/arm64/board_config.h>
 #include <kern/clock.h>
@@ -299,10 +300,22 @@ AppleCLCD::start(IOService *provider)
 	fVsync->setTimeoutUS(SWEET_FB_VSYNC_US);
 
 	/* IOMobileFramebuffer.framework reads canvas-width/canvas-height
-	 * from the service's provider when matching displays. */
+	 * from the service's provider when matching displays. IOMobileFramebufferOpen
+	 * reads them via getEDTProperty() as CFData (CFDataGetBytes, up to 4 bytes)
+	 * and stores the raw bytes as a native 32-bit value (ARM64 LE). */
 	if (provider) {
-		provider->setProperty("canvas-width", OSNumber::withNumber(fLogicalW, 32));
-		provider->setProperty("canvas-height", OSNumber::withNumber(fLogicalH, 32));
+		uint32_t cw = fLogicalW;
+		uint32_t ch = fLogicalH;
+		OSData *cwData = OSData::withBytes(&cw, sizeof(cw));
+		OSData *chData = OSData::withBytes(&ch, sizeof(ch));
+		if (cwData) {
+			provider->setProperty("canvas-width", cwData);
+			cwData->release();
+		}
+		if (chData) {
+			provider->setProperty("canvas-height", chData);
+			chData->release();
+		}
 	}
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
