@@ -248,11 +248,11 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		if (stuck) {
 +			sweet_wd_changes++;
 +		}
-+		IOLog("SWEET WD #%llu now %llu sel %llu cb %llu done %llu dirty %llu/%llu flush %llu present %llu\n",
++		IOLog("SWEET WD #%llu now %llu sel %llu cb %llu done %llu dirty %llu/%llu flush %llu present %llu s23 %llu s24 %llu s64 %llu\n",
 +		    sweet_wd_ticks, now, sweet_trace.calls, sweet_trace.cb_entry,
 +		    sweet_trace.arm_done, sweet_trace.dirty_set,
 +		    sweet_trace.dirty_clear, sweet_trace.flush_true,
-+		    sweet_fb_stats.presents);
++		    sweet_fb_stats.presents, sweet_trace.sel[23], sweet_trace.sel[24], sweet_trace.sel[64]);
 +		IOLog("SWEET WD #%llu cpuL %llu intrL %llu expL %llu intr0 %llu exp0 %llu busy %llu\n",
 +		    sweet_wd_ticks, ac,
 +		    m30_at_cpu != NULL ? m30_at_cpu[ac][0] : 0,
