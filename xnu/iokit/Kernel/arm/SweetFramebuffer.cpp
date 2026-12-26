@@ -566,6 +566,13 @@ AppleCLCD::present(const uint8_t *rec)
 		    get32(rec, 0x50), mask,
 		    get32(rec, 0x54), get32(rec, 0x58), get32(rec, 0x5c), get32(rec, 0x60));
 	}
+	{
+		static uint32_t sweet_fb_present_console_logged;
+		if (sweet_fb_present_console_logged < 16) {
+			sweet_fb_present_console_logged++;
+			IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
+			    get32(rec, 0x50), fConsolePaused);
+		}
 
 	if (!fConsolePaused) {
 		int quiet = 0;
@@ -580,8 +587,19 @@ AppleCLCD::present(const uint8_t *rec)
 			sweet_console_muted = 1;
 		}
 	}
+		if (sweet_fb_present_console_logged < 32) {
+			sweet_fb_present_console_logged++;
+			IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
+			    get32(rec, 0x50), fConsolePaused);
+		}
+	}
 
 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {
+		static uint32_t sweet_fb_present_loop_logged;
+		if (sweet_fb_present_loop_logged < 16) {
+			sweet_fb_present_loop_logged++;
+			IOLog("SWEET FB: present loop layer=%u swapid=%u\n", layer, get32(rec, 0x50));
+		}
 		uint32_t id = get32(rec, 0x54 + 4 * layer);
 		const uint8_t *a = rec + 0x64 + 16 * layer;
 		const uint8_t *b = rec + 0xc4 + 16 * layer;

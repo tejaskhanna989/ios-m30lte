@@ -299,7 +299,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockUnlock(fLock);
  	if ((++sweet_fb_swap_count % 1000) == 0) {
  		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
-@@ -410,6 +622,23 @@
+@@ -410,6 +622,29 @@
  	uint32_t mask = get32(rec, 0x104);
  	uint64_t copied = 0;
  
@@ -320,10 +320,38 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +	}
 +
 +
++	static uint32_t present_console_logged;
++	if (present_console_logged < 16) {
++		present_console_logged++;
++		IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
++		    get32(rec, 0x50), fConsolePaused);
++	}
  
  	if (!fConsolePaused) {
  		int quiet = 0;
-@@ -436,6 +665,20 @@
+@@ -420,18 +655,42 @@
+ 			sweet_console_muted = 1;
+ 		}
+ 	}
++	if (present_console_logged < 32) {
++		present_console_logged++;
++		IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
++		    get32(rec, 0x50), fConsolePaused);
++	}
+ 
+ 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {
++		static uint32_t present_loop_logged;
++		if (present_loop_logged < 16) {
++			present_loop_logged++;
++			IOLog("SWEET FB: present loop layer=%u swapid=%u\n", layer, get32(rec, 0x50));
++		}
+ 		uint32_t id = get32(rec, 0x54 + 4 * layer);
+ 		const uint8_t *a = rec + 0x64 + 16 * layer;
+ 		const uint8_t *b = rec + 0xc4 + 16 * layer;
+ 		int32_t sx = (int32_t)get32(a, 0), sy = (int32_t)get32(a, 4);
+ 		int32_t dx = (int32_t)get32(b, 0), dy = (int32_t)get32(b, 4);
+ 		int32_t w = (int32_t)get32(b, 8), h = (int32_t)get32(b, 12);
+ 
  		if (!(mask & (1u << layer)) || id == 0) {
  			continue;
  		}
@@ -344,7 +372,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
 +		}
  		if (sweet_fb_swaps_logged < 16) {
  			sweet_fb_swaps_logged++;
-@@ -445,6 +688,10 @@
+@@ -445,6 +704,10 @@
  			    get32(a, 12), dx, dy, w, h);
  		}
  		if (s == NULL || s == fSurface) {
@@ -355,7 +383,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  			OSSafeReleaseNULL(s);
  			continue;
  		}
-@@ -491,6 +738,10 @@
+@@ -491,6 +754,10 @@
  		    s->memory == NULL || last > s->memory->getLength()) {
  			src = 0;
  		}
@@ -366,7 +394,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (src != 0 && bpe == 4) {
  			/*
  			 * M30 v84: compose through the CPU renderer core instead of a
-@@ -508,9 +759,40 @@
+@@ -508,9 +775,40 @@
  			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
  			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
  			copied += px * 4;
@@ -407,7 +435,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	return copied;
  }
  
-@@ -556,7 +838,12 @@
+@@ -556,7 +854,12 @@
  IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, __unused UInt32 type,
      __unused io_user_reference_t refCon)
  {
@@ -420,7 +448,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	IOLockLock(fFB->fLock);
  	old = fPort;
  	fPort = port;
-@@ -593,6 +880,139 @@
+@@ -593,6 +896,139 @@
  	uint64_t out[2] = { 0, 0 };
  	uint32_t outCount = 0;
  
@@ -560,7 +588,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	switch (selector) {
  	case kSweetFBGetLayerDefaultSurface:
  		out[0] = sweet_surface_port_in_task(fFB->fSurface, fTask);
-@@ -632,7 +1052,16 @@
+@@ -632,7 +1068,16 @@
  		out[0] = SWEET_FB_DOT_PITCH;
  		outCount = 1;
  		break;
@@ -578,7 +606,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  		if (args->scalarInputCount >= 3 && args->scalarInput[2] < SWEET_FB_NOTIFY_TYPES) {
  			uint32_t type = (uint32_t)args->scalarInput[2];
  			IOLockLock(fFB->fLock);
-@@ -645,6 +1074,7 @@
+@@ -645,6 +1090,7 @@
  			    args->scalarInput[0] ? "on" : "off");
  		}
  		break;
@@ -586,7 +614,7 @@ diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFrame
  	case kSweetFBRequestPowerChange:
  		if (args->scalarInputCount >= 1) {
  			bool off = args->scalarInput[0] == 0;
-@@ -660,6 +1090,7 @@
+@@ -660,6 +1106,7 @@
  				fFB->fPowerOff = off;
  				fFB->fFadeStep = 0;
  				fFB->fDirty = true;     /* on: redraw the latest frame */

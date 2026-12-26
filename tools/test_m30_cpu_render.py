@@ -61,7 +61,7 @@ def main():
         assert field in dadded, field
     assert "sweet_fb_present_logged < 16" in dadded, "bounded"
     assert "m30c_checksum(" in dadded
-    assert dadded.count("IOLog(") == 34, \
+    assert dadded.count("IOLog(") == 37, \
         "stats + per-present + bounded selector/callback/timer/callout records + present checkpoints"
     assert "readyF %llu readyP %llu" in dadded
     assert "sel72 scalars %u" in dadded
