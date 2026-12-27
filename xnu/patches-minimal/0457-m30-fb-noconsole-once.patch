@@ -1,6 +1,25 @@
---- a/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:52:22.925195299 +0530
-+++ b/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:52:22.925476916 +0530
-@@ -332,16 +332,25 @@
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 12:17:40.932359862 +0530
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 12:17:40.932695457 +0530
+@@ -223,16 +223,18 @@
+ 	IOReturn externalMethod(uint32_t selector, IOExternalMethodArguments *args,
+ 	    IOExternalMethodDispatch *dispatch, OSObject *target,
+ 	    void *reference) APPLE_KEXT_OVERRIDE;
+ 	void notify(uint32_t type, const uint64_t *values, uint32_t count);
+ };
+ 
+ OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
+ 
++static bool sweet_fb_mute_console;
++
+ bool
+ AppleCLCD::start(IOService *provider)
+ {
+ 	PE_Video video;
+ 
+ 	if (!IOService::start(provider)) {
+ 		return false;
+ 	}
+@@ -332,16 +334,25 @@
  	}
  	uint32_t hz = 10;
  #if defined(ARM64_BOARD_CONFIG_A5XELTE)
@@ -26,25 +45,7 @@
  	fPerfFrames = fPerfBytes = fPerfNS = fPerfMaxNS = 0;
  	fPerfWindowStart = mach_absolute_time();
  #endif
-@@ -615,16 +624,17 @@
- 	memcpy(&v, p + off, 4);
- 	return v;
- }
- 
- static uint32_t sweet_fb_swaps_logged;
- static uint32_t sweet_fb_present_logged;
- static m30c_stats_t sweet_fb_stats;
- static uint64_t sweet_fb_swap_count;
-+static bool sweet_fb_mute_console;
- 
- static void
- sweet_wd_action(thread_call_param_t p0 __unused, thread_call_param_t p1 __unused)
- {
- 	uint64_t now = mach_absolute_time();
- 
- 	if (m30_tc_snapshot_try != NULL) {
- 		(void)m30_tc_snapshot_try();
-@@ -787,23 +797,18 @@
+@@ -787,23 +798,18 @@
  	static uint32_t present_console_logged;
  	if (present_console_logged < 16) {
  		present_console_logged++;

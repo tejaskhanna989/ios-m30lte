@@ -167,6 +167,8 @@ public:
 
 OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
 
+static bool sweet_fb_mute_console;
+
 bool
 AppleCLCD::start(IOService *provider)
 {
@@ -511,7 +513,6 @@ static uint32_t sweet_fb_swaps_logged;
 static uint32_t sweet_fb_present_entry_logged;
 static uint32_t sweet_fb_present_exit_logged;
 static uint64_t sweet_fb_swap_count;
-static bool sweet_fb_mute_console;
 
 /* Copy each enabled layer's surface into the panel memory (no scaling). */
 /*
