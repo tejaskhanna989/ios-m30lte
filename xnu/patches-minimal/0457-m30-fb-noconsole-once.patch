@@ -1,6 +1,6 @@
---- a/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:25:34.766447594 +0530
-+++ b/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:25:34.766609043 +0530
-@@ -273,16 +273,25 @@
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:52:22.925195299 +0530
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp	2026-12-27 11:52:22.925476916 +0530
+@@ -332,16 +332,25 @@
  	}
  	uint32_t hz = 10;
  #if defined(ARM64_BOARD_CONFIG_A5XELTE)
@@ -26,7 +26,7 @@
  	fPerfFrames = fPerfBytes = fPerfNS = fPerfMaxNS = 0;
  	fPerfWindowStart = mach_absolute_time();
  #endif
-@@ -497,16 +506,17 @@
+@@ -615,16 +624,17 @@
  	memcpy(&v, p + off, 4);
  	return v;
  }
@@ -41,16 +41,16 @@
  sweet_wd_action(thread_call_param_t p0 __unused, thread_call_param_t p1 __unused)
  {
  	uint64_t now = mach_absolute_time();
- }
  
- /* Copy each enabled layer's surface into the panel memory (no scaling). */
-@@ -576,23 +586,18 @@
- 		static uint32_t sweet_fb_present_console_logged;
- 		if (sweet_fb_present_console_logged < 16) {
- 			sweet_fb_present_console_logged++;
- 			IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
- 			    get32(rec, 0x50), fConsolePaused);
- 		}
+ 	if (m30_tc_snapshot_try != NULL) {
+ 		(void)m30_tc_snapshot_try();
+@@ -787,23 +797,18 @@
+ 	static uint32_t present_console_logged;
+ 	if (present_console_logged < 16) {
+ 		present_console_logged++;
+ 		IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
+ 		    get32(rec, 0x50), fConsolePaused);
+ 	}
  
  	if (!fConsolePaused) {
 -		int quiet = 0;
@@ -66,6 +66,6 @@
  			sweet_console_muted = 1;
  		}
  	}
- 		if (sweet_fb_present_console_logged < 32) {
- 			sweet_fb_present_console_logged++;
- 			IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
+ 	if (present_console_logged < 32) {
+ 		present_console_logged++;
+ 		IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
