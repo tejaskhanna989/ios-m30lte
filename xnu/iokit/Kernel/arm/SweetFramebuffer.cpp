@@ -278,6 +278,15 @@ AppleCLCD::start(IOService *provider)
 	hz = 30;
 #endif
 	PE_parse_boot_argn("sweetfb_hz", &hz, sizeof(hz));
+	{
+		int quiet = 0;
+#if defined(ARM64_BOARD_CONFIG_A5XELTE)
+		if (PE_parse_boot_argn("a5fb_noconsole", &quiet, sizeof(quiet)) && quiet != 0)
+#else
+		if (PE_parse_boot_argn("sweetfb_noconsole", &quiet, sizeof(quiet)) && quiet != 0)
+#endif
+			sweet_fb_mute_console = true;
+	}
 #if defined(ARM64_BOARD_CONFIG_A5XELTE)
 	PE_parse_boot_argn("a5fb_hz", &hz, sizeof(hz));
 	int perf = 1;
@@ -502,6 +511,7 @@ static uint32_t sweet_fb_swaps_logged;
 static uint32_t sweet_fb_present_entry_logged;
 static uint32_t sweet_fb_present_exit_logged;
 static uint64_t sweet_fb_swap_count;
+static bool sweet_fb_mute_console;
 
 /* Copy each enabled layer's surface into the panel memory (no scaling). */
 /*
@@ -575,13 +585,8 @@ AppleCLCD::present(const uint8_t *rec)
 		}
 
 	if (!fConsolePaused) {
-		int quiet = 0;
 		fConsolePaused = true;
-#if defined(ARM64_BOARD_CONFIG_A5XELTE)
-		if (PE_parse_boot_argn("a5fb_noconsole", &quiet, sizeof(quiet)) && quiet != 0) {
-#else
-		if (PE_parse_boot_argn("sweetfb_noconsole", &quiet, sizeof(quiet)) && quiet != 0) {
-#endif
+		if (sweet_fb_mute_console) {
 			/* Not PE_initialize_console(kPEDisableScreen): its console switch
 			 * writes the read-only-late cons_ops_index and panics. */
 			sweet_console_muted = 1;
