@@ -289,6 +289,8 @@ AppleCLCD::start(IOService *provider)
 		if (PE_parse_boot_argn("sweetfb_noconsole", &quiet, sizeof(quiet)) && quiet != 0)
 #endif
 			sweet_fb_mute_console = true;
+		if (sweet_fb_mute_console)
+			sweet_console_muted = 1;
 	}
 #if defined(ARM64_BOARD_CONFIG_A5XELTE)
 	PE_parse_boot_argn("a5fb_hz", &hz, sizeof(hz));
