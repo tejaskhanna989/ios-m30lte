@@ -69,7 +69,9 @@ jobs:
                    tools/test_m30_v68_pstore.py \
                    tools/test_m30_v69_ipc_diag.py \
                    tools/test_m30_cpu_render.py \
-                   tools/test_m30_digital_out_modes.py; do
+                   tools/test_m30_digital_out_modes.py \
+                   tools/test_m30_fb_present_stage.py \
+                   tools/test_m30_fb_prepresent_selector_diag.py; do
             echo "=== $t ==="
             python3 "$t"
           done
