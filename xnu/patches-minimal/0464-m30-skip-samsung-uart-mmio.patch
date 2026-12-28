@@ -1,0 +1,35 @@
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -1215,21 +1215,32 @@
+ 		}
+ 
+ 		/* Workaround to enable legacy serial for fastsim targets until clients migrate to dockchannels. */
+ 		SecureDTGetProperty(entryP, "enable-legacy-serial", (void const **)&prop_value, &prop_size);
+ 		if (prop_value) {
+ 			use_legacy_uart = 1;
+ 		}
+ 	}
+ 
+ 	if (use_legacy_uart && serial_compat && !strcmp(serial_compat, "uart-1,samsung")) {
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++		/*
++		 * M30LTE uses fbcon+pmsg for console. The Samsung/apple UART MMIO
++		 * (ufstat/enable_irq) is not proven safe here: 0460/0462b pstore
++		 * showed console-before IOLog hung before return, and uart_putc_options_
++		 * probes apple_uart first (prepended) then fbcon. Skipping registration
++		 * avoids any UART MMIO probe on M30LTE; fbcon remains registered.
++		 */
++		(void)0;
++#else
+ 		register_serial_functions(&apple_serial_functions);
++#endif
+ 	}
+ #endif /* APPLE_UART */
+ 
+ 	if (gPESF == NULL) {
+ 		return 0;
+ 	}
+ 
+ 	fns = gPESF;
+ 	while (fns != NULL) {
+ 		serial_do_transmit = 1;
