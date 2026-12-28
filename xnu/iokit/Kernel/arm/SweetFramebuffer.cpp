@@ -785,6 +785,7 @@ AppleCLCD::present(const uint8_t *rec)
 {
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
+	sweet_fb_present_stage = 0;
 
 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
 	    (int)(fRowBytes / 4));
@@ -804,6 +805,7 @@ AppleCLCD::present(const uint8_t *rec)
 	}
 	sweet_fb_present_stage = 2;
 	sweet_fb_present_stage = 3;
+	sweet_fb_present_stage = 4;
 
 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {
 		uint32_t id = get32(rec, 0x54 + 4 * layer);
@@ -817,7 +819,9 @@ AppleCLCD::present(const uint8_t *rec)
 			continue;
 		}
 		surfaces++;
+		sweet_fb_present_stage = 5;
 		SweetSurface *s = sweet_surface_copy(id);
+		sweet_fb_present_stage = 6;
 		if (s == NULL || s == fSurface) {
 			if (s == NULL) {
 				invalid++;
@@ -886,9 +890,11 @@ AppleCLCD::present(const uint8_t *rec)
 			    (uint64_t)dx * 4);
 			const uint32_t *srcp = (const uint32_t *)(src + s->offset +
 			    (uint64_t)sy * s->bytesPerRow + (uint64_t)sx * 4);
+			sweet_fb_present_stage = 7;
 			uint64_t px = m30c_blit(dst, (int)fWidth, (int)fHeight,
 			    (int64_t)(fRowBytes / 4), srcp, (int)s->width, (int)s->height,
 			    (int64_t)(s->bytesPerRow / 4), 0, 0, w, h, 1);
+			sweet_fb_present_stage = 8;
 			copied += px * 4;
 			layers++;
 			sweet_fb_stats.src_stride = (uint32_t)(s->bytesPerRow / 4);
@@ -903,6 +909,7 @@ AppleCLCD::present(const uint8_t *rec)
 		s->release();
 	}
 	m30c_stats_complete(&sweet_fb_stats);
+	sweet_fb_present_stage = 9;
 	return copied;
 }
 bool
