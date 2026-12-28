@@ -864,6 +864,27 @@ m30_console_char(uint8_t c)
 	}
 }
 
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+static uint32_t m30_ck_seq;
+static void
+m30_ck_emit(char phase, uint32_t dev)
+{
+	char buf[24];
+	static const char hex[] = "0123456789abcdef";
+	uint32_t seq;
+	if (m30_pmsg_base == NULL) return;
+	seq = m30_ck_seq;
+	if (seq >= 128) return;
+	m30_ck_seq = seq + 1;
+	buf[0]='C'; buf[1]='K'; buf[2]=' '; buf[3]='p'; buf[4]='='; buf[5]=phase;
+	buf[6]=' '; buf[7]='d'; buf[8]='='; buf[9]=hex[dev & 0xf];
+	buf[10]=' '; buf[11]='s'; buf[12]='=';
+	buf[13]=hex[(seq>>12)&0xf]; buf[14]=hex[(seq>>8)&0xf];
+	buf[15]=hex[(seq>>4)&0xf]; buf[16]=hex[seq&0xf];
+	m30_pmsg_emit(buf, 17);
+}
+#endif
+
 /* Diagnostic: capture a bounded userland stderr write to the same pmsg ring.
  * Read-only copy, no security state change. Limited by the caller. */
 void
@@ -905,16 +926,6 @@ fbcon_transmit_ready(void)
 	return 1;
 }
 
-#if defined(ARM64_BOARD_CONFIG_M30LTE)
-/*
- * Set by AppleCLCD::present() during present-path console logging.
- * Keeps m30_console_char() (pmsg) active but skips fbcon framebuffer
- * drawing/newline clearing, which blocked console-before IOLog return
- * after pmsg emit (0460/0462b evidence).
- */
-volatile uint32_t sweet_fb_present_active;
-#endif
-
 static void
 fbcon_transmit_data(uint8_t c)
 {
@@ -922,9 +933,6 @@ fbcon_transmit_data(uint8_t c)
 	/* Must run before the \r/\n early returns below, otherwise the
 	 * line-flushing newline is never seen by the mirror. */
 	m30_console_char(c);
-	if (sweet_fb_present_active) {
-		return;
-	}
 #endif
 	if (c == '\r') {
 		fbcon_col = 0;
@@ -1342,7 +1350,17 @@ uart_putc_options_(char c, bool poll, bool force)
 		if (force || serial_do_transmit) {
 			uint64_t deadline = 0;
 			bool have_deadline = false;
-			while (!fns->transmit_ready()) {
+			for (;;) {
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+				m30_ck_emit('B', (uint32_t)fns->device);
+#endif
+				unsigned int ready = fns->transmit_ready();
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+				m30_ck_emit('A', (uint32_t)fns->device);
+#endif
+				if (ready) {
+					break;
+				}
 				if (!have_deadline) {
 					uint64_t interval = 0;
 					nanoseconds_to_absolutetime(5000ULL * NSEC_PER_USEC, &interval);
@@ -1361,7 +1379,13 @@ uart_putc_options_(char c, bool poll, bool force)
 				}
 				if (!uart_hibernation) {
 					if (!poll && irq_available_and_ready(fns)) {
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+						m30_ck_emit('E', (uint32_t)fns->device);
+#endif
 						serial_wait_for_interrupt(fns);
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+						m30_ck_emit('e', (uint32_t)fns->device);
+#endif
 					} else {
 						serial_poll();
 					}
@@ -1370,9 +1394,18 @@ uart_putc_options_(char c, bool poll, bool force)
 					goto next_fns;
 				}
 			}
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+			m30_ck_emit('T', (uint32_t)fns->device);
+#endif
 			fns->transmit_data((uint8_t)c);
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+			m30_ck_emit('t', (uint32_t)fns->device);
+#endif
 		}
 next_fns:
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+		m30_ck_emit('N', (uint32_t)fns->device);
+#endif
 		fns = fns->next;
 	}
 }

@@ -1,0 +1,218 @@
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -921,36 +921,23 @@
+ }
+ 
+ static unsigned int
+ fbcon_transmit_ready(void)
+ {
+ 	return 1;
+ }
+ 
+-#if defined(ARM64_BOARD_CONFIG_M30LTE)
+-/*
+- * Set by AppleCLCD::present() during present-path console logging.
+- * Keeps m30_console_char() (pmsg) active but skips fbcon framebuffer
+- * drawing/newline clearing, which blocked console-before IOLog return
+- * after pmsg emit (0460/0462b evidence).
+- */
+-volatile uint32_t sweet_fb_present_active;
+-#endif
+-
+ static void
+ fbcon_transmit_data(uint8_t c)
+ {
+ #if defined(ARM64_BOARD_CONFIG_M30LTE)
+ 	/* Must run before the \r/\n early returns below, otherwise the
+ 	 * line-flushing newline is never seen by the mirror. */
+ 	m30_console_char(c);
+-	if (sweet_fb_present_active) {
+-		return;
+-	}
+ #endif
+ 	if (c == '\r') {
+ 		fbcon_col = 0;
+ 		return;
+ 	}
+ 	if (c == '\n') {
+ 		fbcon_newline();
+ 		return;
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -224,19 +224,16 @@
+ 	    IOExternalMethodDispatch *dispatch, OSObject *target,
+ 	    void *reference) APPLE_KEXT_OVERRIDE;
+ 	void notify(uint32_t type, const uint64_t *values, uint32_t count);
+ };
+ 
+ OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
+ 
+ static bool sweet_fb_mute_console;
+-#if defined(ARM64_BOARD_CONFIG_M30LTE)
+-extern volatile uint32_t sweet_fb_present_active;
+-#endif
+ static volatile uint32_t sweet_fb_present_stage;
+ static volatile uint32_t sweet_fb_sel_log[16];
+ static volatile uint32_t sweet_fb_sel_log_count;
+ static volatile uint32_t sweet_fb_sel_swapbegin;
+ static volatile uint32_t sweet_fb_sel_swapend;
+ static volatile uint32_t sweet_fb_sel_setmode23;
+ static volatile uint32_t sweet_fb_sel_getmode64;
+ extern volatile uint32_t sweet_cnputs_stage;
+@@ -634,17 +631,16 @@
+ static uint32_t
+ get32(const uint8_t *p, uint32_t off)
+ {
+ 	uint32_t v;
+ 	memcpy(&v, p + off, 4);
+ 	return v;
+ }
+ 
+-static uint32_t sweet_fb_swaps_logged;
+ static uint32_t sweet_fb_present_logged;
+ static m30c_stats_t sweet_fb_stats;
+ static uint64_t sweet_fb_swap_count;
+ 
+ static void
+ sweet_wd_action(thread_call_param_t p0 __unused, thread_call_param_t p1 __unused)
+ {
+ 	uint64_t now = mach_absolute_time();
+@@ -789,97 +785,44 @@
+ {
+ 	uint32_t mask = get32(rec, 0x104);
+ 	uint64_t copied = 0;
+ 
+ 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
+ 	    (int)(fRowBytes / 4));
+ 	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
+ 	uint64_t px_sum = 0;
+-	bool log = sweet_fb_swaps_logged < 16;
+-	static uint32_t present_entry_logged;
+-	static uint32_t present_layer_logged;
+-	static uint32_t present_copy_logged;
+-	static uint32_t present_exit_logged;
+-	if (present_entry_logged < 16) {
+-		present_entry_logged++;
+-		IOLog("SWEET FB: present enter swapid=%u mask=0x%x ids=%u,%u,%u,%u\n",
+-		    get32(rec, 0x50), mask,
+-		    get32(rec, 0x54), get32(rec, 0x58), get32(rec, 0x5c), get32(rec, 0x60));
+-	}
+ 
+ 
+-	#if defined(ARM64_BOARD_CONFIG_M30LTE)
+-	sweet_fb_present_active = 1;
+-	#endif
+-	static uint32_t present_console_logged;
+-	if (present_console_logged < 16) {
+-		present_console_logged++;
+-		IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
+-		    get32(rec, 0x50), fConsolePaused);
+-	}
+ 	sweet_fb_present_stage = 1;
+ 
+ 	if (!fConsolePaused) {
+ 		fConsolePaused = true;
+ 		if (sweet_fb_mute_console) {
+ 			/* Not PE_initialize_console(kPEDisableScreen): its console switch
+ 			 * writes the read-only-late cons_ops_index and panics. */
+ 			sweet_console_muted = 1;
+ 		}
+ 	}
+ 	sweet_fb_present_stage = 2;
+-	if (present_console_logged < 32) {
+-		present_console_logged++;
+-		IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
+-		    get32(rec, 0x50), fConsolePaused);
+-	}
+ 	sweet_fb_present_stage = 3;
+-#if defined(ARM64_BOARD_CONFIG_M30LTE)
+-	sweet_fb_present_active = 0;
+-#endif
+ 
+ 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {
+-		static uint32_t present_loop_logged;
+-		if (present_loop_logged < 16) {
+-			present_loop_logged++;
+-			IOLog("SWEET FB: present loop layer=%u swapid=%u\n", layer, get32(rec, 0x50));
+-		}
+ 		uint32_t id = get32(rec, 0x54 + 4 * layer);
+ 		const uint8_t *a = rec + 0x64 + 16 * layer;
+ 		const uint8_t *b = rec + 0xc4 + 16 * layer;
+ 		int32_t sx = (int32_t)get32(a, 0), sy = (int32_t)get32(a, 4);
+ 		int32_t dx = (int32_t)get32(b, 0), dy = (int32_t)get32(b, 4);
+ 		int32_t w = (int32_t)get32(b, 8), h = (int32_t)get32(b, 12);
+ 
+ 		if (!(mask & (1u << layer)) || id == 0) {
+ 			continue;
+ 		}
+ 		surfaces++;
+-		if (present_layer_logged < 16) {
+-			present_layer_logged++;
+-			IOLog("SWEET FB: present layer swapid=%u layer=%u id=%u a=%d,%d %ux%u b=%d,%d %dx%d\n",
+-			    get32(rec, 0x50), layer, id, sx, sy, get32(a, 8), get32(a, 12), dx, dy, w, h);
+-		}
+-		if (present_copy_logged < 16) {
+-			present_copy_logged++;
+-			IOLog("SWEET FB: present copy-before id=%u\n", id);
+-		}
+ 		SweetSurface *s = sweet_surface_copy(id);
+-		if (present_copy_logged < 32) {
+-			present_copy_logged++;
+-			IOLog("SWEET FB: present copy-after id=%u s=%p\n", id, s);
+-		}
+-		if (sweet_fb_swaps_logged < 16) {
+-			sweet_fb_swaps_logged++;
+-			IOLog("SWEET FB: swap %u layer %u surface %u %ux%u fmt 0x%x bpr %u a %d,%d %ux%u b %d,%d %dx%d\n",
+-			    get32(rec, 0x50), layer, id, s ? s->width : 0, s ? s->height : 0,
+-			    s ? s->pixelFormat : 0, s ? s->bytesPerRow : 0, sx, sy, get32(a, 8),
+-			    get32(a, 12), dx, dy, w, h);
+-		}
+ 		if (s == NULL || s == fSurface) {
+ 			if (s == NULL) {
+ 				invalid++;
+ 				m30c_stats_rejected(&sweet_fb_stats);
+ 			}
+ 			OSSafeReleaseNULL(s);
+ 			continue;
+ 		}
+@@ -955,40 +898,18 @@
+ 				m30c_stats_layer(&sweet_fb_stats, px_sum);
+ 			} else {
+ 				m30c_stats_layer(&sweet_fb_stats, 0);
+ 			}
+ 		}
+ 		s->release();
+ 	}
+ 	m30c_stats_complete(&sweet_fb_stats);
+-	if (sweet_fb_stats.presents == 1 ||
+-	    (sweet_fb_stats.presents % 256) == 0) {
+-		IOLog("SWEET FB: stats presents %llu surfaces %llu rejected %llu blits %llu layers %llu completed %llu %ux%u src %u dst %u checksum 0x%llx\n",
+-		    sweet_fb_stats.presents, sweet_fb_stats.surfaces,
+-		    sweet_fb_stats.rejected, sweet_fb_stats.blits,
+-		    sweet_fb_stats.layers, sweet_fb_stats.completed,
+-		    sweet_fb_stats.width, sweet_fb_stats.height,
+-		    sweet_fb_stats.src_stride, sweet_fb_stats.dst_stride,
+-		    sweet_fb_stats.checksum);
+-	}
+-	if (sweet_fb_present_logged < 16) {
+-		sweet_fb_present_logged++;
+-		IOLog("SWEET FB: present surfaces %u layers %u invalid %u rejected %u composed %llu px bytes %llu checksum 0x%llx dst %ux%u rb %u\n",
+-		    surfaces, layers, invalid, rejected, copied / 4, copied, px_sum,
+-		    fWidth, fHeight, fRowBytes);
+-	}
+-	if (present_exit_logged < 16) {
+-		present_exit_logged++;
+-		IOLog("SWEET FB: present exit swapid=%u surfaces=%u layers=%u bytes=%llu\n",
+-		    get32(rec, 0x50), surfaces, layers, (unsigned long long)copied);
+-	}
+ 	return copied;
+ }
+-
+ bool
+ IOMobileFramebufferUserClient::initWithTask(task_t owningTask, void *securityID, UInt32 type)
+ {
+ 	if (!IOUserClient::initWithTask(owningTask, securityID, type)) {
+ 		return false;
+ 	}
+ 	fTask = owningTask;
+ 	return true;
