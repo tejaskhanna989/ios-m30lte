@@ -168,6 +168,9 @@ public:
 OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
 
 static bool sweet_fb_mute_console;
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+extern volatile uint32_t sweet_fb_present_active;
+#endif
 static volatile uint32_t sweet_fb_present_stage;
 
 bool
@@ -580,6 +583,9 @@ AppleCLCD::present(const uint8_t *rec)
 	}
 	{
 		static uint32_t sweet_fb_present_console_logged;
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+		sweet_fb_present_active = 1;
+#endif
 		if (sweet_fb_present_console_logged < 16) {
 			sweet_fb_present_console_logged++;
 			IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
@@ -602,6 +608,9 @@ AppleCLCD::present(const uint8_t *rec)
 			    get32(rec, 0x50), fConsolePaused);
 		}
 	sweet_fb_present_stage = 3;
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+		sweet_fb_present_active = 0;
+#endif
 	}
 
 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {

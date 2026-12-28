@@ -1,0 +1,117 @@
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -919,27 +919,40 @@
+ 		fbcon_clear_row(r);
+ 	}
+ }
+ 
+ static unsigned int
+ fbcon_transmit_ready(void)
+ {
+ 	return 1;
+ }
+ 
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++/*
++ * Set by AppleCLCD::present() during present-path console logging.
++ * Keeps m30_console_char() (pmsg) active but skips fbcon framebuffer
++ * drawing/newline clearing, which blocked console-before IOLog return
++ * after pmsg emit (0460/0462b evidence).
++ */
++volatile uint32_t sweet_fb_present_active;
++#endif
++
+ static void
+ fbcon_transmit_data(uint8_t c)
+ {
+ #if defined(ARM64_BOARD_CONFIG_M30LTE)
+ 	/* Must run before the \r/\n early returns below, otherwise the
+ 	 * line-flushing newline is never seen by the mirror. */
+ 	m30_console_char(c);
++	if (sweet_fb_present_active) {
++		return;
++	}
+ #endif
+ 	if (c == '\r') {
+ 		fbcon_col = 0;
+ 		return;
+ 	}
+ 	if (c == '\n') {
+ 		fbcon_newline();
+ 		return;
+ 	}
+ 	if (fbcon_col >= fbcon_cols) {
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -222,20 +222,23 @@
+ 	    io_user_reference_t refCon) APPLE_KEXT_OVERRIDE;
+ 	IOReturn externalMethod(uint32_t selector, IOExternalMethodArguments *args,
+ 	    IOExternalMethodDispatch *dispatch, OSObject *target,
+ 	    void *reference) APPLE_KEXT_OVERRIDE;
+ 	void notify(uint32_t type, const uint64_t *values, uint32_t count);
+ };
+ 
+ OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
+ 
+ static bool sweet_fb_mute_console;
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++extern volatile uint32_t sweet_fb_present_active;
++#endif
+ static volatile uint32_t sweet_fb_present_stage;
+ static volatile uint32_t sweet_fb_sel_log[16];
+ static volatile uint32_t sweet_fb_sel_log_count;
+ static volatile uint32_t sweet_fb_sel_swapbegin;
+ static volatile uint32_t sweet_fb_sel_swapend;
+ static volatile uint32_t sweet_fb_sel_setmode23;
+ static volatile uint32_t sweet_fb_sel_getmode64;
+ extern volatile uint32_t sweet_cnputs_stage;
+ extern volatile uint32_t sweet_cnputs_count;
+ 
+@@ -797,20 +800,23 @@
+ 	static uint32_t present_copy_logged;
+ 	static uint32_t present_exit_logged;
+ 	if (present_entry_logged < 16) {
+ 		present_entry_logged++;
+ 		IOLog("SWEET FB: present enter swapid=%u mask=0x%x ids=%u,%u,%u,%u\n",
+ 		    get32(rec, 0x50), mask,
+ 		    get32(rec, 0x54), get32(rec, 0x58), get32(rec, 0x5c), get32(rec, 0x60));
+ 	}
+ 
+ 
++	#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	sweet_fb_present_active = 1;
++	#endif
+ 	static uint32_t present_console_logged;
+ 	if (present_console_logged < 16) {
+ 		present_console_logged++;
+ 		IOLog("SWEET FB: present console-before swapid=%u paused=%d\n",
+ 		    get32(rec, 0x50), fConsolePaused);
+ 	}
+ 	sweet_fb_present_stage = 1;
+ 
+ 	if (!fConsolePaused) {
+ 		fConsolePaused = true;
+@@ -820,20 +826,23 @@
+ 			sweet_console_muted = 1;
+ 		}
+ 	}
+ 	sweet_fb_present_stage = 2;
+ 	if (present_console_logged < 32) {
+ 		present_console_logged++;
+ 		IOLog("SWEET FB: present console-after swapid=%u paused=%d\n",
+ 		    get32(rec, 0x50), fConsolePaused);
+ 	}
+ 	sweet_fb_present_stage = 3;
++#if defined(ARM64_BOARD_CONFIG_M30LTE)
++	sweet_fb_present_active = 0;
++#endif
+ 
+ 	for (uint32_t layer = 0; layer < SWEET_FB_LAYERS; layer++) {
+ 		static uint32_t present_loop_logged;
+ 		if (present_loop_logged < 16) {
+ 			present_loop_logged++;
+ 			IOLog("SWEET FB: present loop layer=%u swapid=%u\n", layer, get32(rec, 0x50));
+ 		}
+ 		uint32_t id = get32(rec, 0x54 + 4 * layer);
+ 		const uint8_t *a = rec + 0x64 + 16 * layer;
+ 		const uint8_t *b = rec + 0xc4 + 16 * layer;

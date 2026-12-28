@@ -75,7 +75,8 @@ jobs:
                    tools/test_m30_fb_cnputs_breadcrumb.py \
                    tools/test_m30_uart_putc_timeout.py \
                    tools/test_m30_uart_checkpoint_diag.py \
-                   tools/test_m30_skip_samsung_uart_mmio.py; do
+                   tools/test_m30_skip_samsung_uart_mmio.py \
+                   tools/test_m30_present_fbcon_bypass.py; do
             echo "=== $t ==="
             python3 "$t"
           done

@@ -905,6 +905,16 @@ fbcon_transmit_ready(void)
 	return 1;
 }
 
+#if defined(ARM64_BOARD_CONFIG_M30LTE)
+/*
+ * Set by AppleCLCD::present() during present-path console logging.
+ * Keeps m30_console_char() (pmsg) active but skips fbcon framebuffer
+ * drawing/newline clearing, which blocked console-before IOLog return
+ * after pmsg emit (0460/0462b evidence).
+ */
+volatile uint32_t sweet_fb_present_active;
+#endif
+
 static void
 fbcon_transmit_data(uint8_t c)
 {
@@ -912,6 +922,9 @@ fbcon_transmit_data(uint8_t c)
 	/* Must run before the \r/\n early returns below, otherwise the
 	 * line-flushing newline is never seen by the mirror. */
 	m30_console_char(c);
+	if (sweet_fb_present_active) {
+		return;
+	}
 #endif
 	if (c == '\r') {
 		fbcon_col = 0;
