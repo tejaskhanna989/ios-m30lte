@@ -15,9 +15,9 @@ The goal is to run a genuine, native iOS environment on the device — not an An
 
 ## Project status
 
-> **Status: PAUSED** (2026-12-28). See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the full handoff, last known-good baseline (0460), blockers, and safe resume instructions.
+**Development is active.**
 
-Active development is paused. The project has progressed through kernel bring-up, storage integration, and early iOS userland startup, but no native iOS lockscreen has been achieved yet.
+The project has progressed through kernel bring-up, storage integration, and early iOS userland startup. Work is now focused on getting a genuine native iOS lockscreen running reliably on the physical Galaxy M30.
 
 The immediate milestone is:
 
