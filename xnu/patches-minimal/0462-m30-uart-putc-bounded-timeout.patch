@@ -1,0 +1,56 @@
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -1309,31 +1309,53 @@
+  * @param force : send even if transmission is disabled on the serial.
+  */
+ MARK_AS_HIBERNATE_TEXT void
+ static
+ uart_putc_options_(char c, bool poll, bool force)
+ {
+ 	struct pe_serial_functions *fns = gPESF;
+ 
+ 	while (fns != NULL) {
+ 		if (force || serial_do_transmit) {
++			uint64_t deadline = 0;
++			bool have_deadline = false;
+ 			while (!fns->transmit_ready()) {
++				if (!have_deadline) {
++					uint64_t interval = 0;
++					nanoseconds_to_absolutetime(5000ULL * NSEC_PER_USEC, &interval);
++					deadline = mach_absolute_time() + interval;
++					have_deadline = true;
++				}
++				if (mach_absolute_time() >= deadline) {
++					/*
++					 * Safety bound: a wedged/unclocked UART must not hang
++					 * the kernel (observed M30 present() stuck in IOLog
++					 * _cnputc when TX FIFO never drained). Drop this char
++					 * on this device; other devices (e.g. fbcon/pstore path
++					 * already appended) are unaffected.
++					 */
++					goto next_fns;
++				}
+ 				if (!uart_hibernation) {
+ 					if (!poll && irq_available_and_ready(fns)) {
+ 						serial_wait_for_interrupt(fns);
+ 					} else {
+ 						serial_poll();
+ 					}
++				} else {
++					/* Hibernation: no interrupt/timer wait path; do not spin. */
++					goto next_fns;
+ 				}
+ 			}
+ 			fns->transmit_data((uint8_t)c);
+ 		}
++next_fns:
+ 		fns = fns->next;
+ 	}
+ }
+ 
+ /**
+  * Output a character onto every registered serial interface whose
+  * transmission is enabled..
+  *
+  * @param c The character to output.
+  * @param poll Whether the driver should poll to send the character or if it can

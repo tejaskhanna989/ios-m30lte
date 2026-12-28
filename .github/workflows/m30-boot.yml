@@ -71,7 +71,9 @@ jobs:
                    tools/test_m30_cpu_render.py \
                    tools/test_m30_digital_out_modes.py \
                    tools/test_m30_fb_present_stage.py \
-                   tools/test_m30_fb_prepresent_selector_diag.py; do
+                   tools/test_m30_fb_prepresent_selector_diag.py \
+                   tools/test_m30_fb_cnputs_breadcrumb.py \
+                   tools/test_m30_uart_putc_timeout.py; do
             echo "=== $t ==="
             python3 "$t"
           done
