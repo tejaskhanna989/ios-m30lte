@@ -1,7 +1,7 @@
-diff --git a/xnu/pexpert/arm/pe_serial.c b/xnu/pexpert/arm/pe_serial.c
+diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
 index 12e6f196..2097842b 100644
---- a/xnu/pexpert/arm/pe_serial.c
-+++ b/xnu/pexpert/arm/pe_serial.c
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
 @@ -798,17 +798,17 @@ m30_pmsg_init(void)
  	} else {
  		/* Wrong zone type or corrupt header: never touch it. */
