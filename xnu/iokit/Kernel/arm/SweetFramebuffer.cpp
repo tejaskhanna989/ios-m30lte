@@ -201,6 +201,7 @@ public:
 	void removeClient(IOMobileFramebufferUserClient *client);
 	void swap(const uint8_t *rec);
 	uint64_t present(const uint8_t *rec);
+	uint64_t presentEngine(const uint8_t *rec);
 };
 
 OSDefineMetaClassAndStructors(AppleCLCD, IOMobileFramebuffer);
@@ -781,8 +782,10 @@ AppleCLCD::swap(const uint8_t *rec)
 }
 
 uint64_t
-AppleCLCD::present(const uint8_t *rec)
+AppleCLCD::presentEngine(const uint8_t *rec)
 {
+	/* 0469 presentation engine: Receive/Validate/Acquire/Transfer/Complete.
+	 * No console output, no unbounded waits (try-acquire), bounded transfer. */
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
 	sweet_fb_present_stage = 0;
@@ -820,7 +823,7 @@ AppleCLCD::present(const uint8_t *rec)
 		}
 		surfaces++;
 		sweet_fb_present_stage = 5;
-		SweetSurface *s = sweet_surface_copy(id);
+		SweetSurface *s = sweet_surface_try_copy(id);
 		sweet_fb_present_stage = 6;
 		if (s == NULL || s == fSurface) {
 			if (s == NULL) {
@@ -911,6 +914,12 @@ AppleCLCD::present(const uint8_t *rec)
 	m30c_stats_complete(&sweet_fb_stats);
 	sweet_fb_present_stage = 9;
 	return copied;
+}
+
+uint64_t
+AppleCLCD::present(const uint8_t *rec)
+{
+	return presentEngine(rec);
 }
 bool
 IOMobileFramebufferUserClient::initWithTask(task_t owningTask, void *securityID, UInt32 type)

@@ -1,0 +1,142 @@
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -178,16 +178,35 @@
+ 	s = sweet_surface_table[id];
+ 	if (s != NULL) {
+ 		s->retain();
+ 	}
+ 	IOLockUnlock(sweet_surface_lock);
+ 	return s;
+ }
+ 
++/* Non-blocking acquire for the presentation engine: NULL if busy/invalid. */
++SweetSurface *
++sweet_surface_try_copy(uint32_t id)
++{
++	SweetSurface *s = NULL;
++	if (id == 0 || id >= SWEET_SURFACE_MAX_ID || sweet_surface_lock == NULL) {
++		return NULL;
++	}
++	if (!IOLockTryLock(sweet_surface_lock)) {
++		return NULL;
++	}
++	s = sweet_surface_table[id];
++	if (s != NULL) {
++		s->retain();
++	}
++	IOLockUnlock(sweet_surface_lock);
++	return s;
++}
++
+ /* The table lock; the framebuffer may publish a surface before the root starts. */
+ static void
+ sweet_surface_init_lock(void)
+ {
+ 	if (sweet_surface_lock == NULL) {
+ 		IOLock *lock = IOLockAlloc();
+ 		if (!OSCompareAndSwapPtr(NULL, lock, &sweet_surface_lock)) {
+ 			IOLockFree(lock);
+--- a/iokit/Kernel/arm/SweetSurface.h
++++ b/iokit/Kernel/arm/SweetSurface.h
+@@ -44,16 +44,17 @@
+ 	void free() APPLE_KEXT_OVERRIDE;
+ 
+ 	/* Kernel address of the pixels (mapped on first use), or 0. */
+ 	uintptr_t kernelAddress();
+ };
+ 
+ /* Retained surface for an id, or NULL. */
+ SweetSurface *sweet_surface_copy(uint32_t id);
++SweetSurface *sweet_surface_try_copy(uint32_t id);
+ 
+ /*
+  * Publish physical memory (the panel framebuffer) as a surface. Returns a
+  * retained surface that stays in the id table until released by the caller
+  * and every user.
+  */
+ SweetSurface *sweet_surface_create_physical(uint64_t phys, uint32_t width,
+     uint32_t height, uint32_t bytesPerRow, uint32_t pixelFormat);
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -196,16 +196,17 @@
+ 	uint32_t      fColorID;       /* selector 64 +4 / selector 23 arg1 (20H392 proven) */
+ 	uint32_t      fTimingID;      /* selector 64 +8 / selector 23 arg2 (20H392 proven) */
+ 
+ 	bool start(IOService *provider) APPLE_KEXT_OVERRIDE;
+ 	void addClient(IOMobileFramebufferUserClient *client);
+ 	void removeClient(IOMobileFramebufferUserClient *client);
+ 	void swap(const uint8_t *rec);
+ 	uint64_t present(const uint8_t *rec);
++	uint64_t presentEngine(const uint8_t *rec);
+ };
+ 
+ OSDefineMetaClassAndStructors(AppleCLCD, IOMobileFramebuffer);
+ 
+ class IOMobileFramebufferUserClient : public IOUserClient {
+ 	OSDeclareDefaultStructors(IOMobileFramebufferUserClient);
+ 
+ public:
+@@ -776,18 +777,20 @@
+ 		}
+ 	}
+ 	if ((++sweet_fb_swap_count % 1000) == 0) {
+ 		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
+ 	}
+ }
+ 
+ uint64_t
+-AppleCLCD::present(const uint8_t *rec)
++AppleCLCD::presentEngine(const uint8_t *rec)
+ {
++	/* 0469 presentation engine: Receive/Validate/Acquire/Transfer/Complete.
++	 * No console output, no unbounded waits (try-acquire), bounded transfer. */
+ 	uint32_t mask = get32(rec, 0x104);
+ 	uint64_t copied = 0;
+ 	sweet_fb_present_stage = 0;
+ 
+ 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
+ 	    (int)(fRowBytes / 4));
+ 	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
+ 	uint64_t px_sum = 0;
+@@ -815,17 +818,17 @@
+ 		int32_t dx = (int32_t)get32(b, 0), dy = (int32_t)get32(b, 4);
+ 		int32_t w = (int32_t)get32(b, 8), h = (int32_t)get32(b, 12);
+ 
+ 		if (!(mask & (1u << layer)) || id == 0) {
+ 			continue;
+ 		}
+ 		surfaces++;
+ 		sweet_fb_present_stage = 5;
+-		SweetSurface *s = sweet_surface_copy(id);
++		SweetSurface *s = sweet_surface_try_copy(id);
+ 		sweet_fb_present_stage = 6;
+ 		if (s == NULL || s == fSurface) {
+ 			if (s == NULL) {
+ 				invalid++;
+ 				m30c_stats_rejected(&sweet_fb_stats);
+ 			}
+ 			OSSafeReleaseNULL(s);
+ 			continue;
+@@ -907,16 +910,22 @@
+ 			}
+ 		}
+ 		s->release();
+ 	}
+ 	m30c_stats_complete(&sweet_fb_stats);
+ 	sweet_fb_present_stage = 9;
+ 	return copied;
+ }
++
++uint64_t
++AppleCLCD::present(const uint8_t *rec)
++{
++	return presentEngine(rec);
++}
+ bool
+ IOMobileFramebufferUserClient::initWithTask(task_t owningTask, void *securityID, UInt32 type)
+ {
+ 	if (!IOUserClient::initWithTask(owningTask, securityID, type)) {
+ 		return false;
+ 	}
+ 	fTask = owningTask;
+ 	return true;

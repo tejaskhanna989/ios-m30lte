@@ -78,7 +78,8 @@ jobs:
                    tools/test_m30_skip_samsung_uart_mmio.py \
                    tools/test_m30_present_fbcon_bypass.py \
                    tools/test_m30_present_no_console_logging.py \
-                   tools/test_m30_present_stage_markers.py; do
+                   tools/test_m30_present_stage_markers.py \
+                   tools/test_m30_presentation_engine.py; do
             echo "=== $t ==="
             python3 "$t"
           done
