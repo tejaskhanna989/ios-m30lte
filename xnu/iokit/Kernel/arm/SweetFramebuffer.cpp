@@ -813,7 +813,7 @@ AppleCLCD::swap(const uint8_t *rec)
 				sweet_trace.flush_true++;
 				sweet_swap_do_present++;
 				if (sweet_swap_do_present <= 16) {
-					m30_pe_emit("PE swap", sweet_swap_do_present, (uint32_t)fSwapID, (uint32_t)(mask & 0xFFFF), 0);
+					m30_pe_emit("PE swap", sweet_swap_do_present, (uint32_t)fSwapID, (uint32_t)(get32(sweet_swap_rec, 0x104) & 0xFFFF), 0);
 				}
 				(void)present(sweet_swap_rec);
 				sweet_swap_present_ret++;

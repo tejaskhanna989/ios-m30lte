@@ -1,62 +1,8 @@
 diff --git a/iokit/Kernel/arm/SweetFramebuffer.cpp b/iokit/Kernel/arm/SweetFramebuffer.cpp
-index 1c8a264e..26d098a7 100644
+index 26d098a7..e94e908c 100644
 --- a/iokit/Kernel/arm/SweetFramebuffer.cpp
 +++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
-@@ -232,26 +232,52 @@ OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
- static bool sweet_fb_mute_console;
- static volatile uint32_t sweet_fb_present_stage;
- static volatile uint32_t sweet_pe_enter;
- static volatile uint32_t sweet_pe_done;
- static volatile uint32_t sweet_pe_last_copied;
- static volatile uint32_t sweet_pe_null;
- static volatile uint32_t sweet_swap_do_present;
- static volatile uint32_t sweet_swap_present_ret;
-+static volatile uint32_t sweet_pe_last_id;
- static volatile uint32_t sweet_fb_sel_log[16];
- static volatile uint32_t sweet_fb_sel_log_count;
- static volatile uint32_t sweet_fb_sel_swapbegin;
- static volatile uint32_t sweet_fb_sel_swapend;
- static volatile uint32_t sweet_fb_sel_setmode23;
- static volatile uint32_t sweet_fb_sel_getmode64;
- extern volatile uint32_t sweet_cnputs_stage;
- extern volatile uint32_t sweet_cnputs_count;
- extern "C" void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
- 
-+static inline void
-+m30_pe_u32(char *buf, int *n, int max, uint32_t v)
-+{
-+	char tmp[10];
-+	int i = 0;
-+	if (v == 0) { if (*n < max) buf[(*n)++] = '0'; return; }
-+	while (v && i < 10) { tmp[i++] = (char)('0' + (v % 10)); v /= 10; }
-+	while (i-- && *n < max) buf[(*n)++] = tmp[i];
-+}
-+
-+static void
-+m30_pe_emit(const char *tag, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
-+{
-+	char buf[96];
-+	int n = 0;
-+	const int max = (int)sizeof(buf) - 1;
-+	while (*tag && n < 40) buf[n++] = *tag++;
-+	if (n + 3 < max) { buf[n++]=' '; buf[n++]='a'; buf[n++]='='; m30_pe_u32(buf,&n,max,a); }
-+	if (n + 3 < max) { buf[n++]=' '; buf[n++]='b'; buf[n++]='='; m30_pe_u32(buf,&n,max,b); }
-+	if (n + 3 < max) { buf[n++]=' '; buf[n++]='c'; buf[n++]='='; m30_pe_u32(buf,&n,max,c); }
-+	if (n + 3 < max) { buf[n++]=' '; buf[n++]='d'; buf[n++]='='; m30_pe_u32(buf,&n,max,d); }
-+	m30_pmsg_emit((const uint8_t*)buf, (uint32_t)n);
-+}
-+
-+
- bool
- AppleCLCD::start(IOService *provider)
- {
- 	PE_Video video;
- 
- 	if (!IOService::start(provider)) {
- 		return false;
- 	}
-@@ -781,25 +807,23 @@ AppleCLCD::swap(const uint8_t *rec)
- 				fDirty = false;
+@@ -808,17 +808,17 @@ AppleCLCD::swap(const uint8_t *rec)
  				sweet_trace.dirty_clear++;
  				sweet_last_swap_flush = now;
  			}
@@ -64,108 +10,14 @@ index 1c8a264e..26d098a7 100644
  			if (doPresent) {
  				sweet_trace.flush_true++;
  				sweet_swap_do_present++;
--				if (sweet_swap_do_present <= 8) {
--					static const uint8_t msg[] = "PE swap->present";
--					m30_pmsg_emit(msg, sizeof(msg)-1);
-+				if (sweet_swap_do_present <= 16) {
-+					m30_pe_emit("PE swap", sweet_swap_do_present, (uint32_t)fSwapID, (uint32_t)(mask & 0xFFFF), 0);
+ 				if (sweet_swap_do_present <= 16) {
+-					m30_pe_emit("PE swap", sweet_swap_do_present, (uint32_t)fSwapID, (uint32_t)(mask & 0xFFFF), 0);
++					m30_pe_emit("PE swap", sweet_swap_do_present, (uint32_t)fSwapID, (uint32_t)(get32(sweet_swap_rec, 0x104) & 0xFFFF), 0);
  				}
  				(void)present(sweet_swap_rec);
  				sweet_swap_present_ret++;
--				if (sweet_swap_present_ret <= 8) {
--					static const uint8_t msg[] = "PE present->ret";
--					m30_pmsg_emit(msg, sizeof(msg)-1);
-+				if (sweet_swap_present_ret <= 16) {
-+					m30_pe_emit("PE ret", sweet_swap_present_ret, sweet_pe_last_copied, sweet_pe_null, 0);
+ 				if (sweet_swap_present_ret <= 16) {
+ 					m30_pe_emit("PE ret", sweet_swap_present_ret, sweet_pe_last_copied, sweet_pe_null, 0);
  				}
  			}
  		}
- 	}
- 	if ((++sweet_fb_swap_count % 1000) == 0) {
- 		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
- 	}
- }
-@@ -807,22 +831,16 @@ AppleCLCD::swap(const uint8_t *rec)
- uint64_t
- AppleCLCD::presentEngine(const uint8_t *rec)
- {
- 	/* 0469 presentation engine: Receive/Validate/Acquire/Transfer/Complete.
- 	 * No console output, no unbounded waits (try-acquire), bounded transfer. */
- 	uint32_t mask = get32(rec, 0x104);
- 	uint64_t copied = 0;
- 	sweet_pe_enter++;
--	if (sweet_pe_enter <= 8) {
--		char buf[32];
--		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='e';buf[4]='n';buf[5]='t';buf[6]='e';buf[7]='r';buf[8]=' ';
--		buf[9]='0'+(char)(sweet_pe_enter & 7);
--		m30_pmsg_emit((const uint8_t*)buf, 10);
--	}
- 	sweet_fb_present_stage = 0;
- 
- 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
- 	    (int)(fRowBytes / 4));
- 	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
- 	uint64_t px_sum = 0;
- 
- 
-@@ -847,16 +865,17 @@ AppleCLCD::presentEngine(const uint8_t *rec)
- 		int32_t sx = (int32_t)get32(a, 0), sy = (int32_t)get32(a, 4);
- 		int32_t dx = (int32_t)get32(b, 0), dy = (int32_t)get32(b, 4);
- 		int32_t w = (int32_t)get32(b, 8), h = (int32_t)get32(b, 12);
- 
- 		if (!(mask & (1u << layer)) || id == 0) {
- 			continue;
- 		}
- 		surfaces++;
-+		sweet_pe_last_id = id;
- 		sweet_fb_present_stage = 5;
- 		SweetSurface *s = sweet_surface_try_copy(id);
- 		sweet_fb_present_stage = 6;
- 		if (s == NULL || s == fSurface) {
- 			if (s == NULL) {
- 				invalid++;
- 				sweet_pe_null++;
- 				m30c_stats_rejected(&sweet_fb_stats);
-@@ -940,22 +959,18 @@ AppleCLCD::presentEngine(const uint8_t *rec)
- 				m30c_stats_layer(&sweet_fb_stats, 0);
- 			}
- 		}
- 		s->release();
- 	}
- 	m30c_stats_complete(&sweet_fb_stats);
- 	sweet_pe_last_copied = (uint32_t)copied;
- 	sweet_pe_done++;
--	if (sweet_pe_done <= 8) {
--		char buf[32];
--		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='d';buf[4]='o';buf[5]='n';buf[6]='e';buf[7]=' ';
--		buf[8]='0'+(char)(sweet_pe_done & 7);
--		buf[9]=' ';buf[10]='s';buf[11]='t';buf[12]='g';buf[13]='9';
--		m30_pmsg_emit((const uint8_t*)buf, 14);
-+	if (sweet_pe_done <= 16) {
-+		m30_pe_emit("PE done", sweet_pe_done, mask, sweet_pe_last_id, (uint32_t)copied);
- 	}
- 	sweet_fb_present_stage = 9;
- 	return copied;
- }
- 
- uint64_t
- AppleCLCD::present(const uint8_t *rec)
- {
-@@ -1004,16 +1019,17 @@ IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, UInt32
-     io_user_reference_t refCon)
- {
- 	static uint64_t reg_seen;
- 	mach_port_t old;
- 	if (reg_seen < 16) {
- 		reg_seen++;
- 		IOLog("SWEET FB: registerNotificationPort type %u port %d ref 0x%llx\n",
- 		    type, port != MACH_PORT_NULL, (uint64_t)refCon);
-+		m30_pe_emit("PE notif", type, (uint32_t)(port != MACH_PORT_NULL), (uint32_t)(uint64_t)refCon, reg_seen);
- 	}
- 	IOLockLock(fFB->fLock);
- 	old = fPort;
- 	fPort = port;
- 	if (type < SWEET_FB_NOTIFY_TYPES) {
- 		if (port == MACH_PORT_NULL) {
- 			fFunc[type] = 0;
- 			fRefcon[type] = 0;
