@@ -129,7 +129,7 @@ enum {
 
 #define SWEET_FB_SWAP_REC_SIZE          0x46c
 #define SWEET_FB_LAYERS                 4
-#define SWEET_FB_NOTIFY_TYPES           8
+#define SWEET_FB_NOTIFY_TYPES           16
 #define SWEET_FB_NOTIFY_VSYNC           5
 #define SWEET_FB_VSYNC_US               16667
 #if defined(ARM64_BOARD_CONFIG_M30LTE)
@@ -978,18 +978,31 @@ IOMobileFramebufferUserClient::clientClose(void)
 }
 
 IOReturn
-IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, __unused UInt32 type,
-    __unused io_user_reference_t refCon)
+IOMobileFramebufferUserClient::registerNotificationPort(mach_port_t port, UInt32 type,
+    io_user_reference_t refCon)
 {
 	static uint64_t reg_seen;
 	mach_port_t old;
 	if (reg_seen < 16) {
 		reg_seen++;
-		IOLog("SWEET FB: registerNotificationPort type %u port %d\n", type, port != MACH_PORT_NULL);
+		IOLog("SWEET FB: registerNotificationPort type %u port %d ref 0x%llx\n",
+		    type, port != MACH_PORT_NULL, (uint64_t)refCon);
 	}
 	IOLockLock(fFB->fLock);
 	old = fPort;
 	fPort = port;
+	if (type < SWEET_FB_NOTIFY_TYPES) {
+		if (port == MACH_PORT_NULL) {
+			fFunc[type] = 0;
+			fRefcon[type] = 0;
+		} else {
+			/* 20H392 BackBoard registers VSync via registerNotificationPort.
+			 * Store refCon as the async callback token; selector 72 may also
+			 * set func/refcon on other builds. */
+			fFunc[type] = refCon ? refCon : 1;
+			fRefcon[type] = refCon;
+		}
+	}
 	IOLockUnlock(fFB->fLock);
 	if (old != MACH_PORT_NULL) {
 		releaseNotificationPort(old);
@@ -1003,11 +1016,18 @@ IOMobileFramebufferUserClient::notify(uint32_t type, const uint64_t *values, uin
 {
 	OSAsyncReference64 ref;
 
-	if (type >= SWEET_FB_NOTIFY_TYPES || fFunc[type] == 0 || fPort == MACH_PORT_NULL) {
+	if (type >= SWEET_FB_NOTIFY_TYPES || fPort == MACH_PORT_NULL) {
+		return;
+	}
+	/* Accept registration from either selector 72 (func+refcon) or
+	 * registerNotificationPort (refcon token). */
+	io_user_reference_t func = fFunc[type];
+	io_user_reference_t refcon = fRefcon[type];
+	if (func == 0 && refcon == 0) {
 		return;
 	}
 	bzero(ref, sizeof(ref));
-	setAsyncReference64(ref, fPort, (mach_vm_address_t)fFunc[type], fRefcon[type], fTask);
+	setAsyncReference64(ref, fPort, (mach_vm_address_t)func, refcon, fTask);
 	sendAsyncResult64WithOptions(ref, kIOReturnSuccess, (io_user_reference_t *)values, count,
 	    kIOUserNotifyOptionCanDrop);
 }
