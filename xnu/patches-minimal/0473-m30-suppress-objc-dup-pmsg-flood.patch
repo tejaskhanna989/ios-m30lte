@@ -1,0 +1,43 @@
+diff --git a/pexpert/arm/pe_serial.c b/pexpert/arm/pe_serial.c
+index 2097842b..0a1b731c 100644
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -887,20 +887,38 @@ m30_ck_emit(char phase, uint32_t dev)
+ 
+ /* Diagnostic: capture a bounded userland stderr write to the same pmsg ring.
+  * Read-only copy, no security state change. Limited by the caller. */
+ void
+ m30_stderr_capture(const char *tag, const uint8_t *buf, int len)
+ {
+ 	uint8_t line[190];
+ 	int n = 0;
++	static uint32_t m30_stderr_objc_suppressed;
+ 
+ 	if (m30_pmsg_base == NULL || len <= 0) {
+ 		return;
+ 	}
++	/* Suppress objc duplicate-class spam that floods the 16KB pmsg ring and
++	 * destroys lifecycle evidence. Bounded summary every 256 drops. */
++	{
++		int has_class = 0, has_both = 0;
++		for (int i = 0; i + 5 < len; i++) {
++			if (!has_class && buf[i]=='C' && buf[i+1]=='l' && buf[i+2]=='a' && buf[i+3]=='s' && buf[i+4]=='s' && buf[i+5]==' ') has_class = 1;
++			if (has_class && i + 20 < len && buf[i]=='i' && buf[i+1]=='s' && buf[i+2]==' ' && buf[i+3]=='i' && buf[i+4]=='m' && buf[i+5]=='p' && buf[i+6]=='l' && buf[i+7]=='e' && buf[i+8]=='m' && buf[i+9]=='e' && buf[i+10]=='n' && buf[i+11]=='t' && buf[i+12]=='e' && buf[i+13]=='d' && buf[i+14]==' ' && buf[i+15]=='i' && buf[i+16]=='n' && buf[i+17]==' ' && buf[i+18]=='b' && buf[i+19]=='o' && buf[i+20]=='t' && buf[i+21]=='h') { has_both = 1; break; }
++		}
++		if (has_class && has_both) {
++			m30_stderr_objc_suppressed++;
++			if ((m30_stderr_objc_suppressed % 256) == 1) {
++				static const uint8_t msg[] = "DIAG objc-dup suppressed";
++				m30_pmsg_emit(msg, sizeof(msg)-1);
++			}
++			return;
++		}
++	}
+ 	while (*tag != '\0' && n < (int)sizeof(line)) {
+ 		line[n++] = (uint8_t)*tag++;
+ 	}
+ 	if (n < (int)sizeof(line)) {
+ 		line[n++] = (uint8_t)' ';
+ 	}
+ 	for (int i = 0; i < len && n < (int)sizeof(line); i++) {
+ 		line[n++] = buf[i];

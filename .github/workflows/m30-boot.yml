@@ -81,7 +81,9 @@ jobs:
                    tools/test_m30_present_stage_markers.py \
                    tools/test_m30_presentation_engine.py \
                    tools/test_m30_present_engine_evidence.py \
-                   tools/test_m30_notification_register.py; do
+                   tools/test_m30_notification_register.py \
+                   tools/test_m30_suppress_objc_dup_pmsg.py \
+                   tools/test_m30_present_content_evidence.py; do
             echo "=== $t ==="
             python3 "$t"
           done
