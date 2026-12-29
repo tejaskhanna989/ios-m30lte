@@ -803,7 +803,7 @@ m30_pmsg_init(void)
 }
 
 /* Append one framed pmsg record. Non-blocking, no allocation. */
-static void
+void
 m30_pmsg_emit(const uint8_t *msg, uint32_t len)
 {
 	static const char tag[] = "XNU";

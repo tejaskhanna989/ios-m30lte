@@ -245,6 +245,7 @@ static volatile uint32_t sweet_fb_sel_setmode23;
 static volatile uint32_t sweet_fb_sel_getmode64;
 extern volatile uint32_t sweet_cnputs_stage;
 extern volatile uint32_t sweet_cnputs_count;
+extern "C" void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
 
 bool
 AppleCLCD::start(IOService *provider)
@@ -785,8 +786,16 @@ AppleCLCD::swap(const uint8_t *rec)
 			if (doPresent) {
 				sweet_trace.flush_true++;
 				sweet_swap_do_present++;
+				if (sweet_swap_do_present <= 8) {
+					static const uint8_t msg[] = "PE swap->present";
+					m30_pmsg_emit(msg, sizeof(msg)-1);
+				}
 				(void)present(sweet_swap_rec);
 				sweet_swap_present_ret++;
+				if (sweet_swap_present_ret <= 8) {
+					static const uint8_t msg[] = "PE present->ret";
+					m30_pmsg_emit(msg, sizeof(msg)-1);
+				}
 			}
 		}
 	}
@@ -803,6 +812,12 @@ AppleCLCD::presentEngine(const uint8_t *rec)
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
 	sweet_pe_enter++;
+	if (sweet_pe_enter <= 8) {
+		char buf[32];
+		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='e';buf[4]='n';buf[5]='t';buf[6]='e';buf[7]='r';buf[8]=' ';
+		buf[9]='0'+(char)(sweet_pe_enter & 7);
+		m30_pmsg_emit((const uint8_t*)buf, 10);
+	}
 	sweet_fb_present_stage = 0;
 
 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
@@ -930,6 +945,13 @@ AppleCLCD::presentEngine(const uint8_t *rec)
 	m30c_stats_complete(&sweet_fb_stats);
 	sweet_pe_last_copied = (uint32_t)copied;
 	sweet_pe_done++;
+	if (sweet_pe_done <= 8) {
+		char buf[32];
+		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='d';buf[4]='o';buf[5]='n';buf[6]='e';buf[7]=' ';
+		buf[8]='0'+(char)(sweet_pe_done & 7);
+		buf[9]=' ';buf[10]='s';buf[11]='t';buf[12]='g';buf[13]='9';
+		m30_pmsg_emit((const uint8_t*)buf, 14);
+	}
 	sweet_fb_present_stage = 9;
 	return copied;
 }

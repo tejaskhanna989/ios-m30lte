@@ -1,0 +1,116 @@
+diff --git a/xnu/pexpert/arm/pe_serial.c b/xnu/pexpert/arm/pe_serial.c
+index 12e6f196..2097842b 100644
+--- a/xnu/pexpert/arm/pe_serial.c
++++ b/xnu/pexpert/arm/pe_serial.c
+@@ -798,17 +798,17 @@ m30_pmsg_init(void)
+ 	} else {
+ 		/* Wrong zone type or corrupt header: never touch it. */
+ 		return;
+ 	}
+ 	m30_pmsg_base = (volatile uint8_t *)va + M30_PMSG_HDR;
+ }
+ 
+ /* Append one framed pmsg record. Non-blocking, no allocation. */
+-static void
++void
+ m30_pmsg_emit(const uint8_t *msg, uint32_t len)
+ {
+ 	static const char tag[] = "XNU";
+ 	const uint32_t taglen = 3;   /* "XNU" */
+ 	uint32_t reclen = M30_REC_HDR + taglen + 1 + len + 1;
+ 	volatile uint32_t *h = (volatile uint32_t *)(m30_pmsg_base - M30_PMSG_HDR);
+ 	uint32_t start, size, i;
+ 	volatile uint8_t *d = m30_pmsg_base;
+--- a/iokit/Kernel/arm/SweetFramebuffer.cpp
++++ b/iokit/Kernel/arm/SweetFramebuffer.cpp
+@@ -240,16 +240,17 @@
+ static volatile uint32_t sweet_fb_sel_log[16];
+ static volatile uint32_t sweet_fb_sel_log_count;
+ static volatile uint32_t sweet_fb_sel_swapbegin;
+ static volatile uint32_t sweet_fb_sel_swapend;
+ static volatile uint32_t sweet_fb_sel_setmode23;
+ static volatile uint32_t sweet_fb_sel_getmode64;
+ extern volatile uint32_t sweet_cnputs_stage;
+ extern volatile uint32_t sweet_cnputs_count;
++extern "C" void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
+ 
+ bool
+ AppleCLCD::start(IOService *provider)
+ {
+ 	PE_Video video;
+ 
+ 	if (!IOService::start(provider)) {
+ 		return false;
+@@ -780,34 +781,48 @@
+ 				fDirty = false;
+ 				sweet_trace.dirty_clear++;
+ 				sweet_last_swap_flush = now;
+ 			}
+ 			IOLockUnlock(fLock);
+ 			if (doPresent) {
+ 				sweet_trace.flush_true++;
+ 				sweet_swap_do_present++;
++				if (sweet_swap_do_present <= 8) {
++					static const uint8_t msg[] = "PE swap->present";
++					m30_pmsg_emit(msg, sizeof(msg)-1);
++				}
+ 				(void)present(sweet_swap_rec);
+ 				sweet_swap_present_ret++;
++				if (sweet_swap_present_ret <= 8) {
++					static const uint8_t msg[] = "PE present->ret";
++					m30_pmsg_emit(msg, sizeof(msg)-1);
++				}
+ 			}
+ 		}
+ 	}
+ 	if ((++sweet_fb_swap_count % 1000) == 0) {
+ 		IOLog("SWEET FB: %llu swaps\n", sweet_fb_swap_count);
+ 	}
+ }
+ 
+ uint64_t
+ AppleCLCD::presentEngine(const uint8_t *rec)
+ {
+ 	/* 0469 presentation engine: Receive/Validate/Acquire/Transfer/Complete.
+ 	 * No console output, no unbounded waits (try-acquire), bounded transfer. */
+ 	uint32_t mask = get32(rec, 0x104);
+ 	uint64_t copied = 0;
+ 	sweet_pe_enter++;
++	if (sweet_pe_enter <= 8) {
++		char buf[32];
++		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='e';buf[4]='n';buf[5]='t';buf[6]='e';buf[7]='r';buf[8]=' ';
++		buf[9]='0'+(char)(sweet_pe_enter & 7);
++		m30_pmsg_emit((const uint8_t*)buf, 10);
++	}
+ 	sweet_fb_present_stage = 0;
+ 
+ 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
+ 	    (int)(fRowBytes / 4));
+ 	uint32_t surfaces = 0, layers = 0, invalid = 0, rejected = 0;
+ 	uint64_t px_sum = 0;
+ 
+ 
+@@ -925,16 +940,23 @@
+ 				m30c_stats_layer(&sweet_fb_stats, 0);
+ 			}
+ 		}
+ 		s->release();
+ 	}
+ 	m30c_stats_complete(&sweet_fb_stats);
+ 	sweet_pe_last_copied = (uint32_t)copied;
+ 	sweet_pe_done++;
++	if (sweet_pe_done <= 8) {
++		char buf[32];
++		buf[0]='P';buf[1]='E';buf[2]=' ';buf[3]='d';buf[4]='o';buf[5]='n';buf[6]='e';buf[7]=' ';
++		buf[8]='0'+(char)(sweet_pe_done & 7);
++		buf[9]=' ';buf[10]='s';buf[11]='t';buf[12]='g';buf[13]='9';
++		m30_pmsg_emit((const uint8_t*)buf, 14);
++	}
+ 	sweet_fb_present_stage = 9;
+ 	return copied;
+ }
+ 
+ uint64_t
+ AppleCLCD::present(const uint8_t *rec)
+ {
+ 	return presentEngine(rec);
