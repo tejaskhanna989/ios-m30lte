@@ -231,6 +231,12 @@ OSDefineMetaClassAndStructors(IOMobileFramebufferUserClient, IOUserClient);
 
 static bool sweet_fb_mute_console;
 static volatile uint32_t sweet_fb_present_stage;
+static volatile uint32_t sweet_pe_enter;
+static volatile uint32_t sweet_pe_done;
+static volatile uint32_t sweet_pe_last_copied;
+static volatile uint32_t sweet_pe_null;
+static volatile uint32_t sweet_swap_do_present;
+static volatile uint32_t sweet_swap_present_ret;
 static volatile uint32_t sweet_fb_sel_log[16];
 static volatile uint32_t sweet_fb_sel_log_count;
 static volatile uint32_t sweet_fb_sel_swapbegin;
@@ -710,6 +716,12 @@ sweet_wd_action(thread_call_param_t p0 __unused, thread_call_param_t p1 __unused
 		IOLog("SWEET WD #%llu dl %llu tail %llu run %llu fin %llu st0 %llu f 0x%llx soft %llu hard %llu\n",
 		    sweet_wd_ticks, dl, tail, run, fin, st0[0], st0[3], st0[2],
 		    st0[4]);
+		IOLog("SWEET PE #%llu enter %u done %u stage %u null %u lastcop %u swdp %u swdr %u sb %u se %u\n",
+		    sweet_wd_ticks, (unsigned)sweet_pe_enter, (unsigned)sweet_pe_done,
+		    (unsigned)sweet_fb_present_stage, (unsigned)sweet_pe_null,
+		    (unsigned)sweet_pe_last_copied, (unsigned)sweet_swap_do_present,
+		    (unsigned)sweet_swap_present_ret, (unsigned)sweet_fb_sel_swapbegin,
+		    (unsigned)sweet_fb_sel_swapend);
 	}
 	sweet_wd_ticks++;
 
@@ -772,7 +784,9 @@ AppleCLCD::swap(const uint8_t *rec)
 			IOLockUnlock(fLock);
 			if (doPresent) {
 				sweet_trace.flush_true++;
+				sweet_swap_do_present++;
 				(void)present(sweet_swap_rec);
+				sweet_swap_present_ret++;
 			}
 		}
 	}
@@ -788,6 +802,7 @@ AppleCLCD::presentEngine(const uint8_t *rec)
 	 * No console output, no unbounded waits (try-acquire), bounded transfer. */
 	uint32_t mask = get32(rec, 0x104);
 	uint64_t copied = 0;
+	sweet_pe_enter++;
 	sweet_fb_present_stage = 0;
 
 	m30c_stats_present(&sweet_fb_stats, (int)fWidth, (int)fHeight, 0,
@@ -828,6 +843,7 @@ AppleCLCD::presentEngine(const uint8_t *rec)
 		if (s == NULL || s == fSurface) {
 			if (s == NULL) {
 				invalid++;
+				sweet_pe_null++;
 				m30c_stats_rejected(&sweet_fb_stats);
 			}
 			OSSafeReleaseNULL(s);
@@ -912,6 +928,8 @@ AppleCLCD::presentEngine(const uint8_t *rec)
 		s->release();
 	}
 	m30c_stats_complete(&sweet_fb_stats);
+	sweet_pe_last_copied = (uint32_t)copied;
+	sweet_pe_done++;
 	sweet_fb_present_stage = 9;
 	return copied;
 }
@@ -1045,6 +1063,10 @@ IOMobileFramebufferUserClient::externalMethod(uint32_t selector, IOExternalMetho
 		    sweet_trace.arm_attempt, sweet_trace.arm_done);
 		IOLog("SWEET FB: trace #%llu present_stage %u mute %u\n",
 		    sweet_trace.seq, sweet_fb_present_stage, (unsigned)sweet_fb_mute_console);
+		IOLog("SWEET FB: trace #%llu pe enter %u done %u null %u lastcop %u swdp %u swdr %u\n",
+		    sweet_trace.seq, (unsigned)sweet_pe_enter, (unsigned)sweet_pe_done,
+		    (unsigned)sweet_pe_null, (unsigned)sweet_pe_last_copied,
+		    (unsigned)sweet_swap_do_present, (unsigned)sweet_swap_present_ret);
 		IOLog("SWEET FB: trace #%llu build 0459 seln %u s %u %u %u %u %u %u %u %u\n",
 		    sweet_trace.seq, sweet_fb_sel_log_count,
 		    sweet_fb_sel_log[0], sweet_fb_sel_log[1], sweet_fb_sel_log[2], sweet_fb_sel_log[3],
