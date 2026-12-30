@@ -1,0 +1,184 @@
+--- a/bsd/dev/sweet_sample.c	2026-12-30 13:00:30.719269189 +0530
++++ b/bsd/dev/sweet_sample.c	2026-12-30 13:00:30.719348162 +0530
+@@ -30,6 +30,7 @@
+ extern uint32_t sweet_sample_budget;
+ 
+ static char sweet_sample_names[128];
++uint32_t sweet_sample_seq;
+ 
+ static bool
+ sweet_sample_wanted(const char *name)
+@@ -49,7 +50,7 @@
+ 	return false;
+ }
+ 
+-extern void sweet_sample_task(const char *name, int pid, task_t task);  /* osfmk/kern/exception.c */
++extern void sweet_sample_task(const char *name, int pid, task_t task, uint32_t sample_id);  /* osfmk/kern/exception.c */
+ 
+ static int
+ sweet_sample_proc(proc_t p, __unused void *arg)
+@@ -59,7 +60,7 @@
+ 	if (sweet_sample_wanted(name)) {
+ 		task_t task = proc_task(p);
+ 		if (task != TASK_NULL) {
+-			sweet_sample_task(name, proc_pid(p), task);
++			sweet_sample_task(name, proc_pid(p), task, sweet_sample_seq);
+ 		}
+ 	}
+ 	return PROC_RETURNED;
+@@ -70,7 +71,7 @@
+ {
+ 	static int chan;
+ 	if (!PE_parse_boot_argn("sweetsample", sweet_sample_names, sizeof(sweet_sample_names))) {
+-		strlcpy(sweet_sample_names, "lsd,SpringBoard,backboardd", sizeof(sweet_sample_names));
++		strlcpy(sweet_sample_names, "lsd,SpringBoard,backboardd,runningboardd", sizeof(sweet_sample_names));
+ 	}
+ 	if (sweet_sample_names[0] == '-') {
+ 		return;
+@@ -83,6 +84,7 @@
+ 	{ struct { unsigned int numer, denom; } tb; extern int mach_timebase_info_trap(void *);
+ 		if (mach_timebase_info_trap(&tb) == 0) printf("SMP --- timebase %u/%u\n", tb.numer, tb.denom); }
+ 	for (int i = 0; i < 720; i++) {
++		sweet_sample_seq = (uint32_t)i;
+ 		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
+ 		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
+ 		(void)tsleep(&chan, PZERO, "sweetsmp", 10 * hz);
+--- a/osfmk/kern/exception.c	2026-12-30 13:01:06.555453902 +0530
++++ b/osfmk/kern/exception.c	2026-12-30 13:01:06.555584444 +0530
+@@ -3,24 +3,58 @@
+ /* Collected under task_lock and printed after it is dropped: printf must
+  * never run while holding a task lock (console-lock inversion). */
+ static char sweet_sample_out[4096];
++extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
++extern vm_offset_t vm_kernel_slide;
+ 
+-void sweet_sample_task(const char *name, int pid, task_t task);
++void sweet_sample_task(const char *name, int pid, task_t task, uint32_t sample_id);
++
++static void
++sweet_sample_pmsg_u64(char *buf, int *n, int max, uint64_t v)
++{
++	char tmp[20];
++	int i = 0;
++	if (v == 0) { if (*n < max) buf[(*n)++] = '0'; return; }
++	while (v && i < 20) { tmp[i++] = (char)('0' + (v % 10)); v /= 10; }
++	while (i-- && *n < max) buf[(*n)++] = tmp[i];
++}
++
++static void
++sweet_sample_pmsg_hex(char *buf, int *n, int max, uint64_t v)
++{
++	char tmp[16];
++	int i = 0;
++	static const char hex[] = "0123456789abcdef";
++	if (*n < max) buf[(*n)++] = '0';
++	if (*n < max) buf[(*n)++] = 'x';
++	if (v == 0) { if (*n < max) buf[(*n)++] = '0'; return; }
++	while (v && i < 16) { tmp[i++] = hex[v & 0xf]; v >>= 4; }
++	while (i-- && *n < max) buf[(*n)++] = tmp[i];
++}
+ 
+ void
+-sweet_sample_task(const char *name, int pid, task_t task)
++sweet_sample_task(const char *name, int pid, task_t task, uint32_t sample_id)
+ {
+ 	vm_map_t map = get_task_map(task);
+ 	uint64_t slide = 0;
+-	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0;
++	int tn = 0, used = 0, skipped = 0, waits = 0, outn = 0, pmsg_n = 0;
+ 	thread_t thread;
+ 	extern uint64_t mach_absolute_time(void);
+ 	vm_shared_region_t sr = vm_shared_region_get(task);
++	static uint8_t pmsg_once;
++	static uint32_t pmsg_budget;
+ 
+ 	if (sr != NULL) {
+ 		slide = sr->sr_slide;
+ 		vm_shared_region_deallocate(sr);
+ 	}
+-	printf("SMP %s[%d] slide 0x%llx mh 0x%llx ticks 0x%llx\n", name, pid, slide, task->mach_header_vm_address, mach_absolute_time());
++	if (!pmsg_once) {
++		char k[96]; int kn = 0; const char *p = "SMP5 kslide ";
++		pmsg_once = 1;
++		while (*p && kn < 90) k[kn++] = *p++;
++		sweet_sample_pmsg_hex(k, &kn, 95, (uint64_t)vm_kernel_slide);
++		m30_pmsg_emit((const uint8_t *)k, (uint32_t)kn);
++	}
++	printf("SMP %s[%d] sid %u slide 0x%llx mh 0x%llx ticks 0x%llx\n", name, pid, sample_id, slide, task->mach_header_vm_address, mach_absolute_time());
+ 
+ 	task_lock(task);
+ 	for (int pass = 0; pass < 2; pass++) {
+@@ -30,12 +64,18 @@
+ 			int n, cap, frames;
+ 			uint64_t fp;
+ 			bool waiting = (thread->state & TH_WAIT) != 0;
++			uint64_t cont = 0;
++			uint64_t wev = 0;
++			mach_port_name_t rcv_name = MACH_PORT_NULL;
++			uint32_t rcv_q = 0;
+ 
+ 			if (ss == NULL || !is_saved_state64(ss)) {
+ 				continue;
+ 			}
+ 			if (waiting) {
+ 				waits++;
++				cont = (uint64_t)(uintptr_t)thread->continuation;
++				wev = (uint64_t)thread->wait_event;
+ 			}
+ 			if ((pass == 0) == waiting) {
+ 				continue;   /* pass 0: runnable, pass 1: waiting */
+@@ -70,6 +110,9 @@
+ 			 * _mach_msg2_trap after BKSSystemShellService sends). Only
+ 			 * the port name and count are printed -- no payload.
+ 			 */
++			if (waiting && n < cap - 40) {
++				n += snprintf(line + n, cap - n, " ev 0x%llx cont 0x%llx", wev, cont);
++			}
+ 			if (waiting && n < cap - 24) {
+ 				mach_port_name_t rn = thread->ith_receiver_name;
+ 				if (rn != MACH_PORT_NULL && rn != 0) {
+@@ -79,15 +122,35 @@
+ 					    io_otype(ie->ie_object) == IOT_PORT) {
+ 						ipc_port_t p = (ipc_port_t)ie->ie_object;
+ 						ipc_mqueue_t mq = p->ip_mqueue;
++						rcv_name = rn;
++						rcv_q = mq ? (unsigned)mq->imq_msgcount : 0;
+ 						n += snprintf(line + n, cap - n,
+-						    " rcv 0x%x q %u", rn,
+-						    mq ? (unsigned)mq->imq_msgcount : 0);
++						    " rcv 0x%x q %u", rn, rcv_q);
+ 					}
+ 				}
+ 			}
+ 			if (n >= cap) {
+ 				n = cap - 1;
+ 			}
++			/* 0475: compact pmsg evidence for blocked service threads so the
++			 * key wait survives pstore ring pressure. Bounded per boot. */
++			if (waiting && pmsg_n < 8 && pmsg_budget < 160) {
++				char pb[160]; int pn = 0; const char *tag = "SMP5 ";
++				while (*tag && pn < 150) pb[pn++] = *tag++;
++				/* name */
++				{ const char *nm = name; while (*nm && pn < 150) pb[pn++] = *nm++; }
++				if (pn < 150) pb[pn++] = ' ';
++				if (pn + 4 < 150) { pb[pn++]='s'; pb[pn++]='='; sweet_sample_pmsg_u64(pb,&pn,150,sample_id); }
++				if (pn + 4 < 150) { pb[pn++]=' '; pb[pn++]='t'; pb[pn++]='='; sweet_sample_pmsg_u64(pb,&pn,150,(uint64_t)(tn-1)); }
++				if (pn + 4 < 150) { pb[pn++]=' '; pb[pn++]='p'; pb[pn++]='c'; pb[pn++]='='; sweet_sample_pmsg_hex(pb,&pn,150,get_saved_state_pc(ss)); }
++				if (pn + 3 < 150) { pb[pn++]=' '; pb[pn++]='c'; pb[pn++]='='; sweet_sample_pmsg_hex(pb,&pn,150,cont); }
++				if (pn + 3 < 150) { pb[pn++]=' '; pb[pn++]='e'; pb[pn++]='='; sweet_sample_pmsg_hex(pb,&pn,150,wev); }
++				if (pn + 4 < 150) { pb[pn++]=' '; pb[pn++]='r'; pb[pn++]='='; sweet_sample_pmsg_hex(pb,&pn,150,rcv_name); }
++				if (pn + 3 < 150) { pb[pn++]=' '; pb[pn++]='q'; pb[pn++]='='; sweet_sample_pmsg_u64(pb,&pn,150,rcv_q); }
++				m30_pmsg_emit((const uint8_t *)pb, (uint32_t)pn);
++				pmsg_n++;
++				pmsg_budget++;
++			}
+ 			if (outn + n + 1 < (int)sizeof(sweet_sample_out)) {
+ 				memcpy(sweet_sample_out + outn, line, n);
+ 				sweet_sample_out[outn + n] = '\n';
+@@ -106,4 +169,4 @@
+ 	if (skipped) {
+ 		printf("SMP %s skipped %d over %u-byte budget\n", name, skipped, sweet_sample_budget);
+ 	}
+-}
+\ No newline at end of file
++}
