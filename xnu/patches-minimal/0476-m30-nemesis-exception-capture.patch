@@ -1,76 +1,7 @@
 diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -841,6 +841,16 @@
- /* Durable copy of the first UI NS-exception reason, replayed by the v60
-  * slow heartbeat in vm_fault.c so a late pstore pull still sees it. */
- char m30_last_crash_reason[256];
-+extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
-+
-+static void
-+m30_pmsg_emit_cstr(const char *msg)
-+{
-+	int n = 0;
-+	if (msg == NULL) return;
-+	while (msg[n] && n < 231) n++;
-+	if (n > 0) m30_pmsg_emit((const uint8_t *)msg, (uint32_t)n);
-+}
- 
- /* XNU kernel headers do not expose strstr(); use a bounded local search. */
- static bool
-@@ -870,6 +880,7 @@
- 	task_t task = current_task();
- 	arm_saved_state_t *ss = find_user_regs(thread);
- 	uint64_t slide = 0, mh = task->mach_header_vm_address;
-+	char pbuf[240];
- 
- 	vm_shared_region_t sr = vm_shared_region_get(task);
- 	if (sr != NULL) {
-@@ -878,6 +889,9 @@
- 	}
- 	printf("CRASH %s[%d] sig %d code 0x%llx sub 0x%llx slide 0x%llx mh 0x%llx\n",
- 	    name, pid, sig, code, subcode, slide, mh);
-+	snprintf(pbuf, sizeof(pbuf), "CEXC %s pid=%d sig=%d code=0x%llx sub=0x%llx slide=0x%llx mh=0x%llx",
-+	    name, pid, sig, code, subcode, slide, mh);
-+	m30_pmsg_emit_cstr(pbuf);
- 	if (ss == NULL || !is_saved_state64(ss)) {
- 		return;
- 	}
-@@ -885,6 +899,10 @@
- 	printf("CRASH %s pc 0x%llx lr 0x%llx sp 0x%llx fp 0x%llx far 0x%llx\n", name,
- 	    get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss), fp,
- 	    (uint64_t)saved_state64(ss)->far);
-+	snprintf(pbuf, sizeof(pbuf), "CEXC %s pc=0x%llx lr=0x%llx sp=0x%llx fp=0x%llx far=0x%llx",
-+	    name, get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss), fp,
-+	    (uint64_t)saved_state64(ss)->far);
-+	m30_pmsg_emit_cstr(pbuf);
- 
- 	char line[200];
- 	int n = snprintf(line, sizeof(line), "CRASH %s bt", name);
-@@ -900,6 +918,11 @@
- 		fp = frame[0];
- 	}
- 	printf("%s\n", line);
-+	{
-+		char bt[240];
-+		snprintf(bt, sizeof(bt), "CEXC %.232s", line);
-+		m30_pmsg_emit_cstr(bt);
-+	}
- 
- 	if (sig == 11 || sig == 10) {
- 		/* Which mapping the faulting address is in, or which two it falls between. */
-@@ -922,6 +945,10 @@
- 	}
- 	if (sig == 6 || sig == 5) {
- 		sweet_crash_strings(name);
-+		if (m30_last_crash_reason[0] != '\0') {
-+			snprintf(pbuf, sizeof(pbuf), "CEXC %s reason %.200s", name, m30_last_crash_reason);
-+			m30_pmsg_emit_cstr(pbuf);
-+		}
- 	}
- }
- 
-@@ -945,6 +972,7 @@
+@@ -945,6 +945,7 @@
  	vm_map_offset_t addr = 0;
  	uint64_t scanned = 0;
  	int lines = 0;
@@ -78,19 +9,19 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	char last[96] = "";
  
  	if (!PE_parse_boot_argn("sweetscan", names, sizeof(names))) {
-@@ -977,6 +1005,11 @@
+@@ -977,6 +978,11 @@
  		return;
  	}
  	printf("STR scan of %s heap\n", name);
 +	{
-+		char smsg[96];
-+		snprintf(smsg, sizeof(smsg), "SEX scan %s", name);
-+		m30_pmsg_emit_cstr(smsg);
++		extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
++		char smsg[96]; int sn = snprintf(smsg, sizeof(smsg), "SEX scan %s", name);
++		if (sn > 0) m30_pmsg_emit((const uint8_t *)smsg, (uint32_t)(sn < 231 ? sn : 231));
 +	}
  	while (lines < 700 && scanned < (96ull << 20)) {
  		vm_map_size_t size = 0;
  		natural_t depth = 0;
-@@ -1015,12 +1048,20 @@
+@@ -1015,12 +1021,20 @@
  					text[m] = 0;
  					if (strncmp(text, last, sizeof(last) - 1) != 0) {
  						printf("STR %s\n", text);
@@ -109,39 +40,40 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 +								    sizeof(m30_last_crash_reason));
 +							}
 +							if (sex_emit < 8) {
-+								char ex[240];
-+								snprintf(ex, sizeof(ex), "SEX %.*s", 220, text);
-+								m30_pmsg_emit_cstr(ex);
++								extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
++								char ex[240]; int en = snprintf(ex, sizeof(ex), "SEX %.*s", 220, text);
++								if (en > 0) m30_pmsg_emit((const uint8_t *)ex, (uint32_t)(en < 231 ? en : 231));
 +								sex_emit++;
 +							}
  						}
  						lines++;
  						strlcpy(last, text, sizeof(last));
-@@ -1037,6 +1078,11 @@
+@@ -1037,6 +1051,11 @@
  	 * (both v66 captures lost CRASH/STR headers), leaving bare STR
  	 * lines unattributable. The trailer emitted last survives. */
  	printf("STR done %s: %llu KiB scanned, %d strings\n", name, scanned >> 10, lines);
 +	{
-+		char smsg[128];
-+		snprintf(smsg, sizeof(smsg), "SEX done %s scanned=%lluKB strings=%d", name, scanned >> 10, lines);
-+		m30_pmsg_emit_cstr(smsg);
++		extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
++		char smsg[128]; int sn = snprintf(smsg, sizeof(smsg), "SEX done %s scanned=%lluKB strings=%d", name, scanned >> 10, lines);
++		if (sn > 0) m30_pmsg_emit((const uint8_t *)smsg, (uint32_t)(sn < 231 ? sn : 231));
 +	}
  	kfree_data(buf, 65536);
  }
  /*
-@@ -1183,9 +1229,9 @@
- 			if (n >= cap) {
- 				n = cap - 1;
+
+@@ -1230,8 +1275,9 @@
+ 				n += snprintf(line + n, cap - n, " pid %d uid 0x%llx tid 0x%llx",
+ 				    pid, get_task_uniqueid(task),
+ 				    (unsigned long long)thread->thread_id);
  			}
--			/* 0475: compact pmsg evidence for blocked service threads so the
--			 * key wait survives pstore ring pressure. Bounded per boot. */
+-			/* 0475: compact pmsg evidence for blocked service threads. */
 -			if (waiting && pmsg_n < 8 && pmsg_budget < 160) {
-+						/* 0476: compact pmsg evidence for blocked service threads.
++			/* 0476: compact pmsg evidence for blocked service threads.
 +			 * Bounded tightly so IRT/XCTEST and fatal exception records survive. */
 +			if (waiting && sample_id <= 3 && pmsg_n < 2 && pmsg_budget < 16) {
  				char pb[160]; int pn = 0; const char *tag = "SMP5 ";
  				while (*tag && pn < 150) pb[pn++] = *tag++;
- 				/* name */
+ 				{ const char *nm = name; while (*nm && pn < 150) pb[pn++] = *nm++; }
 diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
 --- a/bsd/kern/kern_exit.c
 +++ b/bsd/kern/kern_exit.c
@@ -151,12 +83,12 @@ diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
  				    desc != NULL ? desc : "(none)");
 +				{
 +					extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
-+					char pbuf[240]; int pn = 0;
-+					pn = snprintf(pbuf, sizeof(pbuf), "CEXC %s ns=%u code=0x%llx: %.160s",
++					char pbuf[240];
++					int pn = snprintf(pbuf, sizeof(pbuf), "CEXC %s ns=%u code=0x%llx: %.160s",
 +					    p->p_comm, p->p_exit_reason->osr_namespace,
 +					    p->p_exit_reason->osr_code,
 +					    desc != NULL ? desc : "(none)");
-+					if (pn > 0) m30_pmsg_emit((const uint8_t *)pbuf, (uint32_t)(pn < (int)sizeof(pbuf) ? pn : (int)sizeof(pbuf) - 1));
++					if (pn > 0) m30_pmsg_emit((const uint8_t *)pbuf, (uint32_t)(pn < 231 ? pn : 231));
 +				}
  			}
  		}
