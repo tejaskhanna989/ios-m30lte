@@ -1,0 +1,48 @@
+diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
+--- a/osfmk/kern/exception.c
++++ b/osfmk/kern/exception.c
+@@ -870,6 +870,8 @@
+ 	task_t task = current_task();
+ 	arm_saved_state_t *ss = find_user_regs(thread);
+ 	uint64_t slide = 0, mh = task->mach_header_vm_address;
++	extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
++	char pbuf[240];
+ 
+ 	vm_shared_region_t sr = vm_shared_region_get(task);
+ 	if (sr != NULL) {
+@@ -878,6 +880,11 @@
+ 	}
+ 	printf("CRASH %s[%d] sig %d code 0x%llx sub 0x%llx slide 0x%llx mh 0x%llx\n",
+ 	    name, pid, sig, code, subcode, slide, mh);
++	{
++		int pn = snprintf(pbuf, sizeof(pbuf), "CEXC %s pid=%d sig=%d code=0x%llx sub=0x%llx slide=0x%llx mh=0x%llx",
++		    name, pid, sig, code, subcode, slide, mh);
++		if (pn > 0) m30_pmsg_emit((const uint8_t *)pbuf, (uint32_t)(pn < 231 ? pn : 231));
++	}
+ 	if (ss == NULL || !is_saved_state64(ss)) {
+ 		return;
+ 	}
+@@ -885,6 +892,12 @@
+ 	printf("CRASH %s pc 0x%llx lr 0x%llx sp 0x%llx fp 0x%llx far 0x%llx\n", name,
+ 	    get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss), fp,
+ 	    (uint64_t)saved_state64(ss)->far);
++	{
++		int pn = snprintf(pbuf, sizeof(pbuf), "CEXC %s pc=0x%llx lr=0x%llx sp=0x%llx fp=0x%llx far=0x%llx",
++		    name, get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss), fp,
++		    (uint64_t)saved_state64(ss)->far);
++		if (pn > 0) m30_pmsg_emit((const uint8_t *)pbuf, (uint32_t)(pn < 231 ? pn : 231));
++	}
+ 
+ 	char line[200];
+ 	int n = snprintf(line, sizeof(line), "CRASH %s bt", name);
+@@ -900,6 +913,10 @@
+ 		fp = frame[0];
+ 	}
+ 	printf("%s\n", line);
++	{
++		int pn = snprintf(pbuf, sizeof(pbuf), "CEXC %.232s", line);
++		if (pn > 0) m30_pmsg_emit((const uint8_t *)pbuf, (uint32_t)(pn < 231 ? pn : 231));
++	}
+ 
+ 	if (sig == 11 || sig == 10) {
+ 		/* Which mapping the faulting address is in, or which two it falls between. */
