@@ -60,9 +60,9 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	kfree_data(buf, 65536);
  }
  /*
-@@ -1183,8 +1202,9 @@
- 			if (n >= cap) {
- 				n = cap - 1;
+@@ -1180,8 +1199,9 @@
+ 					}
+ 				}
  			}
 -			/* 0475: compact pmsg evidence for blocked service threads. */
 -			if (waiting && pmsg_n < 8 && pmsg_budget < 160) {
