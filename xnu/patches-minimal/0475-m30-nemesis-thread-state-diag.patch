@@ -1,5 +1,5 @@
---- a/bsd/dev/sweet_sample.c	2026-12-30 13:00:30.719269189 +0530
-+++ b/bsd/dev/sweet_sample.c	2026-12-30 13:00:30.719348162 +0530
+--- a/bsd/dev/sweet_sample.c	2026-12-30 13:32:08.295794536 +0530
++++ b/bsd/dev/sweet_sample.c	2026-12-30 13:32:08.295904057 +0530
 @@ -30,6 +30,7 @@
  extern uint32_t sweet_sample_budget;
  
@@ -42,7 +42,7 @@
 +		sweet_sample_seq = (uint32_t)i;
  		printf("SMP --- sample %d ticks 0x%llx\n", i, mach_absolute_time());
  		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
- 		(void)tsleep(&chan, PZERO, "sweetsmp", 10 * hz);
+ 		{
 --- a/osfmk/kern/exception.c	2026-12-30 13:01:06.555453902 +0530
 +++ b/osfmk/kern/exception.c	2026-12-30 13:01:06.555584444 +0530
 @@ -3,24 +3,58 @@
