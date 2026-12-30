@@ -1,7 +1,29 @@
 diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
 --- a/osfmk/kern/exception.c
 +++ b/osfmk/kern/exception.c
-@@ -870,6 +870,8 @@
+@@ -863,13 +863,30 @@
+ 	return false;
+ }
+ 
++static bool
++m30_cexc_name_eq(const char *a, const char *b)
++{
++	if (a == NULL || b == NULL) return false;
++	while (*a && *b) { if (*a != *b) return false; a++; b++; }
++	return *a == *b;
++}
++
+ void
+ sweet_crash_log(const char *name, int pid, int sig, uint64_t code, uint64_t subcode)
+ {
++	/* 0477: only capture selected crash-prone UI/boot services to avoid
++	 * flooding the 16 KiB pmsg ring during repeated daemon respawns. */
++	if (!m30_cexc_name_eq(name, "SpringBoard") &&
++	    !m30_cexc_name_eq(name, "backboardd") &&
++	    !m30_cexc_name_eq(name, "launchd")) {
++		return;
++	}
+ 	thread_t thread = current_thread();
  	task_t task = current_task();
  	arm_saved_state_t *ss = find_user_regs(thread);
  	uint64_t slide = 0, mh = task->mach_header_vm_address;
@@ -10,7 +32,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  
  	vm_shared_region_t sr = vm_shared_region_get(task);
  	if (sr != NULL) {
-@@ -878,6 +880,11 @@
+@@ -878,6 +895,11 @@
  	}
  	printf("CRASH %s[%d] sig %d code 0x%llx sub 0x%llx slide 0x%llx mh 0x%llx\n",
  	    name, pid, sig, code, subcode, slide, mh);
@@ -22,7 +44,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  	if (ss == NULL || !is_saved_state64(ss)) {
  		return;
  	}
-@@ -885,6 +892,12 @@
+@@ -885,6 +907,12 @@
  	printf("CRASH %s pc 0x%llx lr 0x%llx sp 0x%llx fp 0x%llx far 0x%llx\n", name,
  	    get_saved_state_pc(ss), get_saved_state_lr(ss), get_saved_state_sp(ss), fp,
  	    (uint64_t)saved_state64(ss)->far);
@@ -35,7 +57,7 @@ diff --git a/osfmk/kern/exception.c b/osfmk/kern/exception.c
  
  	char line[200];
  	int n = snprintf(line, sizeof(line), "CRASH %s bt", name);
-@@ -900,6 +913,10 @@
+@@ -900,6 +928,10 @@
  		fp = frame[0];
  	}
  	printf("%s\n", line);

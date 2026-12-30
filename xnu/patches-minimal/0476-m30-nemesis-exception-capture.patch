@@ -80,7 +80,7 @@ diff --git a/bsd/kern/kern_exit.c b/bsd/kern/kern_exit.c
  				printf("CRASH %s reason ns %u code 0x%llx: %s\n", p->p_comm,
  				    p->p_exit_reason->osr_namespace, p->p_exit_reason->osr_code,
  				    desc != NULL ? desc : "(none)");
-+				{
++				if (!strcmp(p->p_comm, "SpringBoard") || !strcmp(p->p_comm, "backboardd") || !strcmp(p->p_comm, "launchd")) {
 +					extern void m30_pmsg_emit(const uint8_t *msg, uint32_t len);
 +					char pbuf[240];
 +					int pn = snprintf(pbuf, sizeof(pbuf), "CEXC %s ns=%u code=0x%llx: %.160s",
